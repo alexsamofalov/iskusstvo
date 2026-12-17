@@ -1,0 +1,7 @@
+# Dynamic configuration — hot-reloaded.
+tls:
+  stores:
+    default:
+      defaultCertificate:
+        certFile: /etc/traefik/certs/local.pem
+        keyFile: /etc/traefik/certs/local-key.pem
