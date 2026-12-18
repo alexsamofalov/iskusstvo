@@ -1,8 +1,9 @@
 #!/bin/sh
-# Scaffolds backend/ (NestJS) and frontend/ (Next.js) as two standalone pnpm projects.
+# Scaffolds backend/ (NestJS) and/or frontend/ (Next.js) as standalone pnpm projects.
 # Runs inside a throwaway Node container — no Node/pnpm needed on the host.
 #
-#   make scaffold
+#   make scaffold                 # both
+#   make scaffold apps=backend    # only one
 #
 # What it guarantees:
 #   - each app has its own pnpm-workspace.yaml with minimumReleaseAge (supply-chain guard)
@@ -11,8 +12,13 @@
 set -eu
 
 MIN_AGE=1440 # minutes: only install versions published >= 24h ago
+APPS="${*:-backend frontend}"
 
-for d in backend frontend; do
+for d in $APPS; do
+  case "$d" in
+    backend | frontend) ;;
+    *) echo "✗ unknown app: $d (expected backend and/or frontend)"; exit 1 ;;
+  esac
   if [ -e "$d" ]; then
     echo "✗ $d/ already exists — remove it first"
     exit 1
@@ -52,29 +58,36 @@ finalize() {
   echo "✓ $app ready"
 }
 
-echo "→ backend (NestJS)"
-pnpm dlx @nestjs/cli@latest new backend \
-  --package-manager pnpm --skip-git --skip-install
-finalize backend
+scaffold_backend() {
+  echo "→ backend (NestJS)"
+  pnpm dlx @nestjs/cli@latest new backend \
+    --package-manager pnpm --skip-git --skip-install
+  finalize backend
+}
 
-echo "→ frontend (Next.js)"
-pnpm create next-app@latest frontend \
-  --yes --src-dir --use-pnpm --skip-install --disable-git
-finalize frontend
+scaffold_frontend() {
+  echo "→ frontend (Next.js)"
+  pnpm create next-app@latest frontend \
+    --yes --src-dir --use-pnpm --skip-install --disable-git
+  finalize frontend
 
-# Let Next's dev server accept requests from our local domain (HMR, server actions).
-cfg=frontend/next.config.ts
-if grep -q '/\* config options here \*/' "$cfg"; then
-  sed -i 's#/\* config options here \*/#allowedDevOrigins: ["iskusstvo.test", "*.iskusstvo.test"],#' "$cfg"
-  echo "✓ allowedDevOrigins added to $cfg"
-else
-  echo "! add allowedDevOrigins: [\"iskusstvo.test\", \"*.iskusstvo.test\"] to $cfg manually"
-fi
+  # Let Next's dev server accept requests from our local domain (HMR, server actions).
+  cfg=frontend/next.config.ts
+  if grep -q '/\* config options here \*/' "$cfg"; then
+    sed -i 's#/\* config options here \*/#allowedDevOrigins: ["iskusstvo.test", "*.iskusstvo.test"],#' "$cfg"
+    echo "✓ allowedDevOrigins added to $cfg"
+  else
+    echo "! add allowedDevOrigins: [\"iskusstvo.test\", \"*.iskusstvo.test\"] to $cfg manually"
+  fi
+}
 
-cat <<'EOF'
+for d in $APPS; do
+  "scaffold_$d"
+done
 
-Done. Next:
-  (cd backend  && pnpm install && pnpm approve-builds)   # host node_modules for the IDE
-  (cd frontend && pnpm install && pnpm approve-builds)
+cat <<EOF
+
+Done ($APPS). Next, for each app:
+  (cd <app> && pnpm install && pnpm approve-builds)   # host node_modules for the IDE
   make dev
 EOF
