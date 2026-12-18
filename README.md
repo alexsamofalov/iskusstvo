@@ -81,6 +81,7 @@ cron / CronJob   ─┘   .enqueueImport        │ + outbox message image.impor
 
 ```bash
 make import url="https://upload.wikimedia.org/…/painting.jpg"   # or file=urls.txt, retry=1
+make upload file=painting.jpg                                    # a local file (several: file="a.jpg b.png")
 ```
 
 ### Uploading a file

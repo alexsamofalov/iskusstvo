@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { runImportCommand, USAGE } from './cli/import-command.js';
+import { runUploadCommand, UPLOAD_USAGE } from './cli/upload-command.js';
 import { CoreModule } from './core.module.js';
 import { ImagesModule } from './images/images.module.js';
 import { ImagesService } from './images/images.service.js';
@@ -8,11 +9,20 @@ import { ImagesService } from './images/images.service.js';
 @Module({ imports: [CoreModule, ImagesModule] })
 class CliModule {}
 
-const [command, ...args] = process.argv.slice(2);
+const COMMANDS = {
+  'images:import': (args: string[], images: ImagesService) =>
+    runImportCommand(args, images),
+  'images:upload': (args: string[], images: ImagesService) =>
+    runUploadCommand(args, images),
+};
 
-if (command !== 'images:import') {
+const [command, ...args] = process.argv.slice(2);
+const run = COMMANDS[command as keyof typeof COMMANDS] as
+  (typeof COMMANDS)[keyof typeof COMMANDS] | undefined;
+
+if (!run) {
   console.error(command ? `Unknown command "${command}"\n` : '');
-  console.error(USAGE);
+  console.error(`${USAGE}\n\n${UPLOAD_USAGE}`);
   process.exit(2);
 }
 
@@ -23,7 +33,7 @@ const app = await NestFactory.createApplicationContext(CliModule, {
   logger: ['error', 'warn'],
 });
 try {
-  process.exitCode = await runImportCommand(args, app.get(ImagesService));
+  process.exitCode = await run(args, app.get(ImagesService));
 } finally {
   await app.close();
 }

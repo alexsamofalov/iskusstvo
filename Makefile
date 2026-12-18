@@ -4,7 +4,7 @@ export
 HOSTS := $(DOMAIN) api.$(DOMAIN) traefik.$(DOMAIN) mail.$(DOMAIN) s3.$(DOMAIN) s3-console.$(DOMAIN) grafana.$(DOMAIN)
 CERTS := docker/traefik/certs
 
-.PHONY: help scaffold certs hosts dev up down logs ps reset migrate import test test-int test-e2e test-all obs image
+.PHONY: help scaffold certs hosts dev up down logs ps reset migrate import upload test test-int test-e2e test-all obs image
 
 help: ## Show this help
 	@grep -hE '^[a-z0-9-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  \033[36m%-10s\033[0m %s\n", $$1, $$2}'
@@ -43,6 +43,12 @@ migrate: ## Apply DB migrations (generate new ones on the host: cd backend && pn
 import: ## Queue image imports: make import url="https://…" (or file=urls.txt, add retry=1)
 	docker compose exec api pnpm cli images:import \
 		$(if $(retry),--retry-failed) $(if $(file),--file $(file)) $(url)
+
+upload: ## Upload image files: make upload file=painting.jpg (several: file="a.jpg b.png")
+	@test -n "$(file)" || { echo 'Usage: make upload file=painting.jpg' >&2; exit 2; }
+	@for f in $(file); do \
+		docker compose exec -T api pnpm --silent cli images:upload --name "$$(basename "$$f")" < "$$f" || exit $$?; \
+	done
 
 TEST_RUN = docker compose --progress quiet --profile test run --rm --build backend-test
 

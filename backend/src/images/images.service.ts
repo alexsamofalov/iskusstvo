@@ -133,6 +133,39 @@ export class ImagesService {
     contentType: string;
     size: number;
   }): Promise<CreateUploadResult> {
+    const { image, contentType } = await this.newUpload(file);
+    const upload = await this.uploadSigner.signedUpload(uploadKey(image.id), {
+      contentType,
+      contentLength: file.size,
+      expiresIn: `${this.config.get('IMAGE_UPLOAD_URL_TTL_SEC', { infer: true })}s`,
+    });
+    return { image, upload };
+  }
+
+  /**
+   * Uploads a file this process already holds (the CLI): stores it where a client upload
+   * lands, then completes it — the same path as createUpload + PUT + completeUpload.
+   * @throws InvalidUploadError for an unsupported type or a size out of range
+   */
+  async uploadFile(
+    body: Buffer,
+    contentType: string,
+  ): Promise<{ image: ImageUpload; queued: boolean }> {
+    const { image, contentType: type } = await this.newUpload({
+      contentType,
+      size: body.length,
+    });
+    await this.rawDisk.put(uploadKey(image.id), body, { contentType: type });
+    const completed = await this.completeUpload(image.id);
+    if (!completed) throw new Error(`Upload ${image.id} disappeared`);
+    return completed;
+  }
+
+  /** Validates a requested upload and creates its row. */
+  private async newUpload(file: {
+    contentType: string;
+    size: number;
+  }): Promise<{ image: ImageUpload; contentType: string }> {
     const contentType = file.contentType.trim().toLowerCase();
     if (!(UPLOAD_CONTENT_TYPES as readonly string[]).includes(contentType)) {
       throw new InvalidUploadError(
@@ -146,13 +179,7 @@ export class ImagesService {
       );
     }
 
-    const image = await this.repo.insertUpload();
-    const upload = await this.uploadSigner.signedUpload(uploadKey(image.id), {
-      contentType,
-      contentLength: file.size,
-      expiresIn: `${this.config.get('IMAGE_UPLOAD_URL_TTL_SEC', { infer: true })}s`,
-    });
-    return { image, upload };
+    return { image: await this.repo.insertUpload(), contentType };
   }
 
   /**

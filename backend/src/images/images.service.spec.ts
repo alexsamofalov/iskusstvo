@@ -365,6 +365,40 @@ describe('ImagesService uploads', () => {
     );
   });
 
+  describe('uploadFile (CLI)', () => {
+    it('stores the file where a client upload lands, then completes it', async () => {
+      const { repo, rawDisk, outbox, service } = setup();
+      const row = upload();
+      repo.insertUpload.mockResolvedValue(row);
+      repo.findById.mockResolvedValue(row);
+      repo.markUploaded.mockResolvedValue({ ...row, status: 'pending' });
+
+      await expect(
+        service.uploadFile(Buffer.from('jpeg'), 'image/jpeg'),
+      ).resolves.toMatchObject({ queued: true, image: { status: 'pending' } });
+      const stored = await rawDisk.get(`incoming/${row.id}`);
+      expect(stored.contentType).toBe('image/jpeg');
+      expect(outbox.add).toHaveBeenCalled();
+    });
+
+    it('validates like createUpload', async () => {
+      const { repo, service } = setup();
+      await expect(
+        service.uploadFile(Buffer.from('<svg/>'), 'image/svg+xml'),
+      ).rejects.toBeInstanceOf(InvalidUploadError);
+      expect(repo.insertUpload).not.toHaveBeenCalled();
+    });
+
+    it('fails loudly if the row vanished before completion', async () => {
+      const { repo, service } = setup();
+      repo.insertUpload.mockResolvedValue(upload());
+      repo.findById.mockResolvedValue(undefined);
+      await expect(
+        service.uploadFile(Buffer.from('jpeg'), 'image/jpeg'),
+      ).rejects.toThrow(/disappeared/);
+    });
+  });
+
   describe('completeUpload', () => {
     it('queues the import (row + outbox message in one transaction) once the file is there', async () => {
       const { repo, outbox, rawDisk, service } = setup();
