@@ -11,6 +11,7 @@ export function toImageModel(
     row.status === 'ready' && key ? publicDisk.url(key) : undefined;
   return {
     id: row.id,
+    source: row.source,
     originalUrl: row.originalUrl,
     dateAdd: row.dateAdd,
     status: row.status,

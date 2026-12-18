@@ -33,6 +33,22 @@ export const importDedupId = (imageId: string) => `image-${imageId}`;
 /** Outbox topic: "queue the import of this image", committed together with the row. */
 export const IMAGE_IMPORT_REQUESTED = 'image.import-requested';
 
+/**
+ * Where a client's upload lands on the raw disk, before the worker processes it. Deleted once
+ * the image is ready (the original is then copied under `rawKey`) or cannot be processed.
+ */
+export const uploadKey = (id: string) => `incoming/${id}`;
+
+/** Upload types the pipeline accepts (SVG is refused: vector, and a script carrier). */
+export const UPLOAD_CONTENT_TYPES = [
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'image/avif',
+  'image/gif',
+  'image/tiff',
+] as const;
+
 /** Key of the untouched original on the private disk (never cached publicly, so not versioned). */
 export const rawKey = (id: string, ext: string) =>
   `images/${id}/original.${ext}`;

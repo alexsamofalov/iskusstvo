@@ -153,6 +153,60 @@ describe('ImagesRepository + migration (Postgres)', () => {
     });
   });
 
+  describe('uploads', () => {
+    it('insertUpload creates an awaiting upload with no URL', async () => {
+      const row = await repo.insertUpload();
+      expect(row).toMatchObject({
+        source: 'upload',
+        status: 'awaiting_upload',
+        originalUrl: null,
+      });
+    });
+
+    it('allows any number of uploads (NULL URLs do not collide)', async () => {
+      await repo.insertUpload();
+      await expect(repo.insertUpload()).resolves.toBeDefined();
+    });
+
+    it('the database insists: URL imports have a URL, uploads have none', async () => {
+      const db = getDb(app);
+      await expect(
+        db.insert(imageUploads).values({ source: 'url' }),
+      ).rejects.toMatchObject({
+        cause: { constraint: 'image_uploads_source_url_check' },
+      });
+      await expect(
+        db
+          .insert(imageUploads)
+          .values({ source: 'upload', originalUrl: 'https://x.test/a.jpg' }),
+      ).rejects.toMatchObject({
+        cause: { constraint: 'image_uploads_source_url_check' },
+      });
+    });
+
+    it('markUploaded moves an awaiting or failed upload to pending, exactly once', async () => {
+      const row = await repo.insertUpload();
+      const [first, second] = await Promise.all([
+        repo.markUploaded(row.id),
+        repo.markUploaded(row.id),
+      ]);
+      expect([first, second].filter(Boolean)).toHaveLength(1); // one winner
+      expect((await repo.findById(row.id))?.status).toBe('pending');
+
+      await repo.markFailed(row.id, 'timeout');
+      await expect(repo.markUploaded(row.id)).resolves.toMatchObject({
+        status: 'pending',
+        error: null,
+      });
+    });
+
+    it('markUploaded never touches URL imports', async () => {
+      const row = (await repo.insertIfAbsent('https://example.com/u.jpg'))!;
+      await repo.markFailed(row.id, 'x');
+      await expect(repo.markUploaded(row.id)).resolves.toBeUndefined();
+    });
+  });
+
   describe('keyset listing', () => {
     async function insertAt(url: string, dateAdd: Date) {
       const [row] = await getDb(app)

@@ -1,9 +1,16 @@
 import { InjectQueue } from '@nestjs/bullmq';
 import { randomUUID } from 'node:crypto';
 import { Inject, Injectable, Logger } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { Outbox } from '@nestjs/outbox';
+import {
+  InjectDisk,
+  type StorageDisk,
+  type StorageSignedUpload,
+} from '@nestjs/storage';
 import { context, propagation } from '@opentelemetry/api';
 import type { Queue } from 'bullmq';
+import type { Env } from '../config/env.js';
 import type { Transaction } from '../db/db.module.js';
 import type { ImageUpload } from '../db/schema.js';
 import {
@@ -16,7 +23,10 @@ import {
   STALE_PROCESSING_MS,
   type Clock,
   type ImageImportJobData,
+  UPLOAD_CONTENT_TYPES,
+  uploadKey,
 } from './images.constants.js';
+import { RAW_DISK, UPLOAD_SIGNER_DISK } from '../storage/storage.config.js';
 import { ImagesRepository, type ListCursor } from './images.repository.js';
 import { normalizeImageUrl } from './url-normalize.js';
 
@@ -26,6 +36,28 @@ export interface EnqueueResult {
   created: boolean;
   /** This call requested an import (the job reaches the queue through the outbox). */
   queued: boolean;
+}
+
+export interface CreateUploadResult {
+  image: ImageUpload;
+  /** Hand it to the client: `PUT url` with exactly these headers and the file as the body. */
+  upload: StorageSignedUpload;
+}
+
+/** A requested upload the pipeline can't accept (wrong type or size). */
+export class InvalidUploadError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'InvalidUploadError';
+  }
+}
+
+/** completeUpload was called before the file reached storage. */
+export class UploadNotReceivedError extends Error {
+  constructor(id: string) {
+    super(`The file for image ${id} has not been uploaded yet`);
+    this.name = 'UploadNotReceivedError';
+  }
 }
 
 /**
@@ -42,6 +74,9 @@ export class ImagesService {
     private readonly queue: Queue<ImageImportJobData>,
     @Inject(CLOCK) private readonly clock: Clock,
     private readonly outbox: Outbox<Transaction>,
+    @InjectDisk(UPLOAD_SIGNER_DISK) private readonly uploadSigner: StorageDisk,
+    @InjectDisk(RAW_DISK) private readonly rawDisk: StorageDisk,
+    private readonly config: ConfigService<Env, true>,
   ) {}
 
   /**
@@ -85,6 +120,70 @@ export class ImagesService {
       }
     }
     return { image: existing, created: false, queued: false };
+  }
+
+  /**
+   * Step 1 of a client upload: creates the row and a presigned URL the client PUTs the file
+   * to, straight to storage (the API never handles the bytes). The signature fixes the
+   * content type and the exact size, so storage itself refuses anything else.
+   * @throws InvalidUploadError for an unsupported type or a size out of range
+   */
+  async createUpload(file: {
+    contentType: string;
+    size: number;
+  }): Promise<CreateUploadResult> {
+    const contentType = file.contentType.trim().toLowerCase();
+    if (!(UPLOAD_CONTENT_TYPES as readonly string[]).includes(contentType)) {
+      throw new InvalidUploadError(
+        `Unsupported content type "${file.contentType}" (allowed: ${UPLOAD_CONTENT_TYPES.join(', ')})`,
+      );
+    }
+    const maxBytes = this.config.get('IMAGE_IMPORT_MAX_BYTES', { infer: true });
+    if (!Number.isInteger(file.size) || file.size < 1 || file.size > maxBytes) {
+      throw new InvalidUploadError(
+        `Size must be between 1 byte and ${Math.round(maxBytes / 1024 / 1024)} MB`,
+      );
+    }
+
+    const image = await this.repo.insertUpload();
+    const upload = await this.uploadSigner.signedUpload(uploadKey(image.id), {
+      contentType,
+      contentLength: file.size,
+      expiresIn: `${this.config.get('IMAGE_UPLOAD_URL_TTL_SEC', { infer: true })}s`,
+    });
+    return { image, upload };
+  }
+
+  /**
+   * Step 2 of a client upload: the client says the file is there; its import is queued (row
+   * and outbox message in one transaction, as for URL imports). Idempotent: once queued,
+   * further calls change nothing. Also retries a failed upload whose file is still stored.
+   * @returns undefined when the id is not an upload
+   * @throws UploadNotReceivedError when the file is not in storage (yet)
+   */
+  async completeUpload(
+    id: string,
+  ): Promise<{ image: ImageUpload; queued: boolean } | undefined> {
+    const row = await this.repo.findById(id);
+    if (row?.source !== 'upload') return undefined;
+    if (row.status !== 'awaiting_upload' && row.status !== 'failed') {
+      return { image: row, queued: false };
+    }
+
+    if (!(await this.rawDisk.exists(uploadKey(id)))) {
+      throw new UploadNotReceivedError(id);
+    }
+    const queued = await this.repo.transaction(async (tx) => {
+      const updated = await this.repo.markUploaded(id, tx);
+      if (updated) await this.requestImport(tx, id);
+      return updated;
+    });
+    if (!queued) {
+      // A concurrent call got there first.
+      return { image: (await this.repo.findById(id)) ?? row, queued: false };
+    }
+    this.outbox.notify();
+    return { image: queued, queued: true };
   }
 
   findById(id: string): Promise<ImageUpload | undefined> {

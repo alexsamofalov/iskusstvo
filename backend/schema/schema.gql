@@ -2,10 +2,36 @@
 # THIS FILE WAS AUTOMATICALLY GENERATED (DO NOT MODIFY)
 # ------------------------------------------------------
 
+type CompleteImageUploadResult {
+  image: Image!
+
+  """True if this call put an import job on the queue"""
+  queued: Boolean!
+}
+
+input CreateImageUploadInput {
+  """MIME type of the file: image/jpeg, png, webp, avif, gif or tiff"""
+  contentType: String!
+
+  """Exact size of the file, in bytes"""
+  size: Int!
+}
+
+type CreateImageUploadResult {
+  """Status AWAITING_UPLOAD"""
+  image: Image!
+  upload: ImageUploadTarget!
+}
+
 """
 A date-time string at UTC, such as 2019-12-03T09:54:33Z, compliant with the date-time format.
 """
 scalar DateTime
+
+type HttpHeader {
+  name: String!
+  value: String!
+}
 
 type Image {
   dateAdd: DateTime!
@@ -23,8 +49,8 @@ type Image {
   height: Int
   id: ID!
 
-  """Normalized source URL (unique)"""
-  originalUrl: String!
+  """Normalized source URL (unique); null for uploads"""
+  originalUrl: String
 
   """
   ThumbHash (base64): decode client-side into a blurred preview (thumbhash npm package)
@@ -33,6 +59,7 @@ type Image {
 
   """width / height"""
   ratio: Float
+  source: ImageSource!
   status: ImageStatus!
   urls: ImageUrls!
   width: Int
@@ -53,12 +80,32 @@ type ImageEdge {
   node: Image!
 }
 
+"""Where the original comes from"""
+enum ImageSource {
+  """Uploaded by a client (createImageUpload)"""
+  UPLOAD
+
+  """Downloaded from originalUrl"""
+  URL
+}
+
 """Processing state of an imported image"""
 enum ImageStatus {
+  AWAITING_UPLOAD
   FAILED
   PENDING
   PROCESSING
   READY
+}
+
+"""
+Where to send the file: `method url` with exactly these headers and the file as the body, before expiresAt. Then call completeImageUpload.
+"""
+type ImageUploadTarget {
+  expiresAt: DateTime!
+  headers: [HttpHeader!]!
+  method: String!
+  url: String!
 }
 
 """Public URLs of the generated variants (null until the image is ready)"""
@@ -86,6 +133,16 @@ type ImportImageResult {
 }
 
 type Mutation {
+  """
+  Step 2 of uploading a file (admin only): the file has been sent, queue its processing. Safe to repeat; also retries a failed upload. Returns null if the id is not an upload.
+  """
+  completeImageUpload(id: ID!): CompleteImageUploadResult
+
+  """
+  Step 1 of uploading a file (admin only): returns a presigned URL to send the file to, straight to storage. Then call completeImageUpload.
+  """
+  createImageUpload(input: CreateImageUploadInput!): CreateImageUploadResult!
+
   """
   Queue an image for import from its original URL (admin only, x-admin-key header)
   """

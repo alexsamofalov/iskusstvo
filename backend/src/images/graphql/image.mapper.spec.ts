@@ -1,7 +1,7 @@
 import { InMemoryDisk } from '@nestjs/storage';
 import { imageRow, readyRow } from '../../../test/helpers/rows.js';
 import { decodeCursor, encodeCursor, toImageModel } from './image.mapper.js';
-import { ImageStatus } from './image.model.js';
+import { ImageSource, ImageStatus } from './image.model.js';
 
 describe('toImageModel', () => {
   const disk = new InMemoryDisk({ publicUrl: 'https://s3.test/media/public/' });
@@ -59,8 +59,18 @@ describe('toImageModel', () => {
     });
   });
 
+  it('maps an upload: source UPLOAD, no URL', () => {
+    const model = toImageModel(
+      imageRow({ source: 'upload', originalUrl: null }),
+      disk,
+    );
+    expect(model).toMatchObject({ source: 'upload', originalUrl: null });
+    expect(ImageSource).toEqual({ URL: 'url', UPLOAD: 'upload' });
+  });
+
   it('registers GraphQL enum values for every DB status', () => {
     expect(ImageStatus).toEqual({
+      AWAITING_UPLOAD: 'awaiting_upload',
       PENDING: 'pending',
       PROCESSING: 'processing',
       READY: 'ready',

@@ -1,4 +1,6 @@
+import { InMemoryDisk } from '@nestjs/storage';
 import type { Queue } from 'bullmq';
+import { configService } from '../../test/helpers/env.js';
 import { imageRow, readyRow } from '../../test/helpers/rows.js';
 import type { Outbox } from '@nestjs/outbox';
 import {
@@ -9,7 +11,11 @@ import {
   STALE_PROCESSING_MS,
 } from './images.constants.js';
 import type { ImagesRepository } from './images.repository.js';
-import { ImagesService } from './images.service.js';
+import {
+  ImagesService,
+  InvalidUploadError,
+  UploadNotReceivedError,
+} from './images.service.js';
 import { InvalidImageUrlError } from './url-normalize.js';
 
 const TX = Symbol('tx');
@@ -28,6 +34,8 @@ function setup() {
     count: vi.fn(),
     resetFailed: vi.fn(),
     findStale: vi.fn(),
+    insertUpload: vi.fn(),
+    markUploaded: vi.fn(),
     // Runs the callback with a fake transaction handle; a throw is a rollback.
     transaction: vi.fn(async (work: (tx: unknown) => Promise<unknown>) =>
       work(TX),
@@ -46,13 +54,29 @@ function setup() {
     }),
   };
   const now = new Date('2026-12-17T12:00:00Z');
+  const uploadSigner = {
+    signedUpload: vi.fn(async (key: string, opts: object) => ({
+      url: `https://s3.test/media/raw/${key}?X-Amz-Signature=x`,
+      method: 'PUT' as const,
+      headers: { 'content-type': 'image/png' },
+      expiresAt: now,
+      opts,
+    })),
+  };
+  const rawDisk = new InMemoryDisk();
   const service = new ImagesService(
     repo as unknown as ImagesRepository,
     queue as unknown as Queue,
     { now: () => now },
     outbox as unknown as Outbox,
+    uploadSigner as unknown as InMemoryDisk,
+    rawDisk,
+    configService({
+      IMAGE_IMPORT_MAX_BYTES: String(1024 * 1024),
+      IMAGE_UPLOAD_URL_TTL_SEC: '600',
+    }),
   );
-  return { repo, queue, held, outbox, service, now };
+  return { repo, queue, held, outbox, uploadSigner, rawDisk, service, now };
 }
 
 describe('ImagesService.enqueueImport', () => {
@@ -150,7 +174,7 @@ describe('ImagesService.enqueueImport', () => {
     repo.findByUrl.mockResolvedValue(failed);
     repo.resetFailed.mockResolvedValue(undefined);
 
-    const result = await service.enqueueImport(failed.originalUrl, {
+    const result = await service.enqueueImport(failed.originalUrl!, {
       retryFailed: true,
     });
 
@@ -287,5 +311,135 @@ describe('ImagesService read methods', () => {
     });
     expect(repo.listPage).toHaveBeenCalledWith(10, cursor);
     await expect(service.count()).resolves.toBe(7);
+  });
+});
+
+describe('ImagesService uploads', () => {
+  const upload = (o: Partial<Parameters<typeof imageRow>[0]> = {}) =>
+    imageRow({
+      source: 'upload',
+      originalUrl: null,
+      status: 'awaiting_upload',
+      ...o,
+    });
+
+  describe('createUpload', () => {
+    it('creates an awaiting row and signs a PUT for exactly this type and size', async () => {
+      const { repo, uploadSigner, service } = setup();
+      const row = upload();
+      repo.insertUpload.mockResolvedValue(row);
+
+      const result = await service.createUpload({
+        contentType: ' Image/PNG ',
+        size: 1234,
+      });
+
+      expect(result.image).toBe(row);
+      expect(uploadSigner.signedUpload).toHaveBeenCalledWith(
+        `incoming/${row.id}`,
+        { contentType: 'image/png', contentLength: 1234, expiresIn: '600s' },
+      );
+      expect(result.upload.url).toContain(`raw/incoming/${row.id}`);
+    });
+
+    it.each([
+      ['image/svg+xml', 10, /Unsupported content type/],
+      ['text/html', 10, /Unsupported content type/],
+      ['image/png', 0, /Size must be between/],
+      ['image/png', 1.5, /Size must be between/],
+      ['image/png', 1024 * 1024 + 1, /Size must be between 1 byte and 1 MB/],
+    ])(
+      'refuses %s of %d bytes before creating anything',
+      async (contentType, size, message) => {
+        const { repo, service } = setup();
+        await expect(
+          service.createUpload({ contentType, size }),
+        ).rejects.toThrow(message);
+        await expect(
+          service.createUpload({ contentType, size }),
+        ).rejects.toBeInstanceOf(InvalidUploadError);
+        expect(repo.insertUpload).not.toHaveBeenCalled();
+      },
+    );
+  });
+
+  describe('completeUpload', () => {
+    it('queues the import (row + outbox message in one transaction) once the file is there', async () => {
+      const { repo, outbox, rawDisk, service } = setup();
+      const row = upload();
+      const pending = { ...row, status: 'pending' as const };
+      repo.findById.mockResolvedValue(row);
+      repo.markUploaded.mockResolvedValue(pending);
+      await rawDisk.put(`incoming/${row.id}`, Buffer.from('png'));
+
+      await expect(service.completeUpload(row.id)).resolves.toEqual({
+        image: pending,
+        queued: true,
+      });
+      expect(repo.markUploaded).toHaveBeenCalledWith(row.id, TX);
+      expect(outbox.add).toHaveBeenCalledWith(
+        TX,
+        expect.objectContaining({ payload: { imageId: row.id } }),
+      );
+      expect(outbox.notify).toHaveBeenCalled();
+    });
+
+    it('refuses to queue before the file has arrived', async () => {
+      const { repo, outbox, service } = setup();
+      const row = upload();
+      repo.findById.mockResolvedValue(row);
+      await expect(service.completeUpload(row.id)).rejects.toBeInstanceOf(
+        UploadNotReceivedError,
+      );
+      expect(repo.markUploaded).not.toHaveBeenCalled();
+      expect(outbox.add).not.toHaveBeenCalled();
+    });
+
+    it('retries a failed upload whose file is still stored', async () => {
+      const { repo, rawDisk, service } = setup();
+      const row = upload({ status: 'failed', error: 'timeout' });
+      repo.findById.mockResolvedValue(row);
+      repo.markUploaded.mockResolvedValue({ ...row, status: 'pending' });
+      await rawDisk.put(`incoming/${row.id}`, Buffer.from('png'));
+      await expect(service.completeUpload(row.id)).resolves.toMatchObject({
+        queued: true,
+      });
+    });
+
+    it('is idempotent: an upload already queued or done is returned unchanged', async () => {
+      const { repo, outbox, service } = setup();
+      for (const status of ['pending', 'processing', 'ready'] as const) {
+        const row = upload({ status });
+        repo.findById.mockResolvedValue(row);
+        await expect(service.completeUpload(row.id)).resolves.toEqual({
+          image: row,
+          queued: false,
+        });
+      }
+      expect(outbox.add).not.toHaveBeenCalled();
+    });
+
+    it('reports not-queued when a concurrent call completed it first', async () => {
+      const { repo, outbox, rawDisk, service } = setup();
+      const row = upload();
+      const pending = { ...row, status: 'pending' as const };
+      repo.findById.mockResolvedValueOnce(row).mockResolvedValueOnce(pending);
+      repo.markUploaded.mockResolvedValue(undefined);
+      await rawDisk.put(`incoming/${row.id}`, Buffer.from('png'));
+      await expect(service.completeUpload(row.id)).resolves.toEqual({
+        image: pending,
+        queued: false,
+      });
+      expect(outbox.add).not.toHaveBeenCalled();
+      expect(outbox.notify).not.toHaveBeenCalled();
+    });
+
+    it('returns undefined for unknown ids and URL imports', async () => {
+      const { repo, service } = setup();
+      repo.findById.mockResolvedValueOnce(undefined);
+      await expect(service.completeUpload('x')).resolves.toBeUndefined();
+      repo.findById.mockResolvedValueOnce(imageRow());
+      await expect(service.completeUpload('x')).resolves.toBeUndefined();
+    });
   });
 });

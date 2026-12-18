@@ -245,6 +245,7 @@ services:
       DATABASE_ADMIN_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
       REDIS_URL: redis://redis:6379/1
       S3_BUCKET: ${S3_BUCKET}-test
+      S3_UPLOAD_ENDPOINT: http://s3:9000 # tests upload from inside the network, not via https://s3.<domain>
       ADMIN_API_KEY: test-admin-key-0123456789
       IMAGE_IMPORT_ALLOW_PRIVATE_HOSTS: "true"
       OTEL_EXPORTER_OTLP_ENDPOINT: "" # tests never export telemetry

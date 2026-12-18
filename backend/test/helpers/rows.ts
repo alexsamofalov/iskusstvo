@@ -4,6 +4,7 @@ export function imageRow(overrides: Partial<ImageUpload> = {}): ImageUpload {
   const now = new Date('2026-12-17T10:00:00Z');
   return {
     id: '0193f000-0000-7000-8000-000000000001',
+    source: 'url',
     originalUrl: 'https://example.com/painting.jpg',
     dateAdd: now,
     status: 'pending',

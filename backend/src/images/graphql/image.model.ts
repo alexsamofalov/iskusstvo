@@ -2,11 +2,18 @@ import {
   Field,
   Float,
   ID,
+  InputType,
   Int,
   ObjectType,
   registerEnumType,
 } from '@nestjs/graphql';
-import { imageUploadStatus, type ImageUploadStatus } from '../../db/schema.js';
+import {
+  imageSource,
+  imageUploadStatus,
+  type ImageUploadStatus,
+} from '../../db/schema.js';
+
+type ImageSourceValue = (typeof imageSource.enumValues)[number];
 
 export const ImageStatus = Object.fromEntries(
   imageUploadStatus.enumValues.map((v) => [v.toUpperCase(), v]),
@@ -15,6 +22,19 @@ export const ImageStatus = Object.fromEntries(
 registerEnumType(ImageStatus, {
   name: 'ImageStatus',
   description: 'Processing state of an imported image',
+});
+
+export const ImageSource = Object.fromEntries(
+  imageSource.enumValues.map((v) => [v.toUpperCase(), v]),
+) as { [K in ImageSourceValue as Uppercase<K>]: K };
+
+registerEnumType(ImageSource, {
+  name: 'ImageSource',
+  description: 'Where the original comes from',
+  valuesMap: {
+    URL: { description: 'Downloaded from originalUrl' },
+    UPLOAD: { description: 'Uploaded by a client (createImageUpload)' },
+  },
 });
 
 @ObjectType({
@@ -43,8 +63,14 @@ export class ImageModel {
   @Field(() => ID)
   id: string;
 
-  @Field({ description: 'Normalized source URL (unique)' })
-  originalUrl: string;
+  @Field(() => ImageSource)
+  source: ImageSourceValue;
+
+  @Field(() => String, {
+    nullable: true,
+    description: 'Normalized source URL (unique); null for uploads',
+  })
+  originalUrl: string | null;
 
   @Field()
   dateAdd: Date;
@@ -122,6 +148,64 @@ export class ImportImageResult {
 
   @Field({ description: 'True if the URL was new' })
   created: boolean;
+
+  @Field({ description: 'True if this call put an import job on the queue' })
+  queued: boolean;
+}
+
+@InputType()
+export class CreateImageUploadInput {
+  @Field({
+    description:
+      'MIME type of the file: image/jpeg, png, webp, avif, gif or tiff',
+  })
+  contentType: string;
+
+  @Field(() => Int, { description: 'Exact size of the file, in bytes' })
+  size: number;
+}
+
+@ObjectType()
+export class HttpHeader {
+  @Field()
+  name: string;
+
+  @Field()
+  value: string;
+}
+
+@ObjectType({
+  description:
+    'Where to send the file: `method url` with exactly these headers and the file as the body, ' +
+    'before expiresAt. Then call completeImageUpload.',
+})
+export class ImageUploadTarget {
+  @Field()
+  url: string;
+
+  @Field()
+  method: string;
+
+  @Field(() => [HttpHeader])
+  headers: HttpHeader[];
+
+  @Field()
+  expiresAt: Date;
+}
+
+@ObjectType()
+export class CreateImageUploadResult {
+  @Field(() => ImageModel, { description: 'Status AWAITING_UPLOAD' })
+  image: ImageModel;
+
+  @Field(() => ImageUploadTarget)
+  upload: ImageUploadTarget;
+}
+
+@ObjectType()
+export class CompleteImageUploadResult {
+  @Field(() => ImageModel)
+  image: ImageModel;
 
   @Field({ description: 'True if this call put an import job on the queue' })
   queued: boolean;

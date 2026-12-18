@@ -83,6 +83,21 @@ cron / CronJob   ─┘   .enqueueImport        │ + outbox message image.impor
 make import url="https://upload.wikimedia.org/…/painting.jpg"   # or file=urls.txt, retry=1
 ```
 
+### Uploading a file
+
+Files go **straight to S3** through a presigned URL; the API never handles the bytes. After that, an upload goes through the same pipeline as a URL import (dedup, variants, retries).
+
+```
+1. createImageUpload(input: { contentType, size })  → image (AWAITING_UPLOAD) + upload { url, method, headers, expiresAt }
+2. PUT <url> with those headers, body = the file    → S3 raw/incoming/<id>  (S3 refuses any other size or type)
+3. completeImageUpload(id)                          → PENDING: queued through the outbox, like importImage
+```
+
+- The signature covers the content type and the **exact** size, so S3 itself rejects anything else. Allowed: JPEG, PNG, WebP, AVIF, GIF, TIFF, up to `IMAGE_IMPORT_MAX_BYTES`. The URL is valid for `IMAGE_UPLOAD_URL_TTL_SEC` (15 min).
+- URLs are signed for `S3_UPLOAD_ENDPOINT` (default `S3_PUBLIC_ENDPOINT`): a signature covers the host, so it must be the one clients reach.
+- When the image is ready, the file is copied to the image's private original and removed from `incoming/`. A file that isn't a valid image is dropped; after transient errors it's kept, and `completeImageUpload` retries it.
+- Images have a `source` (`URL` or `UPLOAD`); uploads have no `originalUrl`.
+
 ## Operations
 
 | What | Where |

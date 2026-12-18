@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import {
   type AnyPgColumn,
+  check,
   doublePrecision,
   index,
   integer,
@@ -13,11 +14,16 @@ import {
 } from 'drizzle-orm/pg-core';
 
 export const imageUploadStatus = pgEnum('image_upload_status', [
+  /** An upload was requested; the client has not sent the file yet. */
+  'awaiting_upload',
   'pending',
   'processing',
   'ready',
   'failed',
 ]);
+
+/** Where the original comes from: downloaded from a URL, or uploaded by a client. */
+export const imageSource = pgEnum('image_source', ['url', 'upload']);
 
 /**
  * One row per imported original image.
@@ -30,8 +36,9 @@ export const imageUploads = pgTable(
     id: uuid('id')
       .primaryKey()
       .default(sql`uuidv7()`),
-    /** Normalized source URL; unique → the same original is never downloaded twice. */
-    originalUrl: text('original_url').notNull(),
+    source: imageSource('source').notNull().default('url'),
+    /** Normalized source URL (url source only); unique → never downloaded twice. */
+    originalUrl: text('original_url'),
     dateAdd: timestamp('date_add', { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -78,6 +85,11 @@ export const imageUploads = pgTable(
     index('image_uploads_unfinished_updated_at_idx')
       .on(t.updatedAt)
       .where(sql`${t.status} IN ('pending', 'processing')`),
+    // A URL import has a URL; an upload has none.
+    check(
+      'image_uploads_source_url_check',
+      sql`(${t.source} = 'url') = (${t.originalUrl} IS NOT NULL)`,
+    ),
   ],
 );
 

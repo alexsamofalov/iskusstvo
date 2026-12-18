@@ -16,6 +16,8 @@ export const envSchema = z.object({
 
   S3_ENDPOINT: z.url(),
   S3_PUBLIC_ENDPOINT: z.url(),
+  /** Host the clients upload to (presigned URLs are signed for it). Default: S3_PUBLIC_ENDPOINT. */
+  S3_UPLOAD_ENDPOINT: z.url().optional(),
   S3_REGION: z.string().min(1).default('us-east-1'),
   S3_BUCKET: z.string().min(3),
   S3_ACCESS_KEY: z.string().min(1),
@@ -50,6 +52,13 @@ export const envSchema = z.object({
     .int()
     .positive()
     .default(10 * 60 * 1000),
+  /** How long a presigned upload URL stays valid. */
+  IMAGE_UPLOAD_URL_TTL_SEC: z.coerce
+    .number()
+    .int()
+    .min(60)
+    .max(7 * 24 * 3600)
+    .default(15 * 60),
   /** Downloads per second per source host (be polite to museums and Wikimedia). 0 = unlimited. */
   IMAGE_HOST_RATE_PER_SEC: z.coerce.number().min(0).default(2),
 

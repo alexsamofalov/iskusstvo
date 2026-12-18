@@ -6,6 +6,12 @@ import type { Env } from '../config/env.js';
 export const PUBLIC_DISK = 'public';
 /** Untouched originals, never exposed. */
 export const RAW_DISK = 'raw';
+/**
+ * The raw disk again, seen from the clients' side: only signs upload URLs, which are computed
+ * locally (no request). A signature covers the host, so it must be the host clients reach
+ * (https://s3.<domain>), not the internal endpoint (http://s3:9000) the other disks use.
+ */
+export const UPLOAD_SIGNER_DISK = 'upload-signer';
 
 export const PUBLIC_PREFIX = 'public/';
 export const RAW_PREFIX = 'raw/';
@@ -27,6 +33,8 @@ export function createStorageOptions(
   const publicBase = config
     .get('S3_PUBLIC_ENDPOINT', { infer: true })
     .replace(/\/+$/, '');
+  const uploadEndpoint =
+    config.get('S3_UPLOAD_ENDPOINT', { infer: true }) ?? publicBase;
 
   return {
     default: PUBLIC_DISK,
@@ -37,6 +45,11 @@ export function createStorageOptions(
         publicUrl: `${publicBase}/${bucket}/${PUBLIC_PREFIX}`,
       }),
       [RAW_DISK]: new S3Disk({ ...s3, prefix: RAW_PREFIX }),
+      [UPLOAD_SIGNER_DISK]: new S3Disk({
+        ...s3,
+        endpoint: uploadEndpoint,
+        prefix: RAW_PREFIX,
+      }),
     },
   };
 }

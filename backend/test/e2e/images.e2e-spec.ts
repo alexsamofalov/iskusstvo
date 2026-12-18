@@ -7,7 +7,7 @@ import { Storage } from '@nestjs/storage';
 import { eq } from 'drizzle-orm';
 import { AppModule } from '../../src/app.module.js';
 import { imageUploads } from '../../src/db/schema.js';
-import { PUBLIC_DISK } from '../../src/storage/storage.config.js';
+import { PUBLIC_DISK, RAW_DISK } from '../../src/storage/storage.config.js';
 import { ADMIN_KEY_HEADER } from '../../src/common/admin-key.guard.js';
 import { ImageDownloader } from '../../src/images/image-downloader.js';
 import { ImagesWorkerModule } from '../../src/images/images.module.js';
@@ -372,6 +372,184 @@ describe('Image import (GraphQL API + worker, real services)', () => {
       width: 500,
       height: 400,
       placeholder: first.placeholder,
+    });
+  });
+
+  describe('uploads by file (presigned URL)', () => {
+    const CREATE = /* GraphQL */ `
+      mutation Create($input: CreateImageUploadInput!) {
+        createImageUpload(input: $input) {
+          image {
+            id
+            source
+            status
+            originalUrl
+          }
+          upload {
+            url
+            method
+            headers {
+              name
+              value
+            }
+            expiresAt
+          }
+        }
+      }
+    `;
+    const COMPLETE = /* GraphQL */ `
+      mutation Complete($id: ID!) {
+        completeImageUpload(id: $id) {
+          queued
+          image {
+            id
+            status
+          }
+        }
+      }
+    `;
+    type CreateData = {
+      createImageUpload: {
+        image: {
+          id: string;
+          source: string;
+          status: string;
+          originalUrl: string | null;
+        };
+        upload: {
+          url: string;
+          method: string;
+          headers: { name: string; value: string }[];
+          expiresAt: string;
+        };
+      };
+    };
+    type CompleteData = {
+      completeImageUpload: {
+        queued: boolean;
+        image: { id: string; status: string };
+      } | null;
+    };
+
+    async function create(file: Buffer, contentType = 'image/jpeg') {
+      const res = await gql<CreateData>(app, CREATE, {
+        input: { contentType, size: file.length },
+      });
+      expect(res.errors).toBeUndefined();
+      return res.data!.createImageUpload;
+    }
+
+    /** What a browser or any client does with the presigned target. */
+    function send(
+      target: CreateData['createImageUpload']['upload'],
+      body: Buffer,
+    ) {
+      return fetch(target.url, {
+        method: target.method,
+        headers: Object.fromEntries(
+          target.headers
+            .filter((h) => h.name !== 'content-length') // fetch sets it from the body
+            .map((h) => [h.name, h.value]),
+        ),
+        body: new Uint8Array(body),
+      });
+    }
+
+    it('create → PUT the file straight to storage → complete → ready', async () => {
+      const file = await makeImage({ width: 800, height: 500, format: 'jpeg' });
+      const { image, upload } = await create(file);
+      expect(image).toMatchObject({
+        source: 'UPLOAD',
+        status: 'AWAITING_UPLOAD',
+        originalUrl: null,
+      });
+      expect(upload.method).toBe('PUT');
+      expect(new Date(upload.expiresAt).getTime()).toBeGreaterThan(Date.now());
+
+      expect((await send(upload, file)).status).toBe(200);
+      const done = await gql<CompleteData>(app, COMPLETE, { id: image.id });
+      expect(done.data?.completeImageUpload).toEqual({
+        queued: true,
+        image: { id: image.id, status: 'PENDING' },
+      });
+
+      const ready = await waitForStatus(app, image.id, 'READY');
+      expect(ready).toMatchObject({ width: 800, height: 500 });
+      expect(ready.placeholder).toBeTruthy();
+      expect((await fetch(toInternalS3Url(ready.urls.image!))).status).toBe(
+        200,
+      );
+
+      // The upload was moved under the image's raw key; nothing is left in incoming/.
+      const raw = app.get(Storage).disk(RAW_DISK);
+      expect(await raw.exists(`incoming/${image.id}`)).toBe(false);
+      expect(await raw.exists(`images/${image.id}/original.jpg`)).toBe(true);
+
+      // Completing again changes nothing.
+      const again = await gql<CompleteData>(app, COMPLETE, { id: image.id });
+      expect(again.data?.completeImageUpload?.queued).toBe(false);
+    });
+
+    it('storage refuses a file of another size or type than was signed', async () => {
+      const file = await makeImage({ width: 64, height: 64, format: 'jpeg' });
+      const { upload } = await create(file);
+      expect((await send(upload, Buffer.concat([file, file]))).status).toBe(
+        403,
+      );
+      const wrongType = await fetch(upload.url, {
+        method: 'PUT',
+        headers: { 'content-type': 'image/png' },
+        body: new Uint8Array(file),
+      });
+      expect(wrongType.status).toBe(403);
+    });
+
+    it('refuses to complete before the file has been sent', async () => {
+      const { image } = await create(
+        await makeImage({ width: 32, height: 32 }),
+      );
+      const res = await gql<CompleteData>(app, COMPLETE, { id: image.id });
+      expect(res.errors?.[0]).toMatchObject({
+        message: expect.stringMatching(/has not been uploaded yet/),
+        extensions: { code: 'BAD_USER_INPUT' },
+      });
+    });
+
+    it('an uploaded copy of an imported picture becomes its alias', async () => {
+      const file = await makeImage({ width: 300, height: 200, format: 'jpeg' });
+      source.routes.set('/same.jpg', sendImage(file, 'image/jpeg'));
+      const imported = await gql<ImportData>(app, IMPORT, {
+        url: `${source.url}/same.jpg`,
+      });
+      const originalId = imported.data!.importImage.image.id;
+      await waitForStatus(app, originalId, 'READY');
+
+      const { image, upload } = await create(file);
+      await send(upload, file);
+      await gql(app, COMPLETE, { id: image.id });
+      const alias = await waitForStatus(app, image.id, 'READY');
+      expect(alias.duplicateOf).toEqual({ id: originalId });
+    });
+
+    it('validates the request and needs the admin key', async () => {
+      const bad = await gql(app, CREATE, {
+        input: { contentType: 'image/svg+xml', size: 10 },
+      });
+      expect(bad.errors?.[0]).toMatchObject({
+        message: expect.stringMatching(/Unsupported content type/),
+        extensions: { code: 'BAD_USER_INPUT' },
+      });
+      const anon = await gql(
+        app,
+        CREATE,
+        { input: { contentType: 'image/png', size: 10 } },
+        {},
+      );
+      expect(anon.errors?.[0]?.message).toMatch(/admin key/i);
+      const unknown = await gql<CompleteData>(app, COMPLETE, {
+        id: '00000000-0000-7000-8000-000000000000',
+      });
+      expect(unknown.data?.completeImageUpload).toBeNull();
     });
   });
 

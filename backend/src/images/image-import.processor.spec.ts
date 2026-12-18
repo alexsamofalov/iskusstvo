@@ -11,6 +11,7 @@ import {
   ImageImportProcessor,
   isPermanent,
   MAX_RETRY_AFTER_DELAYS,
+  UploadMissingError,
 } from './image-import.processor.js';
 import { InvalidImageError } from './image-pipeline.js';
 import {
@@ -261,6 +262,121 @@ describe('ImageImportProcessor', () => {
         download(await makeImage({ width: 400, height: 300 })),
       );
       await expect(processor.process(job())).rejects.toThrow('Failed query');
+    });
+  });
+
+  describe('uploaded files', () => {
+    const uploadRow = (o: Parameters<typeof imageRow>[0] = {}) =>
+      imageRow({ id: ID, source: 'upload', originalUrl: null, ...o });
+    const INCOMING = `incoming/${ID}`;
+
+    it('processes the uploaded file: no download, no host slot; the original is kept, the upload removed', async () => {
+      const { repo, downloader, limiter, rawDisk, publicDisk, processor } =
+        setup();
+      repo.findById.mockResolvedValue(uploadRow());
+      const original = await makeImage({ width: 640, height: 480 });
+      await rawDisk.put(INCOMING, original, { contentType: 'image/jpeg' });
+
+      await expect(processor.process(job(), 'token')).resolves.toMatchObject({
+        status: 'ready',
+        width: 640,
+        height: 480,
+      });
+
+      expect(downloader.download).not.toHaveBeenCalled();
+      expect(limiter.reserve).not.toHaveBeenCalled();
+      expect(repo.markProcessing).toHaveBeenCalledWith(ID);
+      expect(rawDisk.keys()).toEqual([`images/${ID}/original.jpg`]);
+      const stored = await rawDisk.getBuffer(`images/${ID}/original.jpg`);
+      expect(stored.equals(original)).toBe(true);
+      expect(publicDisk.keys()).toHaveLength(4);
+      expect(repo.markReady.mock.calls[0][1]).toMatchObject({
+        contentSha256: createHash('sha256').update(original).digest('hex'),
+      });
+    });
+
+    it('becomes an alias when the same picture is already stored, and drops the upload', async () => {
+      const { repo, rawDisk, processor } = setup();
+      repo.findById.mockResolvedValue(uploadRow());
+      repo.findReadyByHash.mockResolvedValue(readyRow({ id: OTHER }));
+      await rawDisk.put(INCOMING, await makeImage({ width: 50, height: 50 }));
+      await expect(processor.process(job())).resolves.toEqual({
+        status: 'duplicate',
+        of: OTHER,
+      });
+      expect(rawDisk.keys()).toEqual([]);
+    });
+
+    it('fails permanently when the uploaded file is missing', async () => {
+      const { repo, processor } = setup();
+      repo.findById.mockResolvedValue(uploadRow());
+      await expect(processor.process(job())).rejects.toBeInstanceOf(
+        UnrecoverableError,
+      );
+      expect(repo.markFailed).toHaveBeenCalledWith(
+        ID,
+        `The uploaded file for image ${ID} is missing`,
+      );
+      expect(isPermanent(new UploadMissingError(ID))).toBe(true);
+    });
+
+    it('fails permanently and drops an upload that is not an image', async () => {
+      const { repo, rawDisk, processor } = setup();
+      repo.findById.mockResolvedValue(uploadRow());
+      await rawDisk.put(INCOMING, Buffer.from('<html>'));
+      await expect(processor.process(job())).rejects.toBeInstanceOf(
+        UnrecoverableError,
+      );
+      expect(repo.markFailed).toHaveBeenCalled();
+      expect(rawDisk.keys()).toEqual([]);
+    });
+
+    it('refuses a stored upload over the size limit', async () => {
+      const { repo, rawDisk, processor } = setup();
+      repo.findById.mockResolvedValue(uploadRow());
+      await rawDisk.put(INCOMING, Buffer.alloc(51 * 1024 * 1024));
+      await expect(processor.process(job())).rejects.toThrow(
+        'larger than 50 MB',
+      );
+    });
+
+    it('keeps the upload after a transient storage error, so it can be retried', async () => {
+      const { repo, rawDisk, processor } = setup();
+      repo.findById.mockResolvedValue(uploadRow());
+      await rawDisk.put(INCOMING, Buffer.from('x'));
+      vi.spyOn(rawDisk, 'get').mockRejectedValueOnce(new Error('S3 busy'));
+      await expect(processor.process(job({ attempts: 1 }))).rejects.toThrow(
+        'S3 busy',
+      );
+      expect(repo.markFailed).toHaveBeenCalledWith(ID, 'S3 busy');
+      expect(rawDisk.keys()).toEqual([INCOMING]);
+    });
+
+    it('still succeeds when the processed upload cannot be deleted', async () => {
+      const { repo, rawDisk, processor } = setup();
+      repo.findById.mockResolvedValue(uploadRow());
+      await rawDisk.put(INCOMING, await makeImage({ width: 60, height: 40 }));
+      vi.spyOn(rawDisk, 'delete').mockRejectedValue(new Error('S3 down'));
+      await expect(processor.process(job())).resolves.toMatchObject({
+        status: 'ready',
+      });
+    });
+
+    it('skips a job for an upload whose file was never confirmed', async () => {
+      const { repo, processor } = setup();
+      repo.findById.mockResolvedValue(uploadRow({ status: 'awaiting_upload' }));
+      await expect(processor.process(job())).resolves.toEqual({
+        status: 'skipped',
+        reason: 'awaiting-upload',
+      });
+    });
+
+    it('fails a URL import whose row has no URL (should be impossible: DB check)', async () => {
+      const { repo, processor } = setup();
+      repo.findById.mockResolvedValue(imageRow({ id: ID, originalUrl: null }));
+      await expect(
+        processor.process(job({ attempts: 1 }), 'token'),
+      ).rejects.toThrow('has no source URL');
     });
   });
 

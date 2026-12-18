@@ -2,7 +2,11 @@ import { Processor, WorkerHost } from '@nestjs/bullmq';
 import { createHash } from 'node:crypto';
 import { Logger, OnApplicationBootstrap } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { InjectDisk, type StorageDisk } from '@nestjs/storage';
+import {
+  InjectDisk,
+  StorageFileNotFoundError,
+  type StorageDisk,
+} from '@nestjs/storage';
 import { DelayedError, UnrecoverableError, type Job } from 'bullmq';
 import type { Env } from '../config/env.js';
 import type { ImageUpload } from '../db/schema.js';
@@ -19,6 +23,7 @@ import {
   IMAGE_IMPORT_QUEUE,
   PUBLIC_CACHE_CONTROL,
   rawKey,
+  uploadKey,
   variantKey,
   type ImageImportJobData,
 } from './images.constants.js';
@@ -34,7 +39,18 @@ import { DownloadError } from './safe-download.js';
 export type ImportJobResult =
   | { status: 'ready'; width: number; height: number }
   | { status: 'duplicate'; of: string }
-  | { status: 'skipped'; reason: 'missing' | 'already-ready' | 'alias' };
+  | {
+      status: 'skipped';
+      reason: 'missing' | 'already-ready' | 'alias' | 'awaiting-upload';
+    };
+
+/** The uploaded file is not in storage (any more): another attempt can't help. */
+export class UploadMissingError extends Error {
+  constructor(id: string) {
+    super(`The uploaded file for image ${id} is missing`);
+    this.name = 'UploadMissingError';
+  }
+}
 
 /** How many times a job may be parked for a source's Retry-After (on top of its attempts). */
 export const MAX_RETRY_AFTER_DELAYS = 5;
@@ -56,8 +72,9 @@ const PUBLIC_KEY_COLUMNS = [
 ] as const;
 
 /**
- * Downloads the original, stores it untouched (private), generates the web variants and
- * stores them (public) under content-versioned keys, then marks the row ready.
+ * Gets the original (downloaded from its URL, or the file a client uploaded), stores it
+ * untouched (private), generates the web variants and stores them (public) under
+ * content-versioned keys, then marks the row ready.
  *
  * - The same bytes behind another URL are not processed again: the row becomes an alias.
  * - A retry rewrites the same keys (same bytes → same version), so it is always safe.
@@ -124,57 +141,69 @@ export class ImageImportProcessor
     const row = await this.repo.findById(imageId);
     if (!row) return { status: 'skipped', reason: 'missing' };
     if (row.duplicateOf) return { status: 'skipped', reason: 'alias' };
+    if (row.status === 'awaiting_upload')
+      return { status: 'skipped', reason: 'awaiting-upload' };
     const reprocessing = row.status === 'ready';
     if (reprocessing && !force)
       return { status: 'skipped', reason: 'already-ready' };
 
     // A reprocess contacts no source host, and leaves the row ready (the old files keep being
-    // served) until it succeeds.
+    // served) until it succeeds. Uploads have no host to be polite to.
     if (!reprocessing) {
-      await this.waitForHostSlot(job, token, row.originalUrl);
+      if (row.source === 'url')
+        await this.waitForHostSlot(job, token, sourceUrl(row));
       await this.repo.markProcessing(imageId);
     }
     try {
       const source = reprocessing
         ? await this.readStoredOriginal(row)
-        : await this.download(row.originalUrl);
-
-      if (!reprocessing) {
-        const original = await this.repo.findReadyByHash(
-          source.sha256,
-          imageId,
-        );
-        if (original) return await this.becomeAlias(imageId, original);
-      }
-
-      const data = await this.storeVariants(imageId, source);
-      try {
-        await this.repo.markReady(imageId, data);
-      } catch (error) {
-        // Another URL with the same bytes finished first (both passed the lookup above).
-        if (!isUniqueViolation(error, CONTENT_HASH_INDEX)) throw error;
-        const winner = await this.repo.findReadyByHash(source.sha256, imageId);
-        if (!winner) throw error;
-        await this.deleteFiles(imageId, keysOf(data), []);
-        return await this.becomeAlias(imageId, winner);
-      }
-
-      if (reprocessing) {
-        const aliases = await this.repo.updateAliases(imageId, data);
-        await this.deleteFiles(imageId, keysOf(row), keysOf(data));
-        this.logger.log(
-          `Image ${imageId} reprocessed (${aliases} alias(es) updated)`,
-        );
-      } else {
-        this.logger.log(
-          `Image ${imageId} ready (${data.width}×${data.height})`,
-        );
-      }
-      return { status: 'ready', width: data.width, height: data.height };
+        : row.source === 'upload'
+          ? await this.readUpload(imageId)
+          : await this.download(sourceUrl(row));
+      const result = await this.importSource(row, source, reprocessing);
+      // The original is now under its raw key (or shared with the alias's original).
+      if (source.storedAt === uploadKey(imageId))
+        await this.discardUpload(imageId);
+      return result;
     } catch (error) {
       if (reprocessing) throw error; // the row keeps its previous, working files
-      return await this.handleFailure(job, token, error);
+      return await this.handleFailure(job, token, error, row);
     }
+  }
+
+  private async importSource(
+    row: ImageUpload,
+    source: SourceBytes,
+    reprocessing: boolean,
+  ): Promise<ImportJobResult> {
+    const imageId = row.id;
+    if (!reprocessing) {
+      const original = await this.repo.findReadyByHash(source.sha256, imageId);
+      if (original) return await this.becomeAlias(imageId, original);
+    }
+
+    const data = await this.storeVariants(imageId, source);
+    try {
+      await this.repo.markReady(imageId, data);
+    } catch (error) {
+      // Another image with the same bytes finished first (both passed the lookup above).
+      if (!isUniqueViolation(error, CONTENT_HASH_INDEX)) throw error;
+      const winner = await this.repo.findReadyByHash(source.sha256, imageId);
+      if (!winner) throw error;
+      await this.deleteFiles(imageId, keysOf(data), []);
+      return await this.becomeAlias(imageId, winner);
+    }
+
+    if (reprocessing) {
+      const aliases = await this.repo.updateAliases(imageId, data);
+      await this.deleteFiles(imageId, keysOf(row), keysOf(data));
+      this.logger.log(
+        `Image ${imageId} reprocessed (${aliases} alias(es) updated)`,
+      );
+    } else {
+      this.logger.log(`Image ${imageId} ready (${data.width}×${data.height})`);
+    }
+    return { status: 'ready', width: data.width, height: data.height };
   }
 
   /**
@@ -205,6 +234,45 @@ export class ImageImportProcessor
     const { body, contentType, sha256 } = await this.downloader.download(url);
     imageMetrics.downloadedBytes.add(body.length);
     return { body, contentType, sha256 };
+  }
+
+  /** The file a client uploaded through a presigned URL. */
+  private async readUpload(id: string): Promise<SourceBytes> {
+    const key = uploadKey(id);
+    let file;
+    try {
+      file = await this.rawDisk.get(key);
+    } catch (error) {
+      if (error instanceof StorageFileNotFoundError)
+        throw new UploadMissingError(id);
+      throw error;
+    }
+    // The signed URL fixed the size already; this guards against a misconfigured store.
+    const maxBytes = this.config.get('IMAGE_IMPORT_MAX_BYTES', { infer: true });
+    if (file.size > maxBytes) {
+      file.body.destroy();
+      throw new InvalidImageError(
+        `Uploaded file is larger than ${Math.round(maxBytes / 1024 / 1024)} MB`,
+      );
+    }
+    const body = Buffer.concat(await file.body.toArray());
+    return {
+      body,
+      contentType: file.contentType,
+      sha256: createHash('sha256').update(body).digest('hex'),
+      storedAt: key,
+    };
+  }
+
+  /** Best effort, like other cleanups: a leftover upload costs storage, not correctness. */
+  private async discardUpload(id: string): Promise<void> {
+    try {
+      await this.rawDisk.delete(uploadKey(id));
+    } catch (error) {
+      this.logger.warn(
+        `Image ${id}: uploaded file could not be deleted (${(error as Error).message})`,
+      );
+    }
   }
 
   /** The untouched original kept on the raw disk: what a reprocess works from. */
@@ -323,6 +391,7 @@ export class ImageImportProcessor
     job: Job<ImageImportJobData>,
     token: string | undefined,
     error: unknown,
+    row: ImageUpload,
   ): Promise<never> {
     const { imageId } = job.data;
     const permanent = isPermanent(error);
@@ -334,6 +403,10 @@ export class ImageImportProcessor
     if (permanent || lastAttempt) {
       await this.repo.markFailed(imageId, message);
       this.logger.warn(`Image ${imageId} failed: ${message}`);
+      // An upload that can't be processed is dropped; after transient errors it is kept, so
+      // completeImageUpload can retry it.
+      if (permanent && row.source === 'upload')
+        await this.discardUpload(imageId);
       // UnrecoverableError tells BullMQ not to spend the remaining attempts.
       throw permanent ? new UnrecoverableError(message) : error;
     }
@@ -381,5 +454,13 @@ function keysOf(
 /** Errors another attempt cannot fix. */
 export function isPermanent(error: unknown): boolean {
   if (error instanceof DownloadError) return !error.retryable;
-  return error instanceof InvalidImageError;
+  return (
+    error instanceof InvalidImageError || error instanceof UploadMissingError
+  );
+}
+
+/** A URL import's source URL (the database guarantees one for that source). */
+function sourceUrl(row: ImageUpload): string {
+  if (!row.originalUrl) throw new Error(`Image ${row.id} has no source URL`);
+  return row.originalUrl;
 }

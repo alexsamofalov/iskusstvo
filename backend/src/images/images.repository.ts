@@ -1,5 +1,16 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { and, count, desc, eq, isNull, lt, ne, or, sql } from 'drizzle-orm';
+import {
+  and,
+  count,
+  desc,
+  eq,
+  inArray,
+  isNull,
+  lt,
+  ne,
+  or,
+  sql,
+} from 'drizzle-orm';
 import {
   DRIZZLE,
   type Database,
@@ -82,6 +93,38 @@ export class ImagesRepository {
       .insert(imageUploads)
       .values({ originalUrl })
       .onConflictDoNothing({ target: imageUploads.originalUrl })
+      .returning();
+    return row;
+  }
+
+  /** A row for a client upload, waiting for the file (no URL: the bytes come from the client). */
+  async insertUpload(): Promise<ImageUpload> {
+    const [row] = await this.db
+      .insert(imageUploads)
+      .values({ source: 'upload', status: 'awaiting_upload' })
+      .returning();
+    return row;
+  }
+
+  /**
+   * An upload's file has arrived (or a failed upload is retried): → pending. Conditional, so
+   * two concurrent completions can't both queue it.
+   * @returns the row only if it changed
+   */
+  async markUploaded(
+    id: string,
+    db: DbExecutor = this.db,
+  ): Promise<ImageUpload | undefined> {
+    const [row] = await db
+      .update(imageUploads)
+      .set({ status: 'pending', error: null })
+      .where(
+        and(
+          eq(imageUploads.id, id),
+          eq(imageUploads.source, 'upload'),
+          inArray(imageUploads.status, ['awaiting_upload', 'failed']),
+        ),
+      )
       .returning();
     return row;
   }
