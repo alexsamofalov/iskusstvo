@@ -97,6 +97,7 @@ Files go **straight to S3** through a presigned URL; the API never handles the b
 - URLs are signed for `S3_UPLOAD_ENDPOINT` (default `S3_PUBLIC_ENDPOINT`): a signature covers the host, so it must be the one clients reach.
 - When the image is ready, the file is copied to the image's private original and removed from `incoming/`. A file that isn't a valid image is dropped; after transient errors it's kept, and `completeImageUpload` retries it.
 - Images have a `source` (`URL` or `UPLOAD`); uploads have no `originalUrl`.
+- An upload whose file never arrives (or is never completed) is removed by the maintenance job, an hour after its URL expired.
 
 ## Operations
 

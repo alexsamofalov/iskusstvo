@@ -12,6 +12,12 @@ export const STALE_PENDING_MS = 5 * 60 * 1000;
 /** A `processing` row this old is assumed abandoned (worker crashed mid-job). */
 export const STALE_PROCESSING_MS = 30 * 60 * 1000;
 
+/**
+ * An upload still awaiting its file this long after its URL expired is abandoned: the row and
+ * any partial file are removed by the maintenance job.
+ */
+export const ABANDONED_UPLOAD_GRACE_MS = 60 * 60 * 1000;
+
 export const PUBLIC_CACHE_CONTROL = 'public, max-age=31536000, immutable';
 
 export interface ImageImportJobData {

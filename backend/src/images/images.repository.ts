@@ -248,6 +248,38 @@ export class ImagesRepository {
       .where(eq(imageUploads.id, id));
   }
 
+  /** Uploads created before `before` whose file was never confirmed. */
+  async findAbandonedUploads(before: Date): Promise<string[]> {
+    const rows = await this.db
+      .select({ id: imageUploads.id })
+      .from(imageUploads)
+      .where(
+        and(
+          eq(imageUploads.status, 'awaiting_upload'),
+          lt(imageUploads.dateAdd, before),
+        ),
+      )
+      .limit(500);
+    return rows.map((r) => r.id);
+  }
+
+  /**
+   * Deletes an upload row only while it still awaits its file, so a completion that arrives
+   * at the same moment wins. @returns true if the row was deleted
+   */
+  async deleteAwaitingUpload(id: string): Promise<boolean> {
+    const rows = await this.db
+      .delete(imageUploads)
+      .where(
+        and(
+          eq(imageUploads.id, id),
+          eq(imageUploads.status, 'awaiting_upload'),
+        ),
+      )
+      .returning({ id: imageUploads.id });
+    return rows.length > 0;
+  }
+
   /** Rows stuck in pending/processing longer than the given ages. */
   async findStale(
     now: Date,

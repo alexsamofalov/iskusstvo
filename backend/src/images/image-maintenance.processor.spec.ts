@@ -13,16 +13,17 @@ import type { ImagesService } from './images.service.js';
 import * as safeDownloadModule from './safe-download.js';
 
 describe('ImageMaintenanceProcessor', () => {
-  it('runs the stale-import recovery', async () => {
-    const images = { requeueStale: vi.fn().mockResolvedValue(4) };
+  it('re-queues stale imports and discards abandoned uploads', async () => {
+    const images = {
+      requeueStale: vi.fn().mockResolvedValue(4),
+      discardAbandonedUploads: vi.fn().mockResolvedValue(2),
+    };
     const processor = new ImageMaintenanceProcessor(
       images as unknown as ImagesService,
     );
     await expect(
       processor.process({ name: RECOVER_STALE_JOB } as Job),
-    ).resolves.toEqual({
-      requeued: 4,
-    });
+    ).resolves.toEqual({ requeued: 4, discardedUploads: 2 });
   });
 
   it('rejects unknown job names', async () => {

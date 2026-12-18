@@ -12,7 +12,8 @@ import { ImagesService } from './images.service.js';
 
 /**
  * Scheduled example of "something else calling the import queue": every N minutes it
- * re-queues imports whose job was lost. Same pattern fits any cron-like producer.
+ * re-queues imports whose job was lost, and removes uploads whose file never arrived.
+ * Same pattern fits any cron-like producer.
  */
 @Processor(IMAGE_MAINTENANCE_QUEUE)
 export class ImageMaintenanceProcessor extends WorkerHost {
@@ -20,10 +21,15 @@ export class ImageMaintenanceProcessor extends WorkerHost {
     super();
   }
 
-  async process(job: Job): Promise<{ requeued: number }> {
+  async process(
+    job: Job,
+  ): Promise<{ requeued: number; discardedUploads: number }> {
     if (job.name !== RECOVER_STALE_JOB)
       throw new Error(`Unknown maintenance job "${job.name}"`);
-    return { requeued: await this.images.requeueStale() };
+    return {
+      requeued: await this.images.requeueStale(),
+      discardedUploads: await this.images.discardAbandonedUploads(),
+    };
   }
 }
 

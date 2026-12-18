@@ -85,6 +85,10 @@ export const imageUploads = pgTable(
     index('image_uploads_unfinished_updated_at_idx')
       .on(t.updatedAt)
       .where(sql`${t.status} IN ('pending', 'processing')`),
+    // The maintenance job looks for abandoned uploads (no file sent): a small partial index.
+    index('image_uploads_awaiting_upload_date_add_idx')
+      .on(t.dateAdd)
+      .where(sql`${t.status} = 'awaiting_upload'`),
     // A URL import has a URL; an upload has none.
     check(
       'image_uploads_source_url_check',

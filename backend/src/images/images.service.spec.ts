@@ -36,6 +36,8 @@ function setup() {
     findStale: vi.fn(),
     insertUpload: vi.fn(),
     markUploaded: vi.fn(),
+    findAbandonedUploads: vi.fn().mockResolvedValue([]),
+    deleteAwaitingUpload: vi.fn().mockResolvedValue(true),
     // Runs the callback with a fake transaction handle; a throw is a rollback.
     transaction: vi.fn(async (work: (tx: unknown) => Promise<unknown>) =>
       work(TX),
@@ -441,5 +443,43 @@ describe('ImagesService uploads', () => {
       repo.findById.mockResolvedValueOnce(imageRow());
       await expect(service.completeUpload('x')).resolves.toBeUndefined();
     });
+  });
+});
+
+describe('ImagesService.discardAbandonedUploads', () => {
+  it('looks for uploads older than the URL lifetime plus a grace period', async () => {
+    const { repo, service, now } = setup();
+    await expect(service.discardAbandonedUploads()).resolves.toBe(0);
+    // TTL 600 s (setup) + 1 h grace
+    expect(repo.findAbandonedUploads).toHaveBeenCalledWith(
+      new Date(now.getTime() - 600_000 - 3_600_000),
+    );
+  });
+
+  it('deletes each row, then its partial file if any', async () => {
+    const { repo, rawDisk, service } = setup();
+    repo.findAbandonedUploads.mockResolvedValue(['a', 'b']);
+    await rawDisk.put('incoming/a', Buffer.from('half a file'));
+
+    await expect(service.discardAbandonedUploads()).resolves.toBe(2);
+    expect(repo.deleteAwaitingUpload.mock.calls).toEqual([['a'], ['b']]);
+    expect(rawDisk.keys()).toEqual([]);
+  });
+
+  it('leaves an upload alone when it was completed meanwhile', async () => {
+    const { repo, rawDisk, service } = setup();
+    repo.findAbandonedUploads.mockResolvedValue(['a']);
+    repo.deleteAwaitingUpload.mockResolvedValue(false);
+    await rawDisk.put('incoming/a', Buffer.from('file'));
+
+    await expect(service.discardAbandonedUploads()).resolves.toBe(0);
+    expect(rawDisk.keys()).toEqual(['incoming/a']);
+  });
+
+  it('counts the row as discarded even if the file cannot be deleted', async () => {
+    const { repo, rawDisk, service } = setup();
+    repo.findAbandonedUploads.mockResolvedValue(['a']);
+    vi.spyOn(rawDisk, 'delete').mockRejectedValue(new Error('S3 down'));
+    await expect(service.discardAbandonedUploads()).resolves.toBe(1);
   });
 });

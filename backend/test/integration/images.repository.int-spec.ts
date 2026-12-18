@@ -200,6 +200,32 @@ describe('ImagesRepository + migration (Postgres)', () => {
       });
     });
 
+    it('finds abandoned uploads by age and deletes them only while still awaiting', async () => {
+      const old = await repo.insertUpload();
+      const completed = await repo.insertUpload();
+      await repo.markUploaded(completed.id);
+      const url = (await repo.insertIfAbsent('https://example.com/old.jpg'))!;
+      const future = new Date(Date.now() + 60_000);
+
+      const found = await repo.findAbandonedUploads(future);
+      expect(found).toEqual([old.id]); // not the completed upload, not the URL import
+      expect(await repo.findAbandonedUploads(old.dateAdd)).toEqual([]); // too recent
+
+      await expect(repo.deleteAwaitingUpload(old.id)).resolves.toBe(true);
+      await expect(repo.deleteAwaitingUpload(completed.id)).resolves.toBe(
+        false,
+      );
+      await expect(repo.deleteAwaitingUpload(url.id)).resolves.toBe(false);
+      expect(await repo.findById(old.id)).toBeUndefined();
+    });
+
+    it('has a partial index for the abandoned-upload query', async () => {
+      const { rows } = await getDb(app).execute<{ indexdef: string }>(
+        sql`SELECT indexdef FROM pg_indexes WHERE indexname = 'image_uploads_awaiting_upload_date_add_idx'`,
+      );
+      expect(rows[0]?.indexdef).toMatch(/WHERE \(status = 'awaiting_upload'/);
+    });
+
     it('markUploaded never touches URL imports', async () => {
       const row = (await repo.insertIfAbsent('https://example.com/u.jpg'))!;
       await repo.markFailed(row.id, 'x');

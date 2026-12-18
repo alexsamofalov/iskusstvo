@@ -14,6 +14,7 @@ import type { Env } from '../config/env.js';
 import type { Transaction } from '../db/db.module.js';
 import type { ImageUpload } from '../db/schema.js';
 import {
+  ABANDONED_UPLOAD_GRACE_MS,
   CLOCK,
   IMAGE_IMPORT_JOB,
   IMAGE_IMPORT_QUEUE,
@@ -233,6 +234,33 @@ export class ImagesService {
     if (queued > 0)
       this.logger.warn(`Re-queued ${queued} stale image import(s)`);
     return queued;
+  }
+
+  /**
+   * Removes uploads whose file never arrived (or was never confirmed): the row, and the file
+   * if a client sent it but never called completeImageUpload. Called by the maintenance job.
+   */
+  async discardAbandonedUploads(): Promise<number> {
+    const ttlMs =
+      this.config.get('IMAGE_UPLOAD_URL_TTL_SEC', { infer: true }) * 1000;
+    const before = new Date(
+      this.clock.now().getTime() - ttlMs - ABANDONED_UPLOAD_GRACE_MS,
+    );
+    let discarded = 0;
+    for (const id of await this.repo.findAbandonedUploads(before)) {
+      if (!(await this.repo.deleteAwaitingUpload(id))) continue; // completed meanwhile
+      discarded++;
+      try {
+        await this.rawDisk.delete(uploadKey(id)); // a key that doesn't exist is fine
+      } catch (error) {
+        this.logger.warn(
+          `Upload ${id}: file could not be deleted (${(error as Error).message})`,
+        );
+      }
+    }
+    if (discarded > 0)
+      this.logger.log(`Discarded ${discarded} abandoned upload(s)`);
+    return discarded;
   }
 
   /** Adds the outbox message inside the caller's transaction (see ImageImportRequestedHandler). */

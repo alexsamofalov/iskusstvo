@@ -1,0 +1,1 @@
+CREATE INDEX "image_uploads_awaiting_upload_date_add_idx" ON "image_uploads" USING btree ("date_add") WHERE "image_uploads"."status" = 'awaiting_upload';
