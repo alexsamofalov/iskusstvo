@@ -69,7 +69,7 @@ cron / CronJob   ─┘   .enqueueImport        │ + outbox message image.impor
 | `image_social` | JPEG 1200×630 (Open Graph); the whole painting on its dominant color |
 | `dominant_color`, `placeholder` | `#rrggbb` and a [ThumbHash](https://evanw.github.io/thumbhash/) (~25 bytes): paint a blurred box before the image loads |
 
-- **Versioned URLs:** public keys carry a hash of their bytes (`image.cb165667.avif`), so `Cache-Control: immutable` is safe. `reprocessImage(id)` writes new keys and deletes the old ones. Originals and bucket listings return 403.
+- **Versioned URLs:** public keys carry a hash of their bytes (`image.cb165667.avif`), so `Cache-Control: immutable` is safe. `reprocessImage(id)` re-encodes from the stored original (no new download), writes new keys and deletes the old ones. Originals and bucket listings return 403.
 - **No lost imports:** the row and the import request are committed together (`@nestjs/outbox`). If Redis is down, `importImage` still succeeds and the job is queued once Redis is back.
 - **Duplicates:** the same URL is never downloaded twice (`UNIQUE original_url`), and the same bytes from another URL become an alias (`duplicateOf`) of the first image.
 - **Politeness:** at most `IMAGE_HOST_RATE_PER_SEC` downloads per source host (shared across workers, in Redis). A `429`/`503` with `Retry-After` waits that long instead of the fixed backoff.

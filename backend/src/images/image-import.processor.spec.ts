@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { InMemoryDisk } from '@nestjs/storage';
 import { DelayedError, UnrecoverableError, type Job } from 'bullmq';
 import sharp from 'sharp';
@@ -264,6 +265,40 @@ describe('ImageImportProcessor', () => {
   });
 
   describe('forced reprocess', () => {
+    it('works from the stored original: no download, no host slot', async () => {
+      const { repo, downloader, limiter, rawDisk, processor } = setup();
+      const original = await makeImage({ width: 900, height: 600 });
+      repo.findById.mockResolvedValue(
+        readyRow({ id: ID, rawImage: `images/${ID}/original.jpg` }),
+      );
+      await rawDisk.put(`images/${ID}/original.jpg`, original, {
+        contentType: 'image/jpeg',
+      });
+      const put = vi.spyOn(rawDisk, 'put');
+
+      await expect(
+        processor.process(job({ force: true }), 'token'),
+      ).resolves.toMatchObject({ status: 'ready', width: 900, height: 600 });
+
+      expect(downloader.download).not.toHaveBeenCalled();
+      expect(limiter.reserve).not.toHaveBeenCalled();
+      expect(put).not.toHaveBeenCalled(); // the original is already stored under its key
+      expect(repo.markReady.mock.calls[0][1]).toMatchObject({
+        rawImage: `images/${ID}/original.jpg`,
+        contentSha256: createHash('sha256').update(original).digest('hex'),
+      });
+    });
+
+    it('fails (row untouched) when there is no stored original', async () => {
+      const { repo, processor } = setup();
+      repo.findById.mockResolvedValue(readyRow({ id: ID, rawImage: null }));
+      await expect(processor.process(job({ force: true }))).rejects.toThrow(
+        'no stored original',
+      );
+      expect(repo.markReady).not.toHaveBeenCalled();
+      expect(repo.markFailed).not.toHaveBeenCalled();
+    });
+
     it('stores new files, updates aliases, then deletes the old files', async () => {
       const { repo, downloader, publicDisk, rawDisk, processor } = setup();
       const old = readyRow({
@@ -283,9 +318,9 @@ describe('ImageImportProcessor', () => {
       ]) {
         await publicDisk.put(key, Buffer.from('old'));
       }
-      await rawDisk.put(old.rawImage!, Buffer.from('old raw'));
-      downloader.download.mockResolvedValue(
-        download(await makeImage({ width: 900, height: 600 })),
+      await rawDisk.put(
+        old.rawImage!,
+        await makeImage({ width: 900, height: 600 }),
       );
 
       await expect(
@@ -304,32 +339,34 @@ describe('ImageImportProcessor', () => {
           data.imageSocial,
         ]),
       );
-      // Same source format → same raw key: overwritten, not deleted.
+      // The stored original stays where it is.
       expect(rawDisk.keys()).toEqual([`images/${ID}/original.jpg`]);
+      expect(downloader.download).not.toHaveBeenCalled();
     });
 
     it('logs but does not fail when old files cannot be deleted', async () => {
-      const { repo, downloader, publicDisk, processor } = setup();
+      const { repo, publicDisk, rawDisk, processor } = setup();
       repo.findById.mockResolvedValue(
-        readyRow({ id: ID, rawImage: `images/${ID}/original.png` }),
+        readyRow({ id: ID, rawImage: `images/${ID}/original.jpg` }),
+      );
+      await rawDisk.put(
+        `images/${ID}/original.jpg`,
+        await makeImage({ width: 300, height: 200 }),
       );
       vi.spyOn(publicDisk, 'delete').mockRejectedValue(new Error('S3 down'));
-      downloader.download.mockResolvedValue(
-        download(await makeImage({ width: 300, height: 200 })),
-      );
       await expect(
         processor.process(job({ force: true })),
       ).resolves.toMatchObject({ status: 'ready' });
     });
 
     it('keeps the row ready and untouched when the reprocess fails', async () => {
-      const { repo, downloader, processor } = setup();
-      repo.findById.mockResolvedValue(readyRow({ id: ID }));
-      downloader.download.mockRejectedValue(
-        new DownloadError('Source responded with HTTP 404', false),
+      const { repo, rawDisk, processor } = setup();
+      repo.findById.mockResolvedValue(
+        readyRow({ id: ID, rawImage: `images/${ID}/original.jpg` }),
       );
+      await rawDisk.put(`images/${ID}/original.jpg`, Buffer.from('<html>'));
       await expect(processor.process(job({ force: true }))).rejects.toThrow(
-        'HTTP 404',
+        'Unreadable image',
       );
       expect(repo.markFailed).not.toHaveBeenCalled();
       expect(repo.markReady).not.toHaveBeenCalled();
