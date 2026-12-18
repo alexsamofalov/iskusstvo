@@ -3,7 +3,11 @@ import { Test } from '@nestjs/testing';
 import sharp from 'sharp';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
+import { Storage } from '@nestjs/storage';
+import { eq } from 'drizzle-orm';
 import { AppModule } from '../../src/app.module.js';
+import { imageUploads } from '../../src/db/schema.js';
+import { PUBLIC_DISK } from '../../src/storage/storage.config.js';
 import { ADMIN_KEY_HEADER } from '../../src/common/admin-key.guard.js';
 import { ImageDownloader } from '../../src/images/image-downloader.js';
 import { ImagesWorkerModule } from '../../src/images/images.module.js';
@@ -14,7 +18,12 @@ import {
   startTestServer,
   type TestServer,
 } from '../helpers/http-server.js';
-import { resetState, toInternalS3Url, waitFor } from '../helpers/services.js';
+import {
+  getDb,
+  resetState,
+  toInternalS3Url,
+  waitFor,
+} from '../helpers/services.js';
 
 const ADMIN_KEY = process.env.ADMIN_API_KEY!;
 
@@ -366,7 +375,7 @@ describe('Image import (GraphQL API + worker, real services)', () => {
     });
   });
 
-  it('reprocesses a ready image: new versioned URLs, old files deleted', async () => {
+  it('reprocesses from the stored original: new versioned URLs, old files deleted', async () => {
     source.routes.set(
       '/re.jpg',
       sendImage(await makeImage({ width: 600, height: 400 })),
@@ -375,14 +384,25 @@ describe('Image import (GraphQL API + worker, real services)', () => {
       url: `${source.url}/re.jpg`,
     });
     const id = res.data!.importImage.image.id;
-    const before = await waitForStatus(app, id, 'READY');
+    await waitForStatus(app, id, 'READY');
 
-    // The source now serves different bytes (e.g. a better scan), then we reprocess.
-    // makeImage uses random noise, so these are different bytes.
+    // Pretend the main variant was encoded by older settings: an old file under an old key.
+    // (Reprocessing exists for changed settings; the same settings give the same bytes.)
+    const oldKey = `images/${id}/image.00000000.avif`;
+    await app.get(Storage).disk(PUBLIC_DISK).put(oldKey, Buffer.from('old'));
+    await getDb(app)
+      .update(imageUploads)
+      .set({ image: oldKey })
+      .where(eq(imageUploads.id, id));
+    const before = await gql<ImageData>(app, IMAGE, { id });
+    expect(before.data!.image!.urls.image).toContain('image.00000000.avif');
+
+    // The source now serves other bytes: a reprocess must not pick them up.
     source.routes.set(
       '/re.jpg',
       sendImage(await makeImage({ width: 900, height: 600 })),
     );
+    const requestsBefore = source.requests.length;
     const re = await gql<{
       reprocessImage: { id: string; status: string } | null;
     }>(app, `mutation($id: ID!) { reprocessImage(id: $id) { id status } }`, {
@@ -393,13 +413,17 @@ describe('Image import (GraphQL API + worker, real services)', () => {
     const after = await waitFor(
       async () => {
         const r = await gql<ImageData>(app, IMAGE, { id });
-        return r.data?.image?.width === 900 ? r.data.image : undefined;
+        const url = r.data?.image?.urls.image;
+        return url && !url.includes('00000000') ? r.data!.image : undefined;
       },
       { what: 'reprocessed image' },
     );
-    expect(after.urls.image).not.toBe(before.urls.image);
+    expect(after.width).toBe(600); // from the stored original, not the new source bytes
+    expect(source.requests.length).toBe(requestsBefore); // nothing downloaded
     expect((await fetch(toInternalS3Url(after.urls.image!))).status).toBe(200);
-    expect((await fetch(toInternalS3Url(before.urls.image!))).status).toBe(404);
+    expect(
+      (await fetch(toInternalS3Url(before.data!.image!.urls.image!))).status,
+    ).toBe(404);
   });
 
   it('reprocessImage needs the admin key and returns null for unknown or unready images', async () => {
