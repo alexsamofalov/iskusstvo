@@ -1,5 +1,37 @@
 name: iskusstvo
 
+# Shared by every backend container (api, worker, migrate, backend-test).
+x-backend-env: &backend-env
+  WEB_ORIGIN: https://${DOMAIN}
+  DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+  REDIS_URL: redis://redis:6379
+  SMTP_URL: smtp://mailpit:1025
+  S3_ENDPOINT: http://s3:9000 # server-side ops (internal network)
+  S3_PUBLIC_ENDPOINT: https://s3.${DOMAIN} # URLs handed to the browser
+  S3_REGION: us-east-1
+  S3_BUCKET: ${S3_BUCKET}
+  S3_ACCESS_KEY: ${S3_ACCESS_KEY}
+  S3_SECRET_KEY: ${S3_SECRET_KEY}
+  S3_FORCE_PATH_STYLE: "true"
+  ADMIN_API_KEY: ${ADMIN_API_KEY}
+  # Empty = telemetry off. `make obs` starts Grafana LGTM and sets it to http://otel-lgtm:4318.
+  OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+
+x-backend-build: &backend-build
+  context: ./backend
+  dockerfile: ../docker/backend/Dockerfile
+  target: dev
+
+x-backend-watch: &backend-watch
+  watch:
+    - action: sync
+      path: ./backend/src
+      target: /app/src
+    - action: rebuild
+      path: ./backend/package.json
+    - action: rebuild
+      path: ./backend/pnpm-lock.yaml
+
 services:
   # ---------------------------------------------------------------- edge
   traefik:
@@ -87,12 +119,25 @@ services:
     entrypoint: ["/bin/sh", "-c"]
     command:
       - |
-        until aws --endpoint-url http://s3:9000 s3 ls >/dev/null 2>&1; do
+        set -e
+        S3="aws --endpoint-url http://s3:9000"
+        until $$S3 s3 ls >/dev/null 2>&1; do
           echo "waiting for s3..."; sleep 1
         done
-        aws --endpoint-url http://s3:9000 s3api head-bucket --bucket ${S3_BUCKET} 2>/dev/null \
-          || aws --endpoint-url http://s3:9000 s3 mb s3://${S3_BUCKET}
-        echo "bucket ${S3_BUCKET} ready"
+        for bucket in ${S3_BUCKET} ${S3_BUCKET}-test; do
+          $$S3 s3api head-bucket --bucket "$$bucket" 2>/dev/null || $$S3 s3 mb "s3://$$bucket"
+          # Anonymous read for derivatives under public/ only; raw/ originals stay private.
+          $$S3 s3api put-bucket-policy --bucket "$$bucket" --policy "{
+            \"Version\": \"2012-10-17\",
+            \"Statement\": [{
+              \"Effect\": \"Allow\",
+              \"Principal\": {\"AWS\": [\"*\"]},
+              \"Action\": [\"s3:GetObject\"],
+              \"Resource\": [\"arn:aws:s3:::$$bucket/public/*\"]
+            }]
+          }"
+          echo "bucket $$bucket ready"
+        done
 
   # ---------------------------------------------------------------- tools
   mailpit:
@@ -105,26 +150,35 @@ services:
       - traefik.http.services.mail.loadbalancer.server.port=8025
 
   # ---------------------------------------------------------------- apps
-  api:
-    build:
-      context: ./backend
-      dockerfile: ../docker/backend/Dockerfile
-      target: dev
-    environment:
-      PORT: 3000
-      WEB_ORIGIN: https://${DOMAIN}
-      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
-      REDIS_URL: redis://redis:6379
-      SMTP_URL: smtp://mailpit:1025
-      S3_ENDPOINT: http://s3:9000 # server-side ops (internal network)
-      S3_PUBLIC_ENDPOINT: https://s3.${DOMAIN} # presigned URLs for the browser
-      S3_REGION: us-east-1
-      S3_BUCKET: ${S3_BUCKET}
-      S3_ACCESS_KEY: ${S3_ACCESS_KEY}
-      S3_SECRET_KEY: ${S3_SECRET_KEY}
-      S3_FORCE_PATH_STYLE: "true"
+  # One-shot job: applies DB migrations, then exits (Kubernetes: a Job / initContainer).
+  migrate:
+    build: *backend-build
+    command: ["pnpm", "db:migrate"]
+    environment: *backend-env
+    volumes:
+      - ./backend/drizzle:/app/drizzle:ro # new migrations apply without a rebuild
     depends_on:
       postgres: { condition: service_healthy }
+
+  api:
+    build: *backend-build
+    environment:
+      <<: *backend-env
+      PORT: 3000
+      OTEL_SERVICE_NAME: api
+    healthcheck:
+      # Readiness: Postgres, Redis and S3 answer. start_period covers the first dev compile.
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/health/ready"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 90s
+    deploy:
+      resources:
+        # Dev limits include the TypeScript watcher (~0.5 GB); prod pods need far less.
+        limits: { cpus: "1", memory: 1g }
+    depends_on:
+      migrate: { condition: service_completed_successfully }
       redis: { condition: service_healthy }
       s3-init: { condition: service_completed_successfully }
     volumes:
@@ -137,15 +191,72 @@ services:
       - traefik.http.routers.api.entrypoints=websecure
       - traefik.http.routers.api.tls=true
       - traefik.http.services.api.loadbalancer.server.port=3000
-    develop:
-      watch:
-        - action: sync
-          path: ./backend/src
-          target: /app/src
-        - action: rebuild
-          path: ./backend/package.json
-        - action: rebuild
-          path: ./backend/pnpm-lock.yaml
+    develop: *backend-watch
+
+  # Queue consumers (image import, maintenance). Same image as the API, different entrypoint.
+  worker:
+    build: *backend-build
+    command: ["pnpm", "start:worker:dev"]
+    environment:
+      <<: *backend-env
+      OTEL_SERVICE_NAME: worker
+      # sharp/libvips + zlib + DNS use libuv's pool; 4 = Node's default, stated explicitly.
+      UV_THREADPOOL_SIZE: 4
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3001/health/ready"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 90s
+    deploy:
+      resources:
+        # AVIF encoding is CPU-bound: 2 CPUs for IMAGE_WORKER_CONCURRENCY=2. Memory covers
+        # 2 images in flight (~0.4 GB each at 2560 px) plus the dev TypeScript watcher.
+        limits: { cpus: "2", memory: 2g }
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+      s3-init: { condition: service_completed_successfully }
+    develop: *backend-watch
+
+  # Grafana LGTM: OpenTelemetry collector + Tempo (traces) + Prometheus (metrics) + Loki (logs)
+  # + Grafana in one container. Opt-in: `make obs`, then https://grafana.${DOMAIN}.
+  otel-lgtm:
+    profiles: [obs]
+    image: grafana/otel-lgtm:0.43.0
+    volumes:
+      - lgtmdata:/data
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.grafana.rule=Host(`grafana.${DOMAIN}`)
+      - traefik.http.routers.grafana.entrypoints=websecure
+      - traefik.http.routers.grafana.tls=true
+      - traefik.http.services.grafana.loadbalancer.server.port=3000
+
+  # Test runner (make test-*): real Postgres/Redis/S3, isolated test DB, Redis db and bucket.
+  backend-test:
+    profiles: [test]
+    build: *backend-build
+    command: ["pnpm", "test:all"]
+    environment:
+      <<: *backend-env
+      NODE_ENV: test
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}_test
+      DATABASE_ADMIN_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      REDIS_URL: redis://redis:6379/1
+      S3_BUCKET: ${S3_BUCKET}-test
+      ADMIN_API_KEY: test-admin-key-0123456789
+      IMAGE_IMPORT_ALLOW_PRIVATE_HOSTS: "true"
+      OTEL_EXPORTER_OTLP_ENDPOINT: "" # tests never export telemetry
+    volumes:
+      - ./backend/src:/app/src:ro
+      - ./backend/test:/app/test:ro
+      - ./backend/drizzle:/app/drizzle:ro
+      - ./backend/coverage:/app/coverage
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      s3-init: { condition: service_completed_successfully }
 
   web:
     build:
@@ -177,6 +288,7 @@ services:
           path: ./frontend/pnpm-lock.yaml
 
 volumes:
+  lgtmdata:
   pgdata:
   redisdata:
   s3data:

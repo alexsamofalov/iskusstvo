@@ -17,3 +17,6 @@ docker/traefik/certs/*
 .DS_Store
 .idea/
 .vscode/
+
+# pnpm store created by containers running in the repo root
+.pnpm-store/

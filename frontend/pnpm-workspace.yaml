@@ -1,0 +1,6 @@
+allowBuilds:
+  sharp: false
+  unrs-resolver: false
+
+# Supply-chain guard: never install versions published less than 24h ago.
+minimumReleaseAge: 1440

@@ -1,0 +1,9 @@
+# Supply-chain guard: never install versions published less than 24h ago.
+minimumReleaseAge: 1440
+
+# pnpm blocks dependency install scripts unless explicitly allowed.
+allowBuilds:
+  esbuild: true # drizzle-kit: verifies the platform binary
+  '@apollo/protobufjs': false # optional postinstall, not needed
+  msgpackr-extract: false # optional native speed-up for BullMQ; pure-JS fallback is fine
+  protobufjs: false # postinstall only prints a notice (OpenTelemetry exporters)
