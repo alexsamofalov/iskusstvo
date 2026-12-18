@@ -1,0 +1,108 @@
+# ------------------------------------------------------
+# THIS FILE WAS AUTOMATICALLY GENERATED (DO NOT MODIFY)
+# ------------------------------------------------------
+
+"""
+A date-time string at UTC, such as 2019-12-03T09:54:33Z, compliant with the date-time format.
+"""
+scalar DateTime
+
+type Image {
+  dateAdd: DateTime!
+
+  """Dominant color, #rrggbb: paint it while the image loads"""
+  dominantColor: String
+
+  """
+  Set when this URL served the same bytes as another image (they share files)
+  """
+  duplicateOf: Image
+
+  """Last processing error"""
+  error: String
+  height: Int
+  id: ID!
+
+  """Normalized source URL (unique)"""
+  originalUrl: String!
+
+  """
+  ThumbHash (base64): decode client-side into a blurred preview (thumbhash npm package)
+  """
+  placeholder: String
+
+  """width / height"""
+  ratio: Float
+  status: ImageStatus!
+  urls: ImageUrls!
+  width: Int
+}
+
+"""Newest first, cursor-based (Relay connection)"""
+type ImageConnection {
+  edges: [ImageEdge!]!
+  pageInfo: PageInfo!
+
+  """Total number of images (costs a full count: select only when needed)"""
+  totalCount: Int!
+}
+
+type ImageEdge {
+  """Opaque cursor: pass it as `after` to continue from here"""
+  cursor: String!
+  node: Image!
+}
+
+"""Processing state of an imported image"""
+enum ImageStatus {
+  FAILED
+  PENDING
+  PROCESSING
+  READY
+}
+
+"""Public URLs of the generated variants (null until the image is ready)"""
+type ImageUrls {
+  """AVIF, 800px wide"""
+  desktopThumb: String
+
+  """AVIF, fits inside 2560×2560"""
+  image: String
+
+  """AVIF, 480px wide"""
+  mobileThumb: String
+
+  """JPEG 1200×630 for Open Graph / social cards"""
+  social: String
+}
+
+type ImportImageResult {
+  """True if the URL was new"""
+  created: Boolean!
+  image: Image!
+
+  """True if this call put an import job on the queue"""
+  queued: Boolean!
+}
+
+type Mutation {
+  """
+  Queue an image for import from its original URL (admin only, x-admin-key header)
+  """
+  importImage(retryFailed: Boolean = false, url: String!): ImportImageResult!
+
+  """
+  Re-run the pipeline for a ready image (admin only). Current URLs keep working until the new files are stored; new files get new URLs. Returns null if the image is not ready.
+  """
+  reprocessImage(id: ID!): Image
+}
+
+type PageInfo {
+  endCursor: String
+  hasNextPage: Boolean!
+}
+
+type Query {
+  image(id: ID!): Image
+  images(after: String, first: Int! = 20): ImageConnection!
+}
