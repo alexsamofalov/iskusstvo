@@ -41,8 +41,11 @@ export async function resetState(app: INestApplicationContext): Promise<void> {
   });
   await queue.obliterate({ force: true });
   await getDb(app).execute(
-    sql`TRUNCATE image_uploads, nest_outbox.messages, nest_outbox.dead_letters, nest_outbox.inbox`,
+    sql`TRUNCATE image_uploads, nest_outbox.messages, nest_outbox.dead_letters, nest_outbox.inbox,
+      artists, paintings, countries, art_types, styles, keywords CASCADE`,
   );
+  // `en` is created by the migration and every translation relies on it.
+  await getDb(app).execute(sql`DELETE FROM languages WHERE code <> 'en'`);
 }
 
 /** Waits until the outbox relay has delivered every committed message (jobs are on the queue). */

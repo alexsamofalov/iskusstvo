@@ -1,0 +1,301 @@
+import { sql } from 'drizzle-orm';
+import {
+  boolean,
+  char,
+  check,
+  index,
+  jsonb,
+  pgTable,
+  primaryKey,
+  smallint,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+  type AnyPgColumn,
+  type PgColumn,
+} from 'drizzle-orm/pg-core';
+import { imageUploads } from './schema.js';
+
+/**
+ * Artists and paintings catalog.
+ *
+ * Translations:
+ * - artists and paintings keep their names and long texts in *_translations tables, one row
+ *   per (entity, locale): a new language is new rows, never a new column;
+ * - lookup tables (languages, countries, art types, styles, keywords) keep their short labels
+ *   in `names` jsonb, e.g. {"en": "Baroque", "ru": "Барокко"}.
+ * English (`en`) is the required fallback in both: every lookup has an `en` name, and the API
+ * falls back to the `en` translation when the requested one is missing.
+ */
+
+/** Labels by locale; `en` is always present (checked by the database). */
+export type Names = Record<string, string> & { en: string };
+
+// uuidv7: time-ordered, so listings page by id alone (newest first) on the primary key.
+const id = () =>
+  uuid('id')
+    .primaryKey()
+    .default(sql`uuidv7()`);
+const names = () => jsonb('names').$type<Names>().notNull();
+const timestamps = () => ({
+  createdAt: timestamp('created_at', { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true })
+    .notNull()
+    .defaultNow()
+    .$onUpdate(() => new Date()),
+});
+const hasEnglishName = (table: string, column: PgColumn) =>
+  check(`${table}_names_en_check`, sql`${column} ? 'en'`);
+
+// ─── Lookups ─────────────────────────────────────────────────────────────────
+
+/** ISO 639-1 languages: what writers write in, and the locales of translations. */
+export const languages = pgTable(
+  'languages',
+  {
+    code: text('code').primaryKey(),
+    names: names(),
+  },
+  (t) => [
+    hasEnglishName('languages', t.names),
+    check('languages_code_check', sql`${t.code} ~ '^[a-z]{2,3}$'`),
+  ],
+);
+
+/** Countries, historical states included (the Dutch Republic has no ISO code). */
+export const countries = pgTable(
+  'countries',
+  {
+    id: id(),
+    slug: text('slug').notNull(),
+    isoCode: char('iso_code', { length: 2 }),
+    names: names(),
+  },
+  (t) => [
+    uniqueIndex('countries_slug_key').on(t.slug),
+    uniqueIndex('countries_iso_code_key').on(t.isoCode),
+    hasEnglishName('countries', t.names),
+  ],
+);
+
+/** What an artist does: painter, writer, sculptor… */
+export const artTypes = pgTable(
+  'art_types',
+  { id: id(), slug: text('slug').notNull(), names: names() },
+  (t) => [
+    uniqueIndex('art_types_slug_key').on(t.slug),
+    hasEnglishName('art_types', t.names),
+  ],
+);
+
+/** Art movements and styles: Baroque, Ukiyo-e, Impressionism… */
+export const styles = pgTable(
+  'styles',
+  { id: id(), slug: text('slug').notNull(), names: names() },
+  (t) => [
+    uniqueIndex('styles_slug_key').on(t.slug),
+    hasEnglishName('styles', t.names),
+  ],
+);
+
+/** Free tags for artists and paintings. */
+export const keywords = pgTable(
+  'keywords',
+  { id: id(), slug: text('slug').notNull(), names: names() },
+  (t) => [
+    uniqueIndex('keywords_slug_key').on(t.slug),
+    hasEnglishName('keywords', t.names),
+  ],
+);
+
+// ─── Artists ─────────────────────────────────────────────────────────────────
+
+export const artists = pgTable(
+  'artists',
+  {
+    id: id(),
+    /** Language-neutral, for URLs: johannes-vermeer. */
+    slug: text('slug').notNull(),
+    /** Signed: negative years are BCE. Null when unknown. */
+    birthYear: smallint('birth_year'),
+    deathYear: smallint('death_year'),
+    ...timestamps(),
+  },
+  (t) => [
+    uniqueIndex('artists_slug_key').on(t.slug),
+    check(
+      'artists_years_check',
+      sql`${t.deathYear} IS NULL OR ${t.birthYear} IS NULL OR ${t.deathYear} >= ${t.birthYear}`,
+    ),
+  ],
+);
+
+export const artistTranslations = pgTable(
+  'artist_translations',
+  {
+    artistId: uuid('artist_id')
+      .notNull()
+      .references(() => artists.id, { onDelete: 'cascade' }),
+    locale: text('locale')
+      .notNull()
+      .references(() => languages.code),
+    name: text('name').notNull(),
+    biography: text('biography'),
+  },
+  (t) => [primaryKey({ columns: [t.artistId, t.locale] })],
+);
+
+/**
+ * A many-to-many link from an artist or a painting to a lookup row. Deleting the owner deletes
+ * its links; a lookup row still in use can't be deleted. The lookup side is indexed for filters.
+ */
+function link<const T extends string>(
+  table: T,
+  owner: { column: string; ref: () => AnyPgColumn },
+  target: { column: string; ref: () => AnyPgColumn },
+) {
+  return pgTable(
+    table,
+    {
+      ownerId: uuid(owner.column)
+        .notNull()
+        .references(owner.ref, { onDelete: 'cascade' }),
+      targetId: uuid(target.column).notNull().references(target.ref),
+    },
+    (t) => [
+      primaryKey({ columns: [t.ownerId, t.targetId] }),
+      index(`${table}_${target.column}_idx`).on(t.targetId),
+    ],
+  );
+}
+
+const artist = { column: 'artist_id', ref: () => artists.id };
+export const artistStyles = link('artist_styles', artist, {
+  column: 'style_id',
+  ref: () => styles.id,
+});
+export const artistCountries = link('artist_countries', artist, {
+  column: 'country_id',
+  ref: () => countries.id,
+});
+export const artistKeywords = link('artist_keywords', artist, {
+  column: 'keyword_id',
+  ref: () => keywords.id,
+});
+export const artistArtTypes = link('artist_art_types', artist, {
+  column: 'art_type_id',
+  ref: () => artTypes.id,
+});
+
+/** The languages a writer writes in (keyed by ISO code, not a uuid). */
+export const artistLanguages = pgTable(
+  'artist_languages',
+  {
+    artistId: uuid('artist_id')
+      .notNull()
+      .references(() => artists.id, { onDelete: 'cascade' }),
+    languageCode: text('language_code')
+      .notNull()
+      .references(() => languages.code),
+  },
+  (t) => [
+    primaryKey({ columns: [t.artistId, t.languageCode] }),
+    index('artist_languages_language_code_idx').on(t.languageCode),
+  ],
+);
+
+/** An artist's images (portraits, photos…): each image belongs to one artist. */
+export const artistImages = pgTable(
+  'artist_images',
+  {
+    artistId: uuid('artist_id')
+      .notNull()
+      .references(() => artists.id, { onDelete: 'cascade' }),
+    imageId: uuid('image_id')
+      .notNull()
+      .references(() => imageUploads.id),
+    /** Display order, 0 first. */
+    position: smallint('position').notNull().default(0),
+  },
+  (t) => [
+    primaryKey({ columns: [t.artistId, t.imageId] }),
+    uniqueIndex('artist_images_image_id_key').on(t.imageId),
+  ],
+);
+
+// ─── Paintings ───────────────────────────────────────────────────────────────
+
+export const paintings = pgTable(
+  'paintings',
+  {
+    id: id(),
+    slug: text('slug').notNull(),
+    /** Year or range: 1665 is from = to = 1665; 1830–1832 is a range. Both null when unknown. */
+    yearFrom: smallint('year_from'),
+    yearTo: smallint('year_to'),
+    /** "c. 1665": the years are approximate. */
+    yearCirca: boolean('year_circa').notNull().default(false),
+    /** The one image of the painting; an image shows one painting. */
+    imageId: uuid('image_id').references(() => imageUploads.id),
+    ...timestamps(),
+  },
+  (t) => [
+    uniqueIndex('paintings_slug_key').on(t.slug),
+    uniqueIndex('paintings_image_id_key').on(t.imageId),
+    index('paintings_years_idx').on(t.yearFrom, t.yearTo),
+    check(
+      'paintings_years_check',
+      sql`(${t.yearFrom} IS NULL) = (${t.yearTo} IS NULL) AND (${t.yearTo} IS NULL OR ${t.yearTo} >= ${t.yearFrom})`,
+    ),
+  ],
+);
+
+export const paintingTranslations = pgTable(
+  'painting_translations',
+  {
+    paintingId: uuid('painting_id')
+      .notNull()
+      .references(() => paintings.id, { onDelete: 'cascade' }),
+    locale: text('locale')
+      .notNull()
+      .references(() => languages.code),
+    name: text('name').notNull(),
+    description: text('description'),
+  },
+  (t) => [primaryKey({ columns: [t.paintingId, t.locale] })],
+);
+
+const painting = { column: 'painting_id', ref: () => paintings.id };
+export const paintingStyles = link('painting_styles', painting, {
+  column: 'style_id',
+  ref: () => styles.id,
+});
+export const paintingKeywords = link('painting_keywords', painting, {
+  column: 'keyword_id',
+  ref: () => keywords.id,
+});
+
+/** Who painted it: none (anonymous), one, or several (workshops, collaborations). */
+export const paintingArtists = pgTable(
+  'painting_artists',
+  {
+    paintingId: uuid('painting_id')
+      .notNull()
+      .references(() => paintings.id, { onDelete: 'cascade' }),
+    artistId: uuid('artist_id')
+      .notNull()
+      .references(() => artists.id, { onDelete: 'cascade' }),
+    /** Credit order, 0 first. */
+    position: smallint('position').notNull().default(0),
+  },
+  (t) => [
+    primaryKey({ columns: [t.paintingId, t.artistId] }),
+    index('painting_artists_artist_id_idx').on(t.artistId),
+  ],
+);
+
+export type Artist = typeof artists.$inferSelect;
+export type Painting = typeof paintings.$inferSelect;

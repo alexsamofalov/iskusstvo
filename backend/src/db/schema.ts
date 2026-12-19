@@ -83,3 +83,6 @@ export const imageUploads = pgTable(
 
 export type ImageUpload = typeof imageUploads.$inferSelect;
 export type ImageUploadStatus = (typeof imageUploadStatus.enumValues)[number];
+
+// The catalog lives in its own file; re-exported so drizzle-kit and the db client see one schema.
+export * from './catalog.schema.js';

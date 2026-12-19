@@ -4,7 +4,7 @@ export
 HOSTS := $(DOMAIN) api.$(DOMAIN) traefik.$(DOMAIN) mail.$(DOMAIN) s3.$(DOMAIN) s3-console.$(DOMAIN) grafana.$(DOMAIN)
 CERTS := docker/traefik/certs
 
-.PHONY: help scaffold certs hosts dev up down logs ps reset migrate import test test-int test-e2e test-all obs image
+.PHONY: help scaffold certs hosts dev up down logs ps reset migrate seed import test test-int test-e2e test-all obs image
 
 help: ## Show this help
 	@grep -hE '^[a-z0-9-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  \033[36m%-10s\033[0m %s\n", $$1, $$2}'
@@ -39,6 +39,9 @@ reset: ## Stop and DELETE volumes (db, redis, s3 data)
 
 migrate: ## Apply DB migrations (generate new ones on the host: cd backend && pnpm db:generate)
 	docker compose run --rm migrate
+
+seed: ## Catalog reference data (languages, countries, styles…); add demo=1 for sample artists
+	docker compose exec api pnpm db:seed $(if $(demo),--demo)
 
 import: ## Queue image imports: make import url="https://…" (or file=urls.txt, add retry=1)
 	docker compose exec api pnpm cli images:import \

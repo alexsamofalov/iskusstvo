@@ -1,0 +1,291 @@
+import type { INestApplication } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+import request from 'supertest';
+import type { App } from 'supertest/types.js';
+import { AppModule } from '../../src/app.module.js';
+import { CatalogRepository } from '../../src/catalog/catalog.repository.js';
+import { seedCatalog } from '../helpers/catalog.js';
+import { getDb, resetState } from '../helpers/services.js';
+
+interface GqlResponse<T> {
+  data?: T;
+  errors?: { message: string; extensions?: { code?: string } }[];
+}
+
+const ARTIST = /* GraphQL */ `
+  query ($slug: String!, $locale: String) {
+    artist(slug: $slug, locale: $locale) {
+      slug
+      name
+      biography
+      birthYear
+      deathYear
+      styles {
+        slug
+        name
+      }
+      countries {
+        slug
+        name
+      }
+      artTypes {
+        slug
+        name
+      }
+      keywords {
+        slug
+      }
+      languages {
+        code
+        name
+      }
+      images {
+        id
+      }
+      paintings {
+        slug
+        name
+        year {
+          from
+          to
+          circa
+        }
+        image {
+          status
+          urls {
+            image
+          }
+        }
+      }
+    }
+  }
+`;
+
+const PAINTINGS = /* GraphQL */ `
+  query (
+    $first: Int
+    $after: String
+    $filter: PaintingFilter
+    $locale: String
+  ) {
+    paintings(first: $first, after: $after, filter: $filter, locale: $locale) {
+      edges {
+        node {
+          slug
+          name
+          artists {
+            slug
+            name
+          }
+          styles {
+            name
+          }
+        }
+      }
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
+    }
+  }
+`;
+
+describe('Catalog GraphQL API (e2e)', () => {
+  let app: INestApplication<App>;
+  let data: Awaited<ReturnType<typeof seedCatalog>>;
+
+  beforeAll(async () => {
+    const moduleRef = await Test.createTestingModule({
+      imports: [AppModule],
+    }).compile();
+    app = moduleRef.createNestApplication<INestApplication<App>>();
+    await app.init();
+    await resetState(app);
+    data = await seedCatalog(getDb(app));
+  });
+
+  afterAll(async () => {
+    await app?.close();
+  });
+
+  function gql<T>(query: string, variables: Record<string, unknown> = {}) {
+    return request(app.getHttpServer())
+      .post('/graphql')
+      .send({ query, variables })
+      .then((res) => res.body as GqlResponse<T>);
+  }
+
+  it('returns an artist with everything linked, in Russian with English fallbacks', async () => {
+    const res = await gql<{ artist: Record<string, unknown> }>(ARTIST, {
+      slug: 'johannes-vermeer',
+      locale: 'ru',
+    });
+    expect(res.errors).toBeUndefined();
+    expect(res.data!.artist).toEqual({
+      slug: 'johannes-vermeer',
+      name: 'Ян Вермеер',
+      biography: 'Painter from Delft.', // no ru biography: English
+      birthYear: 1632,
+      deathYear: 1675,
+      styles: [{ slug: 'baroque', name: 'Барокко' }],
+      countries: [{ slug: 'dutch-republic', name: 'Dutch Republic' }],
+      artTypes: [{ slug: 'painter', name: 'Художник' }],
+      keywords: [{ slug: 'portrait' }],
+      languages: [],
+      images: [],
+      paintings: [
+        {
+          slug: 'the-milkmaid',
+          name: 'The Milkmaid',
+          year: { from: 1657, to: 1658, circa: false },
+          image: null,
+        },
+        {
+          slug: 'girl-with-a-pearl-earring',
+          name: 'Девушка с жемчужной серёжкой',
+          year: { from: 1665, to: 1665, circa: true },
+          image: {
+            status: 'READY',
+            urls: {
+              image: expect.stringMatching(
+                /\/public\/images\/pearl\/image\.00000001\.avif$/,
+              ),
+            },
+          },
+        },
+      ],
+    });
+  });
+
+  it('serves a writer with languages and an artist with images', async () => {
+    const tolstoy = await gql<{
+      artist: { name: string; languages: unknown[]; artTypes: unknown[] };
+    }>(ARTIST, { slug: 'leo-tolstoy', locale: 'ru' });
+    expect(tolstoy.data!.artist).toMatchObject({
+      name: 'Лев Толстой',
+      languages: [{ code: 'ru', name: 'Русский' }],
+      artTypes: [{ slug: 'writer', name: 'Writer' }],
+    });
+
+    const hokusai = await gql<{ artist: { images: { id: string }[] } }>(
+      ARTIST,
+      { slug: 'katsushika-hokusai' },
+    );
+    expect(hokusai.data!.artist.images.map((i) => i.id)).toEqual([
+      data.images.hokusaiPortrait.id,
+      data.images.hokusaiSketch.id,
+    ]);
+  });
+
+  it('returns a painting by slug with its keywords, artists and image', async () => {
+    const res = await gql<{ painting: Record<string, unknown> }>(
+      `query ($slug: String!) {
+        painting(slug: $slug, locale: "de") {
+          name description year { from to circa }
+          keywords { slug name } artists { slug } image { width height }
+        }
+      }`,
+      { slug: 'the-great-wave' },
+    );
+    expect(res.data!.painting).toEqual({
+      name: 'The Great Wave off Kanagawa', // no de translation: English
+      description: null,
+      year: { from: 1830, to: 1832, circa: false },
+      keywords: [{ slug: 'sea', name: 'Sea' }],
+      artists: [{ slug: 'katsushika-hokusai' }],
+      image: null,
+    });
+    const pearl = await gql<{ painting: { image: { width: number } } }>(
+      `{ painting(slug: "girl-with-a-pearl-earring") { image { width } } }`,
+    );
+    expect(pearl.data!.painting.image).toEqual({ width: 800 });
+    const missing = await gql<{ painting: null }>(
+      `{ painting(slug: "nothing") { slug } }`,
+    );
+    expect(missing.data!.painting).toBeNull();
+  });
+
+  it('returns null for an unknown slug', async () => {
+    const res = await gql<{ artist: null }>(ARTIST, { slug: 'nobody' });
+    expect(res.data!.artist).toBeNull();
+  });
+
+  it('pages and filters paintings', async () => {
+    const page1 = await gql<{
+      paintings: {
+        edges: { node: { slug: string; artists: { name: string }[] } }[];
+        pageInfo: { hasNextPage: boolean; endCursor: string };
+      };
+    }>(PAINTINGS, { first: 2 });
+    expect(page1.data!.paintings.edges.map((e) => e.node.slug)).toEqual([
+      'anonymous-icon',
+      'the-great-wave',
+    ]);
+    expect(page1.data!.paintings.edges[0].node.artists).toEqual([]);
+    expect(page1.data!.paintings.pageInfo.hasNextPage).toBe(true);
+
+    const page2 = await gql<typeof page1.data>(PAINTINGS, {
+      first: 2,
+      after: page1.data!.paintings.pageInfo.endCursor,
+    });
+    expect(page2.data!.paintings.edges.map((e) => e.node.slug)).toEqual([
+      'the-milkmaid',
+      'girl-with-a-pearl-earring',
+    ]);
+    expect(page2.data!.paintings.pageInfo.hasNextPage).toBe(false);
+
+    const filtered = await gql<typeof page1.data>(PAINTINGS, {
+      filter: { style: 'baroque', yearFrom: 1660, artist: null },
+      locale: 'ru',
+    });
+    expect(filtered.data!.paintings.edges).toEqual([
+      {
+        node: {
+          slug: 'girl-with-a-pearl-earring',
+          name: 'Девушка с жемчужной серёжкой',
+          artists: [{ slug: 'johannes-vermeer', name: 'Ян Вермеер' }],
+          styles: [{ name: 'Барокко' }],
+        },
+      },
+    ]);
+  });
+
+  it('filters artists', async () => {
+    const res = await gql<{
+      artists: { edges: { node: { slug: string } }[] };
+    }>(
+      `query { artists(filter: { artType: "painter" }) { edges { node { slug } } } }`,
+    );
+    expect(res.data!.artists.edges.map((e) => e.node.slug)).toEqual([
+      'katsushika-hokusai',
+      'johannes-vermeer',
+    ]);
+  });
+
+  it('loads a nested field of a whole page with one query (no N+1)', async () => {
+    const termsBy = vi.spyOn(app.get(CatalogRepository), 'termsBy');
+    const res = await gql<{
+      artists: { edges: { node: { styles: unknown[] } }[] };
+    }>(`query { artists { edges { node { styles { slug } } } } }`);
+    expect(res.data!.artists.edges).toHaveLength(3);
+    expect(termsBy).toHaveBeenCalledTimes(1);
+    expect(termsBy.mock.calls[0][1]).toHaveLength(3);
+    termsBy.mockRestore();
+  });
+
+  it.each([
+    [`{ artists(locale: "en-US") { edges { cursor } } }`, /ISO 639/],
+    [`{ artists(first: 0) { edges { cursor } } }`, /between 1 and 100/],
+    [`{ paintings(after: "nope") { edges { cursor } } }`, /Invalid cursor/],
+    [
+      `{ paintings(filter: { yearFrom: 1900, yearTo: 1800 }) { edges { cursor } } }`,
+      /yearFrom must not be after yearTo/,
+    ],
+  ])('rejects bad input: %s', async (query, message) => {
+    const res = await gql(query);
+    expect(res.errors?.[0]).toMatchObject({
+      message: expect.stringMatching(message),
+      extensions: { code: 'BAD_USER_INPUT' },
+    });
+  });
+});

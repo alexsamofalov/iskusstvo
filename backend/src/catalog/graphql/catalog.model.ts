@@ -1,0 +1,174 @@
+import { Field, ID, InputType, Int, ObjectType } from '@nestjs/graphql';
+import { PageInfo } from '../../images/graphql/image.model.js';
+
+@ObjectType({
+  description:
+    'A lookup value (style, country, keyword, art type), named in the requested locale',
+})
+export class Term {
+  @Field()
+  slug: string;
+
+  @Field({ description: 'In the requested locale, else English' })
+  name: string;
+}
+
+@ObjectType()
+export class Language {
+  @Field({ description: 'ISO 639-1 code' })
+  code: string;
+
+  @Field({ description: 'In the requested locale, else English' })
+  name: string;
+}
+
+@ObjectType({
+  description:
+    'A year or a range: 1665 has from = to = 1665. Negative years are BCE.',
+})
+export class YearRange {
+  @Field(() => Int)
+  from: number;
+
+  @Field(() => Int)
+  to: number;
+
+  @Field({ description: 'Approximate ("c. 1665")' })
+  circa: boolean;
+}
+
+@ObjectType('Artist')
+export class ArtistModel {
+  @Field(() => ID)
+  id: string;
+
+  @Field({ description: 'Stable, language-neutral, for URLs' })
+  slug: string;
+
+  @Field({
+    description: 'In the requested locale, else English, else the slug',
+  })
+  name: string;
+
+  @Field(() => String, { nullable: true })
+  biography: string | null;
+
+  @Field(() => Int, { nullable: true })
+  birthYear: number | null;
+
+  @Field(() => Int, { nullable: true })
+  deathYear: number | null;
+
+  // styles, countries, languages, keywords, artTypes, images, paintings: field resolvers.
+
+  /** The locale the nested fields are resolved in (not exposed). */
+  locale: string;
+}
+
+@ObjectType('Painting')
+export class PaintingModel {
+  @Field(() => ID)
+  id: string;
+
+  @Field()
+  slug: string;
+
+  @Field({
+    description: 'In the requested locale, else English, else the slug',
+  })
+  name: string;
+
+  @Field(() => String, { nullable: true })
+  description: string | null;
+
+  @Field(() => YearRange, { nullable: true, description: 'Null when undated' })
+  year: YearRange | null;
+
+  // styles, keywords, artists, image: field resolvers.
+
+  imageId: string | null;
+  locale: string;
+}
+
+@ObjectType()
+export class ArtistEdge {
+  @Field()
+  cursor: string;
+
+  @Field(() => ArtistModel)
+  node: ArtistModel;
+}
+
+@ObjectType({ description: 'Newest first, cursor-based (Relay connection)' })
+export class ArtistConnection {
+  @Field(() => [ArtistEdge])
+  edges: ArtistEdge[];
+
+  @Field(() => PageInfo)
+  pageInfo: PageInfo;
+}
+
+@ObjectType()
+export class PaintingEdge {
+  @Field()
+  cursor: string;
+
+  @Field(() => PaintingModel)
+  node: PaintingModel;
+}
+
+@ObjectType({ description: 'Newest first, cursor-based (Relay connection)' })
+export class PaintingConnection {
+  @Field(() => [PaintingEdge])
+  edges: PaintingEdge[];
+
+  @Field(() => PageInfo)
+  pageInfo: PageInfo;
+}
+
+@InputType({
+  description: 'Every field narrows the list (AND); values are slugs',
+})
+export class ArtistFilter {
+  @Field({ nullable: true })
+  style?: string;
+
+  @Field({ nullable: true })
+  artType?: string;
+
+  @Field({ nullable: true })
+  country?: string;
+
+  @Field({ nullable: true })
+  keyword?: string;
+
+  @Field({
+    nullable: true,
+    description: 'ISO 639-1 code: writers in this language',
+  })
+  language?: string;
+}
+
+@InputType({
+  description: 'Every field narrows the list (AND); values are slugs',
+})
+export class PaintingFilter {
+  @Field({ nullable: true, description: 'Artist slug' })
+  artist?: string;
+
+  @Field({ nullable: true })
+  style?: string;
+
+  @Field({ nullable: true })
+  keyword?: string;
+
+  @Field(() => Int, {
+    nullable: true,
+    description:
+      'Paintings whose years overlap [yearFrom, yearTo]; undated ones are left out',
+  })
+  yearFrom?: number;
+
+  @Field(() => Int, { nullable: true })
+  yearTo?: number;
+}
