@@ -101,29 +101,13 @@ export const styles = pgTable(
   ],
 );
 
-/** Keyword weights: 1 is an ordinary tag, 10 the most telling one. */
-export const KEYWORD_WEIGHT = { min: 1, max: 10, default: 1 } as const;
-
-/** Free tags for artists and paintings. */
+/** Free tags for artists and paintings; a painting weighs each of its keywords. */
 export const keywords = pgTable(
   'keywords',
-  {
-    id: id(),
-    slug: text('slug').notNull(),
-    names: names(),
-    /**
-     * How much the keyword says about a work, the same everywhere: "christmas" (3) tells more
-     * than "village" (1). Shown first, and meant for ranking related works.
-     */
-    weight: smallint('weight').notNull().default(KEYWORD_WEIGHT.default),
-  },
+  { id: id(), slug: text('slug').notNull(), names: names() },
   (t) => [
     uniqueIndex('keywords_slug_key').on(t.slug),
     hasEnglishName('keywords', t.names),
-    check(
-      'keywords_weight_check',
-      sql`${t.weight} BETWEEN ${sql.raw(String(KEYWORD_WEIGHT.min))} AND ${sql.raw(String(KEYWORD_WEIGHT.max))}`,
-    ),
   ],
 );
 
@@ -289,10 +273,35 @@ export const paintingStyles = link('painting_styles', painting, {
   column: 'style_id',
   ref: () => styles.id,
 });
-export const paintingKeywords = link('painting_keywords', painting, {
-  column: 'keyword_id',
-  ref: () => keywords.id,
-});
+/** Keyword weights: 1 is an ordinary tag, 10 the most telling one. */
+export const KEYWORD_WEIGHT = { min: 1, max: 10, default: 1 } as const;
+
+/**
+ * A painting's keywords, each with its weight in that painting: in a village on Christmas,
+ * "christmas" (3) tells more than "village" (1), while in a village fair "village" may lead.
+ * The same columns as the other links (`ownerId`, `targetId`) plus `weight`, so the
+ * repository queries it like them.
+ */
+export const paintingKeywords = pgTable(
+  'painting_keywords',
+  {
+    ownerId: uuid('painting_id')
+      .notNull()
+      .references(() => paintings.id, { onDelete: 'cascade' }),
+    targetId: uuid('keyword_id')
+      .notNull()
+      .references(() => keywords.id),
+    weight: smallint('weight').notNull().default(KEYWORD_WEIGHT.default),
+  },
+  (t) => [
+    primaryKey({ columns: [t.ownerId, t.targetId] }),
+    index('painting_keywords_keyword_id_idx').on(t.targetId),
+    check(
+      'painting_keywords_weight_check',
+      sql`${t.weight} BETWEEN ${sql.raw(String(KEYWORD_WEIGHT.min))} AND ${sql.raw(String(KEYWORD_WEIGHT.max))}`,
+    ),
+  ],
+);
 
 /** Who painted it: none (anonymous), one, or several (workshops, collaborations). */
 export const paintingArtists = pgTable(

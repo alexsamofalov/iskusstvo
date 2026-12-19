@@ -60,6 +60,7 @@ export interface Term {
   names: Names;
 }
 
+/** A keyword with its weight in one painting. */
 export interface WeightedTerm extends Term {
   weight: number;
 }
@@ -355,26 +356,27 @@ export class CatalogRepository {
     return groupBy(ownerIds, rows, (row) => row.ownerId, strip('ownerId'));
   }
 
-  /** The keywords of each artist or painting: heaviest first, then by English name. */
-  async keywordsBy(
-    owner: 'artist' | 'painting',
-    ownerIds: readonly string[],
+  /** The keywords of each painting: heaviest in that painting first, then by English name. */
+  async keywordsByPainting(
+    paintingIds: readonly string[],
   ): Promise<Map<string, WeightedTerm[]>> {
-    const { link } = termLink(
-      owner === 'artist' ? 'artistKeywords' : 'paintingKeywords',
-    );
     const rows = await this.db
       .select({
-        ownerId: link.ownerId,
+        paintingId: paintingKeywords.ownerId,
         slug: keywords.slug,
         names: keywords.names,
-        weight: keywords.weight,
+        weight: paintingKeywords.weight,
       })
-      .from(link)
-      .innerJoin(keywords, eq(keywords.id, link.targetId))
-      .where(inArray(link.ownerId, [...ownerIds]))
-      .orderBy(desc(keywords.weight), sql`${keywords.names}->>'en'`);
-    return groupBy(ownerIds, rows, (row) => row.ownerId, strip('ownerId'));
+      .from(paintingKeywords)
+      .innerJoin(keywords, eq(keywords.id, paintingKeywords.targetId))
+      .where(inArray(paintingKeywords.ownerId, [...paintingIds]))
+      .orderBy(desc(paintingKeywords.weight), sql`${keywords.names}->>'en'`);
+    return groupBy(
+      paintingIds,
+      rows,
+      (row) => row.paintingId,
+      strip('paintingId'),
+    );
   }
 
   async languagesByArtist(

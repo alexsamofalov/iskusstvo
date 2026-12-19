@@ -54,16 +54,15 @@ const STYLES: Term[] = [
   ['avant-garde', { en: 'Avant-garde', ru: 'Авангард' }],
 ];
 
-/** Weight 1–10: how much the keyword tells about a work (christmas says more than village). */
-const KEYWORDS: [...Term, weight: number][] = [
-  ['portrait', { en: 'Portrait', ru: 'Портрет' }, 1],
-  ['landscape', { en: 'Landscape', ru: 'Пейзаж' }, 1],
-  ['village', { en: 'Village', ru: 'Деревня' }, 1],
-  ['genre-scene', { en: 'Genre scene', ru: 'Жанровая сцена' }, 1],
-  ['sea', { en: 'Sea', ru: 'Море' }, 2],
-  ['woodblock-print', { en: 'Woodblock print', ru: 'Ксилография' }, 2],
-  ['christmas', { en: 'Christmas', ru: 'Рождество' }, 3],
-  ['mount-fuji', { en: 'Mount Fuji', ru: 'Гора Фудзи' }, 3],
+const KEYWORDS: Term[] = [
+  ['portrait', { en: 'Portrait', ru: 'Портрет' }],
+  ['landscape', { en: 'Landscape', ru: 'Пейзаж' }],
+  ['village', { en: 'Village', ru: 'Деревня' }],
+  ['genre-scene', { en: 'Genre scene', ru: 'Жанровая сцена' }],
+  ['sea', { en: 'Sea', ru: 'Море' }],
+  ['woodblock-print', { en: 'Woodblock print', ru: 'Ксилография' }],
+  ['christmas', { en: 'Christmas', ru: 'Рождество' }],
+  ['mount-fuji', { en: 'Mount Fuji', ru: 'Гора Фудзи' }],
 ];
 
 async function seedReference(db: pg.ClientBase): Promise<void> {
@@ -79,14 +78,8 @@ async function seedReference(db: pg.ClientBase): Promise<void> {
       [slug, iso, names],
     );
   }
-  // A keyword that exists keeps its weight: someone may have tuned it.
-  for (const [slug, names, weight] of KEYWORDS) {
-    await db.query(
-      'INSERT INTO keywords (slug, names, weight) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING',
-      [slug, names, weight],
-    );
-  }
   for (const [table, rows] of [
+    ['keywords', KEYWORDS],
     ['art_types', ART_TYPES],
     ['styles', STYLES],
   ] as const) {
@@ -116,7 +109,8 @@ interface DemoArtist {
     imageUrl: string;
     translations: Record<'en' | 'ru', { name: string; description: string }>;
     styles: string[];
-    keywords: string[];
+    /** Weight 1–10: how much the keyword tells about this painting. */
+    keywords: [slug: string, weight: number][];
   };
 }
 
@@ -159,7 +153,7 @@ const DEMO: DemoArtist[] = [
         },
       },
       styles: ['dutch-golden-age'],
-      keywords: ['portrait'],
+      keywords: [['portrait', 3]],
     },
   },
   {
@@ -199,7 +193,12 @@ const DEMO: DemoArtist[] = [
         },
       },
       styles: ['ukiyo-e'],
-      keywords: ['sea', 'landscape', 'woodblock-print', 'mount-fuji'],
+      keywords: [
+        ['sea', 2],
+        ['landscape', 1],
+        ['woodblock-print', 2],
+        ['mount-fuji', 3],
+      ],
     },
   },
 ];
@@ -317,15 +316,14 @@ async function seedDemo(db: pg.ClientBase): Promise<void> {
       'styles',
       p.styles,
     );
-    await link(
-      db,
-      'painting_keywords',
-      'painting_id',
-      paintingId,
-      'keyword_id',
-      'keywords',
-      p.keywords,
-    );
+    // A link that exists keeps its weight: someone may have tuned it.
+    for (const [slug, weight] of p.keywords) {
+      await db.query(
+        `INSERT INTO painting_keywords (painting_id, keyword_id, weight)
+         SELECT $1, id, $3 FROM keywords WHERE slug = $2 ON CONFLICT DO NOTHING`,
+        [paintingId, slug, weight],
+      );
+    }
     console.log(
       `  ${a.slug} / ${p.slug}${image.rows[0] ? ' (with image)' : ' (no image imported yet)'}`,
     );

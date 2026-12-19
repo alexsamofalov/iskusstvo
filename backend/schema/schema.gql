@@ -14,8 +14,8 @@ type Artist {
   """In display order"""
   images: [Image!]!
 
-  """Heaviest first"""
-  keywords: [Keyword!]!
+  """By name; weights belong to paintings"""
+  keywords: [Term!]!
 
   """The languages a writer writes in"""
   languages: [Language!]!
@@ -136,15 +136,13 @@ type ImportImageResult {
   queued: Boolean!
 }
 
-"""A keyword, named in the requested locale"""
+"""A painting's keyword, named in the requested locale"""
 type Keyword {
   """In the requested locale, else English"""
   name: String!
   slug: String!
 
-  """
-  How much the keyword says about a work, 1 (ordinary) to 10, the same everywhere
-  """
+  """How much the keyword says about this painting, 1 (ordinary) to 10"""
   weight: Int!
 }
 
