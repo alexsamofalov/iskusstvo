@@ -99,7 +99,7 @@ describe('AudioImportProcessor', () => {
       channels: 1,
       contentSha256: createHash('sha256').update(mp3).digest('hex'),
       sizeBytes: mp3.length,
-      audio: key,
+      file: key,
     });
   });
 

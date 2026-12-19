@@ -60,7 +60,7 @@ export function audioRow(overrides: Partial<AudioUpload> = {}): AudioUpload {
     bitrate: null,
     sampleRate: null,
     channels: null,
-    audio: null,
+    file: null,
     updatedAt: now,
     ...overrides,
   };

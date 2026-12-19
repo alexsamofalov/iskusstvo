@@ -52,7 +52,7 @@ export async function seedMusic(
     .values({
       originalUrl: 'https://example.com/wave.mp3',
       status: 'ready',
-      audio: 'audio/x/track.0000000a.mp3',
+      file: 'audio/x/track.0000000a.mp3',
       durationMs: 61_000,
       bitrate: 128_000,
       sampleRate: 44_100,

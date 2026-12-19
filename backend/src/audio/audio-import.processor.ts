@@ -98,7 +98,7 @@ export class AudioImportProcessor
         ...info,
         contentSha256: createHash('sha256').update(body).digest('hex'),
         sizeBytes: body.length,
-        audio: key,
+        file: key,
       });
       this.logger.log(
         `Audio ${audioId} ready (${(info.durationMs / 1000).toFixed(1)} s)`,

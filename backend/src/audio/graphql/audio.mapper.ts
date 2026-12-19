@@ -13,7 +13,7 @@ export function toAudioModel(
     dateAdd: row.dateAdd,
     status: row.status,
     error: row.error,
-    url: row.status === 'ready' && row.audio ? publicDisk.url(row.audio) : null,
+    url: row.status === 'ready' && row.file ? publicDisk.url(row.file) : null,
     durationMs: row.durationMs,
     bitrate: row.bitrate,
     sampleRate: row.sampleRate,

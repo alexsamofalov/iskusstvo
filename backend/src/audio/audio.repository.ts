@@ -12,7 +12,7 @@ import type { Mp3Info } from './audio-probe.js';
 export interface ReadyAudioData extends Mp3Info {
   contentSha256: string;
   sizeBytes: number;
-  audio: string;
+  file: string;
 }
 
 const MAX_ERROR_LENGTH = 1000;
