@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { parseArgs } from 'node:util';
-/** What an import service reports for one URL (an image or an audio file). */
+/** What an import service reports for one URL (an image, an audio file or a book file). */
 export interface EnqueueOutcome {
   created: boolean;
   queued: boolean;
@@ -29,6 +29,10 @@ Queues ${what} for import. Duplicates (same normalized URL) are skipped.
 
 export const USAGE = usageFor('images:import', 'images');
 export const AUDIO_USAGE = usageFor('audio:import', 'mp3 files');
+export const DOCUMENT_USAGE = usageFor(
+  'documents:import',
+  'book files (pdf, epub)',
+);
 
 /** Parses URL lines: trims, skips blanks and `#` comments. */
 export function parseUrlList(text: string): string[] {
@@ -39,7 +43,7 @@ export function parseUrlList(text: string): string[] {
 }
 
 /**
- * `images:import` / `audio:import` — usable from a shell, a cron job or a Kubernetes CronJob.
+ * `images:import` / `audio:import` / `documents:import` — usable from a shell, a cron job or a Kubernetes CronJob.
  * @returns process exit code: 0 when every URL was accepted, 1 if any failed, 2 on usage errors
  */
 export async function runImportCommand(

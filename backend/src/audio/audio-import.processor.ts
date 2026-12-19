@@ -2,18 +2,19 @@ import { Processor, WorkerHost } from '@nestjs/bullmq';
 import { createHash } from 'node:crypto';
 import { Logger, OnApplicationBootstrap } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import {
-  InjectDisk,
-  StorageFileNotFoundError,
-  type StorageDisk,
-} from '@nestjs/storage';
-import { DelayedError, UnrecoverableError, type Job } from 'bullmq';
+import { InjectDisk, type StorageDisk } from '@nestjs/storage';
+import type { Job } from 'bullmq';
 import type { Env } from '../config/env.js';
 import { HostRateLimiter } from '../images/host-rate-limiter.js';
 import { StoredFileNotFoundError } from '../images/image-import.processor.js';
 import { PUBLIC_CACHE_CONTROL } from '../images/images.constants.js';
 import { DownloadError } from '../images/safe-download.js';
 import { StorageSource } from '../images/storage-source.js';
+import {
+  failJob,
+  readRawFile,
+  waitForHostSlot,
+} from '../uploads/import-worker.js';
 import { PUBLIC_DISK, RAW_DISK } from '../storage/storage.config.js';
 import { InvalidAudioError, probeMp3 } from './audio-probe.js';
 import { AudioDownloader } from './audio-downloader.js';
@@ -72,13 +73,21 @@ export class AudioImportProcessor
 
     const storedKey = this.storageSource.rawKeyOf(row.originalUrl);
     if (storedKey === undefined)
-      await this.waitForHostSlot(job, token, row.originalUrl);
+      await waitForHostSlot(job, token, row.originalUrl, this.hostLimiter);
     await this.repo.markProcessing(audioId);
     try {
       const body =
         storedKey === undefined
           ? (await this.downloader.download(row.originalUrl)).body
-          : await this.readRawFile(storedKey);
+          : await readRawFile(
+              this.rawDisk,
+              storedKey,
+              this.config.get('AUDIO_IMPORT_MAX_BYTES', { infer: true }),
+              (max) =>
+                new InvalidAudioError(
+                  `Audio file is larger than ${Math.round(max / 1024 / 1024)} MB`,
+                ),
+            );
       const info = await probeMp3(body);
       const key = audioKey(audioId, body);
       await this.publicDisk.put(key, body, {
@@ -96,64 +105,15 @@ export class AudioImportProcessor
       );
       return { status: 'ready', durationMs: info.durationMs };
     } catch (error) {
-      return await this.handleFailure(job, error);
+      return await failJob({
+        job,
+        error,
+        isPermanent: isPermanentAudioError,
+        markFailed: (message) => this.repo.markFailed(audioId, message),
+        logger: this.logger,
+        label: `Audio ${audioId}`,
+      });
     }
-  }
-
-  /** Spaces out downloads per source host, shared with image imports (see HostRateLimiter). */
-  private async waitForHostSlot(
-    job: Job<AudioImportJobData>,
-    token: string | undefined,
-    url: string,
-  ) {
-    if (job.data.hostSlotAt !== undefined) {
-      const { hostSlotAt: _, ...data } = job.data;
-      await job.updateData(data);
-      return;
-    }
-    if (!token) return;
-    const waitMs = await this.hostLimiter.reserve(new URL(url).hostname);
-    if (waitMs <= 0) return;
-    const at = Date.now() + waitMs;
-    await job.updateData({ ...job.data, hostSlotAt: at });
-    await job.moveToDelayed(at, token);
-    throw new DelayedError();
-  }
-
-  private async readRawFile(key: string): Promise<Buffer> {
-    let file;
-    try {
-      file = await this.rawDisk.get(key);
-    } catch (error) {
-      if (error instanceof StorageFileNotFoundError)
-        throw new StoredFileNotFoundError(key);
-      throw error;
-    }
-    const maxBytes = this.config.get('AUDIO_IMPORT_MAX_BYTES', { infer: true });
-    if (file.size > maxBytes) {
-      file.body.destroy();
-      throw new InvalidAudioError(
-        `Audio file is larger than ${Math.round(maxBytes / 1024 / 1024)} MB`,
-      );
-    }
-    return Buffer.concat(await file.body.toArray());
-  }
-
-  private async handleFailure(
-    job: Job<AudioImportJobData>,
-    error: unknown,
-  ): Promise<never> {
-    if (error instanceof DelayedError) throw error;
-    const { audioId } = job.data;
-    const message = error instanceof Error ? error.message : String(error);
-    const permanent = isPermanentAudioError(error);
-    const lastAttempt = job.attemptsMade + 1 >= (job.opts.attempts ?? 1);
-    if (permanent || lastAttempt) {
-      await this.repo.markFailed(audioId, message);
-      this.logger.warn(`Audio ${audioId} failed: ${message}`);
-      throw permanent ? new UnrecoverableError(message) : error;
-    }
-    throw error;
   }
 }
 

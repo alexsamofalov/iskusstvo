@@ -4,6 +4,7 @@ import {
   char,
   check,
   index,
+  integer,
   jsonb,
   pgTable,
   primaryKey,
@@ -15,10 +16,10 @@ import {
   type AnyPgColumn,
   type PgColumn,
 } from 'drizzle-orm/pg-core';
-import { audioUploads, imageUploads } from './schema.js';
+import { audioUploads, documentUploads, imageUploads } from './schema.js';
 
 /**
- * Artists, paintings and music catalog.
+ * Artists, paintings, music and literature (novels, poems and the books that contain them).
  *
  * Translations:
  * - artists and paintings keep their names and long texts in *_translations tables, one row
@@ -49,6 +50,27 @@ const timestamps = () => ({
 });
 const hasEnglishName = (table: string, column: PgColumn) =>
   check(`${table}_names_en_check`, sql`${column} ? 'en'`);
+
+/**
+ * Year or range of a work: 1665 is from = to = 1665; 1830–1832 is a range; both null when
+ * unknown. Signed, so BCE works. `circa`: the years are approximate ("c. 1665").
+ */
+const yearColumns = () => ({
+  yearFrom: smallint('year_from'),
+  yearTo: smallint('year_to'),
+  yearCirca: boolean('year_circa').notNull().default(false),
+});
+/** Both ends set or both null, in order; and an index for year filters. */
+const yearRules = (
+  table: string,
+  t: { yearFrom: PgColumn; yearTo: PgColumn },
+) => [
+  index(`${table}_years_idx`).on(t.yearFrom, t.yearTo),
+  check(
+    `${table}_years_check`,
+    sql`(${t.yearFrom} IS NULL) = (${t.yearTo} IS NULL) AND (${t.yearTo} IS NULL OR ${t.yearTo} >= ${t.yearFrom})`,
+  ),
+];
 
 // ─── Lookups ─────────────────────────────────────────────────────────────────
 
@@ -193,6 +215,32 @@ function link<const T extends string>(
 }
 
 /**
+ * Who made a work, in credit order (position 0 first): none (anonymous), one, or several.
+ * A plain list, no roles. Deleting the work or the artist deletes the credit.
+ */
+function credits<const T extends string>(
+  table: T,
+  owner: { column: string; ref: () => AnyPgColumn },
+) {
+  return pgTable(
+    table,
+    {
+      workId: uuid(owner.column)
+        .notNull()
+        .references(owner.ref, { onDelete: 'cascade' }),
+      artistId: uuid('artist_id')
+        .notNull()
+        .references(() => artists.id, { onDelete: 'cascade' }),
+      position: smallint('position').notNull().default(0),
+    },
+    (t) => [
+      primaryKey({ columns: [t.workId, t.artistId] }),
+      index(`${table}_artist_id_idx`).on(t.artistId),
+    ],
+  );
+}
+
+/**
  * The kinds of art a style applies to: Romanticism → painting, music, novel, poem; Ukiyo-e →
  * painting, graphic art. Deleting a style deletes its links; a kind of art in use can't be
  * deleted.
@@ -264,11 +312,7 @@ export const paintings = pgTable(
   {
     id: id(),
     slug: text('slug').notNull(),
-    /** Year or range: 1665 is from = to = 1665; 1830–1832 is a range. Both null when unknown. */
-    yearFrom: smallint('year_from'),
-    yearTo: smallint('year_to'),
-    /** "c. 1665": the years are approximate. */
-    yearCirca: boolean('year_circa').notNull().default(false),
+    ...yearColumns(),
     /** The one image of the painting; an image shows one painting. */
     imageId: uuid('image_id').references(() => imageUploads.id),
     ...timestamps(),
@@ -276,11 +320,7 @@ export const paintings = pgTable(
   (t) => [
     uniqueIndex('paintings_slug_key').on(t.slug),
     uniqueIndex('paintings_image_id_key').on(t.imageId),
-    index('paintings_years_idx').on(t.yearFrom, t.yearTo),
-    check(
-      'paintings_years_check',
-      sql`(${t.yearFrom} IS NULL) = (${t.yearTo} IS NULL) AND (${t.yearTo} IS NULL OR ${t.yearTo} >= ${t.yearFrom})`,
-    ),
+    ...yearRules('paintings', t),
   ],
 );
 
@@ -341,24 +381,8 @@ function weightedKeywords<const T extends string>(
 
 export const paintingKeywords = weightedKeywords('painting_keywords', painting);
 
-/** Who painted it: none (anonymous), one, or several (workshops, collaborations). */
-export const paintingArtists = pgTable(
-  'painting_artists',
-  {
-    paintingId: uuid('painting_id')
-      .notNull()
-      .references(() => paintings.id, { onDelete: 'cascade' }),
-    artistId: uuid('artist_id')
-      .notNull()
-      .references(() => artists.id, { onDelete: 'cascade' }),
-    /** Credit order, 0 first. */
-    position: smallint('position').notNull().default(0),
-  },
-  (t) => [
-    primaryKey({ columns: [t.paintingId, t.artistId] }),
-    index('painting_artists_artist_id_idx').on(t.artistId),
-  ],
-);
+/** Who painted it: workshops and collaborations have several artists. */
+export const paintingArtists = credits('painting_artists', painting);
 
 // ─── Music ───────────────────────────────────────────────────────────────────
 
@@ -368,10 +392,8 @@ export const musicTracks = pgTable(
   {
     id: id(),
     slug: text('slug').notNull(),
-    /** Year or range, as for paintings (1804–1808 for a symphony). Both null when unknown. */
-    yearFrom: smallint('year_from'),
-    yearTo: smallint('year_to'),
-    yearCirca: boolean('year_circa').notNull().default(false),
+    /** 1804–1808 for a symphony. */
+    ...yearColumns(),
     /** The mp3; one file belongs to one track. Null until one is linked. */
     audioId: uuid('audio_id').references(() => audioUploads.id),
     /** Cover art; tracks of one album can share it. */
@@ -381,11 +403,7 @@ export const musicTracks = pgTable(
   (t) => [
     uniqueIndex('music_tracks_slug_key').on(t.slug),
     uniqueIndex('music_tracks_audio_id_key').on(t.audioId),
-    index('music_tracks_years_idx').on(t.yearFrom, t.yearTo),
-    check(
-      'music_tracks_years_check',
-      sql`(${t.yearFrom} IS NULL) = (${t.yearTo} IS NULL) AND (${t.yearTo} IS NULL OR ${t.yearTo} >= ${t.yearFrom})`,
-    ),
+    ...yearRules('music_tracks', t),
   ],
 );
 
@@ -437,25 +455,162 @@ export const musicTrackLanguages = pgTable(
   ],
 );
 
-/** Who made it (composer, performers…), in credit order: a plain list, no roles. */
-export const musicTrackArtists = pgTable(
-  'music_track_artists',
+/** Who made it: composer, performers… */
+export const musicTrackArtists = credits('music_track_artists', track);
+
+// ─── Literature ──────────────────────────────────────────────────────────────
+
+/**
+ * A literary work (a novel, a poem): the work itself, not an edition. Its text lives only in
+ * book files; the work keeps what all its editions share. `languageCode` is the language it
+ * was written in, so an edition in another language is a translation.
+ */
+function literaryWork<const T extends string>(table: T) {
+  return pgTable(
+    table,
+    {
+      id: id(),
+      slug: text('slug').notNull(),
+      languageCode: text('language_code')
+        .notNull()
+        .references(() => languages.code),
+      /** When it was written: 1863–1869 for War and Peace. */
+      ...yearColumns(),
+      ...timestamps(),
+    },
+    (t) => [
+      uniqueIndex(`${table}_slug_key`).on(t.slug),
+      index(`${table}_language_code_idx`).on(t.languageCode),
+      ...yearRules(table, t),
+    ],
+  );
+}
+
+/** The title and description by locale (the text itself is in the books). */
+function literaryTranslations<const T extends string>(
+  table: T,
+  owner: { column: string; ref: () => AnyPgColumn },
+) {
+  return pgTable(
+    table,
+    {
+      workId: uuid(owner.column)
+        .notNull()
+        .references(owner.ref, { onDelete: 'cascade' }),
+      locale: text('locale')
+        .notNull()
+        .references(() => languages.code),
+      title: text('title').notNull(),
+      description: text('description'),
+    },
+    (t) => [primaryKey({ columns: [t.workId, t.locale] })],
+  );
+}
+
+export const novels = literaryWork('novels');
+const novel = { column: 'novel_id', ref: () => novels.id };
+export const novelTranslations = literaryTranslations(
+  'novel_translations',
+  novel,
+);
+export const novelStyles = link('novel_styles', novel, {
+  column: 'style_id',
+  ref: () => styles.id,
+});
+export const novelKeywords = weightedKeywords('novel_keywords', novel);
+/** Who wrote it; co-authors are several rows. Translators credit the book, not the work. */
+export const novelArtists = credits('novel_artists', novel);
+
+export const poems = literaryWork('poems');
+const poem = { column: 'poem_id', ref: () => poems.id };
+export const poemTranslations = literaryTranslations('poem_translations', poem);
+export const poemStyles = link('poem_styles', poem, {
+  column: 'style_id',
+  ref: () => styles.id,
+});
+export const poemKeywords = weightedKeywords('poem_keywords', poem);
+export const poemArtists = credits('poem_artists', poem);
+
+// ─── Books ───────────────────────────────────────────────────────────────────
+
+/**
+ * An edition: one book in one language, with its file (pdf or epub). Its title and texts are
+ * in that language, as printed, so a book has no translations table: a translation of a
+ * novel is another book.
+ */
+export const books = pgTable(
+  'books',
   {
-    trackId: uuid('track_id')
+    id: id(),
+    slug: text('slug').notNull(),
+    /** The one language of the book; a work in another original language is translated. */
+    languageCode: text('language_code')
       .notNull()
-      .references(() => musicTracks.id, { onDelete: 'cascade' }),
-    artistId: uuid('artist_id')
-      .notNull()
-      .references(() => artists.id, { onDelete: 'cascade' }),
-    /** Credit order, 0 first. */
-    position: smallint('position').notNull().default(0),
+      .references(() => languages.code),
+    title: text('title').notNull(),
+    subtitle: text('subtitle'),
+    description: text('description'),
+    publisher: text('publisher'),
+    isbn: text('isbn'),
+    /** Publication year; a range for an edition in several volumes. */
+    ...yearColumns(),
+    /** The book file; one file is one book. Null until one is linked. */
+    documentId: uuid('document_id').references(() => documentUploads.id),
+    /** The cover. */
+    imageId: uuid('image_id').references(() => imageUploads.id),
+    ...timestamps(),
   },
   (t) => [
-    primaryKey({ columns: [t.trackId, t.artistId] }),
-    index('music_track_artists_artist_id_idx').on(t.artistId),
+    uniqueIndex('books_slug_key').on(t.slug),
+    uniqueIndex('books_isbn_key').on(t.isbn),
+    uniqueIndex('books_document_id_key').on(t.documentId),
+    index('books_language_code_idx').on(t.languageCode),
+    ...yearRules('books', t),
   ],
 );
+
+const book = { column: 'book_id', ref: () => books.id };
+/** Who made this edition: translators, editors, illustrators (the authors credit the works). */
+export const bookArtists = credits('book_artists', book);
+
+/**
+ * The works a book contains, in order, with the pages they take in the pdf: a book holds
+ * several works and a work is in many books, once per book. Pages are both set or both null
+ * (an epub reflows, so it has none). Deleting the book deletes its contents; a work that is in
+ * a book can't be deleted.
+ */
+function bookContents<const T extends string>(
+  table: T,
+  work: { column: string; ref: () => AnyPgColumn },
+) {
+  return pgTable(
+    table,
+    {
+      bookId: uuid('book_id')
+        .notNull()
+        .references(() => books.id, { onDelete: 'cascade' }),
+      workId: uuid(work.column).notNull().references(work.ref),
+      position: smallint('position').notNull().default(0),
+      pageStart: integer('page_start'),
+      pageEnd: integer('page_end'),
+    },
+    (t) => [
+      primaryKey({ columns: [t.bookId, t.workId] }),
+      index(`${table}_${work.column}_idx`).on(t.workId),
+      check(
+        `${table}_pages_check`,
+        sql`(${t.pageStart} IS NULL) = (${t.pageEnd} IS NULL) AND (${t.pageStart} IS NULL OR (${t.pageStart} >= 1 AND ${t.pageEnd} >= ${t.pageStart}))`,
+      ),
+    ],
+  );
+}
+
+export const bookNovels = bookContents('book_novels', novel);
+export const bookPoems = bookContents('book_poems', poem);
 
 export type Artist = typeof artists.$inferSelect;
 export type Painting = typeof paintings.$inferSelect;
 export type MusicTrack = typeof musicTracks.$inferSelect;
+export type Novel = typeof novels.$inferSelect;
+export type Poem = typeof poems.$inferSelect;
+export type Book = typeof books.$inferSelect;

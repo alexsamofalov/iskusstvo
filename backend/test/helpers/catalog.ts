@@ -193,9 +193,9 @@ export async function seedCatalog(db: Database) {
     },
   ]);
   await db.insert(paintingArtists).values([
-    { paintingId: pearl.id, artistId: vermeer.id },
-    { paintingId: milkmaid.id, artistId: vermeer.id },
-    { paintingId: wave.id, artistId: hokusai.id },
+    { workId: pearl.id, artistId: vermeer.id },
+    { workId: milkmaid.id, artistId: vermeer.id },
+    { workId: wave.id, artistId: hokusai.id },
   ]);
   await db.insert(paintingStyles).values([
     { ownerId: pearl.id, targetId: baroque.id },

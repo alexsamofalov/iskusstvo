@@ -208,6 +208,7 @@ describe('Image import (GraphQL API + worker, real services)', () => {
       );
       expect(names.toSorted()).toEqual([
         'audio-import',
+        'document-import',
         'image-import',
         'image-maintenance',
       ]);

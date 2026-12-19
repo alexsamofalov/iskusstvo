@@ -8,6 +8,11 @@ import {
   musicGenres,
   musicTrackKeywords,
   musicTracks,
+  bookNovels,
+  books,
+  novels,
+  poemArtists,
+  poems,
   artTypes,
   artists,
   artistStyles,
@@ -185,6 +190,113 @@ describe('catalog schema (Postgres)', () => {
     ).toEqual({ code: '23514', constraint: 'music_genres_names_en_check' });
   });
 
+  it('checks novels and poems: a known original language, years in order, unique slugs', async () => {
+    expect(
+      await pgError(
+        db().insert(novels).values({ slug: 'x', languageCode: 'xx' }),
+      ),
+    ).toEqual({
+      code: '23503',
+      constraint: 'novels_language_code_languages_code_fk',
+    });
+    expect(
+      await pgError(
+        db().insert(poems).values({
+          slug: 'x',
+          languageCode: 'en',
+          yearFrom: 1900,
+          yearTo: 1800,
+        }),
+      ),
+    ).toEqual({ code: '23514', constraint: 'poems_years_check' });
+
+    const [poem] = await db()
+      .insert(poems)
+      .values({ slug: 'p', languageCode: 'en' })
+      .returning();
+    expect(
+      await pgError(
+        db().insert(poems).values({ slug: 'p', languageCode: 'en' }),
+      ),
+    ).toEqual({ code: '23505', constraint: 'poems_slug_key' });
+
+    // Deleting a poem takes its credits along.
+    const [artist] = await db()
+      .insert(artists)
+      .values({ slug: 'poet' })
+      .returning();
+    await db()
+      .insert(poemArtists)
+      .values({ workId: poem.id, artistId: artist.id });
+    await db().delete(poems).where(eq(poems.id, poem.id));
+    expect(await db().select().from(poemArtists)).toEqual([]);
+  });
+
+  it('checks books: one known language, a unique ISBN, page ranges both set and in order', async () => {
+    expect(
+      await pgError(
+        db()
+          .insert(books)
+          .values({ slug: 'x', languageCode: 'xx', title: 'X' }),
+      ),
+    ).toEqual({
+      code: '23503',
+      constraint: 'books_language_code_languages_code_fk',
+    });
+
+    const [book] = await db()
+      .insert(books)
+      .values({ slug: 'a', languageCode: 'en', title: 'A', isbn: '978-1' })
+      .returning();
+    expect(
+      await pgError(
+        db()
+          .insert(books)
+          .values({ slug: 'b', languageCode: 'en', title: 'B', isbn: '978-1' }),
+      ),
+    ).toEqual({ code: '23505', constraint: 'books_isbn_key' });
+    // Books without an ISBN don't clash.
+    await db()
+      .insert(books)
+      .values([
+        { slug: 'c', languageCode: 'en', title: 'C' },
+        { slug: 'd', languageCode: 'en', title: 'D' },
+      ]);
+
+    const [novel] = await db()
+      .insert(novels)
+      .values({ slug: 'n', languageCode: 'en' })
+      .returning();
+    const entry = { bookId: book.id, workId: novel.id };
+    for (const pages of [
+      { pageStart: 5, pageEnd: null },
+      { pageStart: 0, pageEnd: 3 },
+      { pageStart: 10, pageEnd: 9 },
+    ])
+      expect(
+        await pgError(
+          db()
+            .insert(bookNovels)
+            .values({ ...entry, ...pages }),
+        ),
+      ).toEqual({
+        code: '23514',
+        constraint: 'book_novels_pages_check',
+      });
+    await db()
+      .insert(bookNovels)
+      .values({ ...entry, pageStart: 7, pageEnd: 7 });
+
+    // A work in a book can't be deleted; deleting the book takes its contents along.
+    expect(
+      await pgError(db().delete(novels).where(eq(novels.id, novel.id))),
+    ).toMatchObject({
+      code: '23503',
+    });
+    await db().delete(books).where(eq(books.id, book.id));
+    expect(await db().select().from(bookNovels)).toEqual([]);
+  });
+
   it('refuses a death before the birth, allows unknown and BCE years', async () => {
     expect(
       await pgError(
@@ -280,7 +392,7 @@ describe('catalog schema (Postgres)', () => {
       .values({ artistId: artist.id, locale: 'en', name: 'Johannes Vermeer' });
     await db()
       .insert(paintingArtists)
-      .values({ paintingId: painting.id, artistId: artist.id });
+      .values({ workId: painting.id, artistId: artist.id });
 
     expect(
       (await pgError(db().delete(styles).where(eq(styles.id, style.id)))).code,

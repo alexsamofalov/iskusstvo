@@ -149,7 +149,7 @@ export class MusicRepository {
         : inArray(
             musicTracks.id,
             this.db
-              .select({ id: musicTrackArtists.trackId })
+              .select({ id: musicTrackArtists.workId })
               .from(musicTrackArtists)
               .innerJoin(artists, eq(artists.id, musicTrackArtists.artistId))
               .where(eq(artists.slug, filter.artist)),
@@ -179,7 +179,7 @@ export class MusicRepository {
     })
       .innerJoin(
         musicTrackArtists,
-        eq(musicTrackArtists.trackId, musicTracks.id),
+        eq(musicTrackArtists.workId, musicTracks.id),
       )
       .where(inArray(musicTrackArtists.artistId, [...artistIds]))
       .orderBy(

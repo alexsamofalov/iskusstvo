@@ -22,6 +22,7 @@ import {
   artistLanguages,
   artists,
   artistStyles,
+  bookArtists,
   artistTranslations,
   artTypes,
   professions,
@@ -33,6 +34,10 @@ import {
   musicTrackArtists,
   musicTrackGenres,
   musicTrackStyles,
+  novelArtists,
+  novelStyles,
+  poemArtists,
+  poemStyles,
   paintingArtists,
   paintingKeywords,
   paintings,
@@ -109,7 +114,7 @@ export interface ListArgs<F> {
   locale: string;
 }
 
-/** The lookups linked to artists, paintings and tracks, by name (the keys of GraphQL fields). */
+/** The lookups linked to artists and works, by name (the keys of GraphQL fields). */
 const TERM_LINKS = {
   artistStyles: { link: artistStyles, lookup: styles },
   artistCountries: { link: artistCountries, lookup: countries },
@@ -119,8 +124,20 @@ const TERM_LINKS = {
   paintingKeywords: { link: paintingKeywords, lookup: keywords },
   musicTrackStyles: { link: musicTrackStyles, lookup: styles },
   musicTrackGenres: { link: musicTrackGenres, lookup: musicGenres },
+  novelStyles: { link: novelStyles, lookup: styles },
+  poemStyles: { link: poemStyles, lookup: styles },
 } as const;
 export type TermLink = keyof typeof TERM_LINKS;
+
+/** The credits tables (who made a work), by kind of work. */
+const CREDITS = {
+  painting: paintingArtists,
+  musicTrack: musicTrackArtists,
+  novel: novelArtists,
+  poem: poemArtists,
+  book: bookArtists,
+} as const;
+export type CreditedWork = keyof typeof CREDITS;
 
 /** All links share one shape; TypeScript can't call query methods on a union of tables. */
 export function termLink(kind: TermLink) {
@@ -246,10 +263,10 @@ export class CatalogRepository {
     locale: string,
   ): Promise<Map<string, LocalizedArtist[]>> {
     const rows = await this.selectArtists(locale, {
-      paintingId: paintingArtists.paintingId,
+      paintingId: paintingArtists.workId,
     })
       .innerJoin(paintingArtists, eq(paintingArtists.artistId, artists.id))
-      .where(inArray(paintingArtists.paintingId, [...paintingIds]))
+      .where(inArray(paintingArtists.workId, [...paintingIds]))
       .orderBy(asc(paintingArtists.position), asc(artists.id));
     return groupBy(
       paintingIds,
@@ -265,12 +282,27 @@ export class CatalogRepository {
     locale: string,
   ): Promise<Map<string, LocalizedArtist[]>> {
     const rows = await this.selectArtists(locale, {
-      trackId: musicTrackArtists.trackId,
+      trackId: musicTrackArtists.workId,
     })
       .innerJoin(musicTrackArtists, eq(musicTrackArtists.artistId, artists.id))
-      .where(inArray(musicTrackArtists.trackId, [...trackIds]))
+      .where(inArray(musicTrackArtists.workId, [...trackIds]))
       .orderBy(asc(musicTrackArtists.position), asc(artists.id));
     return groupBy(trackIds, rows, (row) => row.trackId, strip('trackId'));
+  }
+
+  /** The artists of each work of a kind, in credit order. */
+  async artistsByWork(
+    kind: CreditedWork,
+    workIds: readonly string[],
+    locale: string,
+  ): Promise<Map<string, LocalizedArtist[]>> {
+    // The credits tables share their columns (`credits()` in the schema), see termLink.
+    const credits = CREDITS[kind] as typeof paintingArtists;
+    const rows = await this.selectArtists(locale, { workId: credits.workId })
+      .innerJoin(credits, eq(credits.artistId, artists.id))
+      .where(inArray(credits.workId, [...workIds]))
+      .orderBy(asc(credits.position), asc(artists.id));
+    return groupBy(workIds, rows, (row) => row.workId, strip('workId'));
   }
 
   // ─── Paintings ─────────────────────────────────────────────────────────────
@@ -327,7 +359,7 @@ export class CatalogRepository {
         : inArray(
             paintings.id,
             this.db
-              .select({ id: paintingArtists.paintingId })
+              .select({ id: paintingArtists.workId })
               .from(paintingArtists)
               .innerJoin(artists, eq(artists.id, paintingArtists.artistId))
               .where(eq(artists.slug, filter.artist)),
@@ -355,7 +387,7 @@ export class CatalogRepository {
     const rows = await this.selectPaintings(locale, {
       artistId: paintingArtists.artistId,
     })
-      .innerJoin(paintingArtists, eq(paintingArtists.paintingId, paintings.id))
+      .innerJoin(paintingArtists, eq(paintingArtists.workId, paintings.id))
       .where(inArray(paintingArtists.artistId, [...artistIds]))
       .orderBy(sql`${paintings.yearFrom} ASC NULLS LAST`, asc(paintings.id));
     return groupBy(artistIds, rows, (row) => row.artistId, strip('artistId'));

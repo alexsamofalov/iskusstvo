@@ -1,6 +1,10 @@
 import { Module } from '@nestjs/common';
 import { AudioModule, AudioWorkerModule } from './audio/audio.module.js';
 import { CoreModule } from './core.module.js';
+import {
+  DocumentModule,
+  DocumentWorkerModule,
+} from './documents/document.module.js';
 import { DependencyChecks } from './health/dependency-checks.js';
 import { WorkerHealthServer } from './health/worker-health.server.js';
 import { ImagesModule, ImagesWorkerModule } from './images/images.module.js';
@@ -13,6 +17,8 @@ import { ImagesModule, ImagesWorkerModule } from './images/images.module.js';
     ImagesWorkerModule,
     AudioModule,
     AudioWorkerModule,
+    DocumentModule,
+    DocumentWorkerModule,
   ],
   providers: [DependencyChecks, WorkerHealthServer],
 })
