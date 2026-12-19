@@ -149,6 +149,45 @@ services:
       - traefik.http.routers.mail.tls=true
       - traefik.http.services.mail.loadbalancer.server.port=8025
 
+  # Postgres web UI. Login: admin@${DOMAIN} with POSTGRES_PASSWORD (no extra secret; Traefik
+  # listens on all interfaces, so a login stays on). The dev database is registered, and its
+  # password is put in a pgpass file at start, so it is never asked for.
+  pgadmin:
+    image: dpage/pgadmin4:9.20
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@${DOMAIN}
+      PGADMIN_DEFAULT_PASSWORD: ${POSTGRES_PASSWORD}
+      # .test is a special-use domain that the e-mail check refuses by default.
+      PGADMIN_CONFIG_ALLOW_SPECIAL_EMAIL_DOMAINS: "['test']"
+      PGADMIN_CONFIG_MASTER_PASSWORD_REQUIRED: "False"
+      PGADMIN_SERVER_JSON_FILE: /pgadmin/servers.json
+      PGADMIN_DISABLE_POSTFIX: "true"
+      PG_USER: ${POSTGRES_USER}
+      PG_PASSWORD: ${POSTGRES_PASSWORD}
+    # PassFile paths are relative to the user's storage folder (@ becomes _ in its name).
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        dir="/var/lib/pgadmin/storage/$$(echo "$$PGADMIN_DEFAULT_EMAIL" | tr @ _)"
+        mkdir -p "$$dir"
+        printf 'postgres:5432:*:%s:%s\n' "$$PG_USER" "$$PG_PASSWORD" > "$$dir/pgpass"
+        chmod 600 "$$dir/pgpass"
+        exec /entrypoint.sh
+    configs:
+      - source: pgadmin-servers
+        target: /pgadmin/servers.json
+    volumes:
+      - pgadmindata:/var/lib/pgadmin
+    depends_on:
+      postgres: { condition: service_healthy }
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.pgadmin.rule=Host(`pgadmin.${DOMAIN}`)
+      - traefik.http.routers.pgadmin.entrypoints=websecure
+      - traefik.http.routers.pgadmin.tls=true
+      - traefik.http.services.pgadmin.loadbalancer.server.port=80
+
   # ---------------------------------------------------------------- apps
   # One-shot job: applies DB migrations, then exits (Kubernetes: a Job / initContainer).
   migrate:
@@ -292,6 +331,26 @@ services:
 
 volumes:
   lgtmdata:
+  pgadmindata:
   pgdata:
   redisdata:
   s3data:
+
+configs:
+  # Read by pgAdmin on its first start only (later changes are kept in pgadmindata).
+  pgadmin-servers:
+    content: |
+      {
+        "Servers": {
+          "1": {
+            "Name": "iskusstvo (dev)",
+            "Group": "Servers",
+            "Host": "postgres",
+            "Port": 5432,
+            "MaintenanceDB": "${POSTGRES_DB}",
+            "Username": "${POSTGRES_USER}",
+            "PassFile": "/pgpass",
+            "SSLMode": "disable"
+          }
+        }
+      }
