@@ -1,3 +1,4 @@
+import { StorageSource } from './storage-source.js';
 import { BullModule } from '@nestjs/bullmq';
 import { Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -48,11 +49,12 @@ const DAY_S = 24 * 60 * 60;
   providers: [
     ImagesRepository,
     ImagesService,
+    StorageSource,
     // Outbox → queue: runs wherever the outbox relay is enabled (API and worker).
     ImageImportRequestedHandler,
     { provide: CLOCK, useValue: systemClock },
   ],
-  exports: [ImagesService, ImagesRepository, BullModule],
+  exports: [ImagesService, ImagesRepository, StorageSource, BullModule],
 })
 export class ImagesModule {}
 

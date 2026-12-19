@@ -1,7 +1,12 @@
 import { Processor, WorkerHost } from '@nestjs/bullmq';
+import { createHash } from 'node:crypto';
 import { Logger, OnApplicationBootstrap } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { InjectDisk, type StorageDisk } from '@nestjs/storage';
+import {
+  InjectDisk,
+  StorageFileNotFoundError,
+  type StorageDisk,
+} from '@nestjs/storage';
 import { DelayedError, UnrecoverableError, type Job } from 'bullmq';
 import type { Env } from '../config/env.js';
 import type { ImageUpload } from '../db/schema.js';
@@ -29,6 +34,7 @@ import {
   type ReadyImageData,
 } from './images.repository.js';
 import { DownloadError } from './safe-download.js';
+import { StorageSource } from './storage-source.js';
 
 export type ImportJobResult =
   | { status: 'ready'; width: number; height: number }
@@ -37,6 +43,23 @@ export type ImportJobResult =
 
 /** How many times a job may be parked for a source's Retry-After (on top of its attempts). */
 export const MAX_RETRY_AFTER_DELAYS = 5;
+
+/** The original's bytes, wherever they came from. */
+interface SourceBytes {
+  body: Buffer;
+  contentType: string;
+  sha256: string;
+  /** Already on the raw disk under this key: it stays the original (nothing is written). */
+  storedAt?: string;
+}
+
+/** The file to import is not in storage (any more): another attempt can't help. */
+export class StoredFileNotFoundError extends Error {
+  constructor(key: string) {
+    super(`File not found in storage: raw/${key}`);
+    this.name = 'StoredFileNotFoundError';
+  }
+}
 
 const PUBLIC_KEY_COLUMNS = [
   'image',
@@ -51,8 +74,10 @@ const PUBLIC_KEY_COLUMNS = [
  *
  * - The same bytes behind another URL are not processed again: the row becomes an alias.
  * - A retry rewrites the same keys (same bytes → same version), so it is always safe.
- * - A forced reprocess keeps the current files live until the new ones are stored,
- *   then deletes the old ones.
+ * - A URL of a file already in our bucket's raw/ area is read from storage, not downloaded,
+ *   and that file becomes the original as it is (no copy). It is never deleted by us.
+ * - A forced reprocess works from the stored original (no new download), keeps the current
+ *   files live until the new ones are stored, then deletes the old ones.
  */
 @Processor(IMAGE_IMPORT_QUEUE)
 export class ImageImportProcessor
@@ -68,6 +93,7 @@ export class ImageImportProcessor
     @InjectDisk(RAW_DISK) private readonly rawDisk: StorageDisk,
     private readonly config: ConfigService<Env, true>,
     private readonly hostLimiter: HostRateLimiter,
+    private readonly storageSource: StorageSource,
   ) {
     super();
   }
@@ -118,39 +144,38 @@ export class ImageImportProcessor
     if (reprocessing && !force)
       return { status: 'skipped', reason: 'already-ready' };
 
-    await this.waitForHostSlot(job, token, row.originalUrl);
-
-    // A reprocess leaves the row ready (old files keep being served) until it succeeds.
-    if (!reprocessing) await this.repo.markProcessing(imageId);
+    // A reprocess contacts no source host, and leaves the row ready (the old files keep being
+    // served) until it succeeds. A file in our own bucket has no foreign host to be polite to.
+    if (!reprocessing) {
+      if (this.storageSource.rawKeyOf(row.originalUrl) === undefined)
+        await this.waitForHostSlot(job, token, row.originalUrl);
+      await this.repo.markProcessing(imageId);
+    }
     try {
-      const download = await this.downloader.download(row.originalUrl);
-      imageMetrics.downloadedBytes.add(download.body.length);
+      const source = reprocessing
+        ? await this.readStoredOriginal(row)
+        : await this.fetchSource(row.originalUrl);
 
       if (!reprocessing) {
         const original = await this.repo.findReadyByHash(
-          download.sha256,
+          source.sha256,
           imageId,
         );
         if (original) return await this.becomeAlias(imageId, original);
       }
 
-      const data = await this.storeVariants(
-        imageId,
-        download.body,
-        download.contentType,
-        download.sha256,
-      );
+      const data = await this.storeVariants(imageId, source);
       try {
         await this.repo.markReady(imageId, data);
       } catch (error) {
         // Another URL with the same bytes finished first (both passed the lookup above).
         if (!isUniqueViolation(error, CONTENT_HASH_INDEX)) throw error;
-        const winner = await this.repo.findReadyByHash(
-          download.sha256,
-          imageId,
-        );
+        const winner = await this.repo.findReadyByHash(source.sha256, imageId);
         if (!winner) throw error;
-        await this.deleteFiles(imageId, keysOf(data), []);
+        // Delete what we wrote; a file that was already in storage isn't ours to delete.
+        const written = keysOf(data);
+        if (source.storedAt) written.raw = null;
+        await this.deleteFiles(imageId, written, []);
         return await this.becomeAlias(imageId, winner);
       }
 
@@ -196,6 +221,51 @@ export class ImageImportProcessor
     throw new DelayedError();
   }
 
+  private async download(url: string): Promise<SourceBytes> {
+    const { body, contentType, sha256 } = await this.downloader.download(url);
+    imageMetrics.downloadedBytes.add(body.length);
+    return { body, contentType, sha256 };
+  }
+
+  /** A file already in our bucket is read from storage; anything else is downloaded. */
+  private fetchSource(url: string): Promise<SourceBytes> {
+    const key = this.storageSource.rawKeyOf(url);
+    return key === undefined ? this.download(url) : this.readRawFile(key);
+  }
+
+  /** The untouched original kept on the raw disk: what a reprocess works from. */
+  private readStoredOriginal(row: ImageUpload): Promise<SourceBytes> {
+    if (!row.rawImage)
+      throw new Error(`Image ${row.id} has no stored original to reprocess`);
+    return this.readRawFile(row.rawImage);
+  }
+
+  private async readRawFile(key: string): Promise<SourceBytes> {
+    let file;
+    try {
+      file = await this.rawDisk.get(key);
+    } catch (error) {
+      if (error instanceof StorageFileNotFoundError)
+        throw new StoredFileNotFoundError(key);
+      throw error;
+    }
+    // Same limit as for downloads: a file put into the bucket by hand can be any size.
+    const maxBytes = this.config.get('IMAGE_IMPORT_MAX_BYTES', { infer: true });
+    if (file.size > maxBytes) {
+      file.body.destroy();
+      throw new InvalidImageError(
+        `Image is larger than ${Math.round(maxBytes / 1024 / 1024)} MB`,
+      );
+    }
+    const body = Buffer.concat(await file.body.toArray());
+    return {
+      body,
+      contentType: file.contentType,
+      sha256: createHash('sha256').update(body).digest('hex'),
+      storedAt: key,
+    };
+  }
+
   private async becomeAlias(
     imageId: string,
     original: ImageUpload,
@@ -209,12 +279,13 @@ export class ImageImportProcessor
 
   private async storeVariants(
     imageId: string,
-    body: Buffer,
-    contentType: string,
-    sha256: string,
+    source: SourceBytes,
   ): Promise<ReadyImageData> {
-    const processed = await processImage(body);
-    const raw = rawKey(imageId, extensionForFormat(processed.sourceFormat));
+    const processed = await processImage(source.body);
+    // A file already in storage stays the original where it is.
+    const raw =
+      source.storedAt ??
+      rawKey(imageId, extensionForFormat(processed.sourceFormat));
     const variants = {
       image: [
         variantKey(imageId, 'image', processed.image.body),
@@ -235,7 +306,7 @@ export class ImageImportProcessor
     } as const;
 
     await Promise.all([
-      this.rawDisk.put(raw, body, { contentType }),
+      this.storeOriginal(raw, source),
       ...Object.values(variants).map(([key, variant]) =>
         this.publicDisk.put(key, variant.body, {
           contentType: variant.contentType,
@@ -250,13 +321,21 @@ export class ImageImportProcessor
       ratio: processed.ratio,
       dominantColor: processed.dominantColor,
       placeholder: processed.placeholder,
-      contentSha256: sha256,
+      contentSha256: source.sha256,
       rawImage: raw,
       image: variants.image[0],
       desktopThumb: variants.desktopThumb[0],
       mobileThumb: variants.mobileThumb[0],
       imageSocial: variants.imageSocial[0],
     };
+  }
+
+  /** Puts a downloaded original on the raw disk; one already in storage is left as it is. */
+  private async storeOriginal(key: string, source: SourceBytes): Promise<void> {
+    if (source.storedAt) return;
+    await this.rawDisk.put(key, source.body, {
+      contentType: source.contentType,
+    });
   }
 
   /** Best effort: a leftover file costs storage, not correctness, so failures are only logged. */
@@ -346,5 +425,8 @@ function keysOf(
 /** Errors another attempt cannot fix. */
 export function isPermanent(error: unknown): boolean {
   if (error instanceof DownloadError) return !error.retryable;
-  return error instanceof InvalidImageError;
+  return (
+    error instanceof InvalidImageError ||
+    error instanceof StoredFileNotFoundError
+  );
 }

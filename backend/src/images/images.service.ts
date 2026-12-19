@@ -18,6 +18,7 @@ import {
   type ImageImportJobData,
 } from './images.constants.js';
 import { ImagesRepository, type ListCursor } from './images.repository.js';
+import { StorageSource } from './storage-source.js';
 import { normalizeImageUrl } from './url-normalize.js';
 
 export interface EnqueueResult {
@@ -42,18 +43,26 @@ export class ImagesService {
     private readonly queue: Queue<ImageImportJobData>,
     @Inject(CLOCK) private readonly clock: Clock,
     private readonly outbox: Outbox<Transaction>,
+    private readonly storageSource: StorageSource,
   ) {}
 
   /**
    * Registers a source URL and queues its import. Idempotent: the same (normalized) URL never
    * creates a second row or download. A `failed` image is retried only with `retryFailed`.
+   * A URL of a file already in our bucket's raw/ area is stored in one canonical form, so the
+   * same file is one image whichever endpoint or query string the caller used.
    * @throws InvalidImageUrlError for malformed / non-http(s) URLs
    */
   async enqueueImport(
     url: string,
     options: { retryFailed?: boolean } = {},
   ): Promise<EnqueueResult> {
-    const originalUrl = normalizeImageUrl(url);
+    const normalized = normalizeImageUrl(url);
+    const storedKey = this.storageSource.rawKeyOf(normalized);
+    const originalUrl =
+      storedKey === undefined
+        ? normalized
+        : this.storageSource.canonicalUrl(storedKey);
 
     // The row and the "queue its import" message commit together: if Redis is down right now,
     // the outbox relay delivers the job once it is back. Nothing is lost between two systems.

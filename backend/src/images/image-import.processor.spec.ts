@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { InMemoryDisk } from '@nestjs/storage';
 import { DelayedError, UnrecoverableError, type Job } from 'bullmq';
 import sharp from 'sharp';
@@ -10,6 +11,7 @@ import {
   ImageImportProcessor,
   isPermanent,
   MAX_RETRY_AFTER_DELAYS,
+  StoredFileNotFoundError,
 } from './image-import.processor.js';
 import { InvalidImageError } from './image-pipeline.js';
 import {
@@ -21,6 +23,7 @@ import {
   type ImagesRepository,
 } from './images.repository.js';
 import { DownloadError, type DownloadResult } from './safe-download.js';
+import { StorageSource } from './storage-source.js';
 
 const ID = '0193f000-0000-7000-8000-0000000000aa';
 const OTHER = '0193f000-0000-7000-8000-0000000000bb';
@@ -93,6 +96,7 @@ function setup() {
     rawDisk,
     configService({ IMAGE_WORKER_CONCURRENCY: '3' }),
     limiter as unknown as HostRateLimiter,
+    new StorageSource(configService()),
   );
   return { repo, downloader, limiter, publicDisk, rawDisk, processor };
 }
@@ -263,7 +267,133 @@ describe('ImageImportProcessor', () => {
     });
   });
 
+  describe('a file already in our bucket (raw/)', () => {
+    const KEY = 'uploads/wave.jpg';
+    const url = `https://s3.iskusstvo.test/media/raw/${KEY}`;
+
+    it('reads it from storage and keeps it as the original: no download, no copy', async () => {
+      const { repo, downloader, limiter, rawDisk, publicDisk, processor } =
+        setup();
+      repo.findById.mockResolvedValue(imageRow({ id: ID, originalUrl: url }));
+      const original = await makeImage({ width: 640, height: 480 });
+      await rawDisk.put(KEY, original, { contentType: 'image/jpeg' });
+      const put = vi.spyOn(rawDisk, 'put');
+
+      await expect(processor.process(job(), 'token')).resolves.toMatchObject({
+        status: 'ready',
+        width: 640,
+      });
+
+      expect(downloader.download).not.toHaveBeenCalled();
+      expect(limiter.reserve).not.toHaveBeenCalled();
+      expect(put).not.toHaveBeenCalled();
+      expect(rawDisk.keys()).toEqual([KEY]); // still there, nothing else written
+      expect(publicDisk.keys()).toHaveLength(4);
+      expect(repo.markReady.mock.calls[0][1]).toMatchObject({
+        rawImage: KEY,
+        contentSha256: createHash('sha256').update(original).digest('hex'),
+      });
+    });
+
+    it('becomes an alias of an image with the same bytes and leaves the file alone', async () => {
+      const { repo, rawDisk, processor } = setup();
+      repo.findById.mockResolvedValue(imageRow({ id: ID, originalUrl: url }));
+      repo.findReadyByHash.mockResolvedValue(readyRow({ id: OTHER }));
+      await rawDisk.put(KEY, await makeImage({ width: 50, height: 50 }));
+      await expect(processor.process(job())).resolves.toEqual({
+        status: 'duplicate',
+        of: OTHER,
+      });
+      expect(rawDisk.keys()).toEqual([KEY]);
+    });
+
+    it('never deletes the stored file when losing the same-bytes race', async () => {
+      const { repo, rawDisk, publicDisk, processor } = setup();
+      repo.findById.mockResolvedValue(imageRow({ id: ID, originalUrl: url }));
+      repo.markReady.mockRejectedValue(uniqueViolation());
+      repo.findReadyByHash
+        .mockResolvedValueOnce(undefined)
+        .mockResolvedValueOnce(readyRow({ id: OTHER }));
+      await rawDisk.put(KEY, await makeImage({ width: 60, height: 40 }));
+
+      await expect(processor.process(job())).resolves.toEqual({
+        status: 'duplicate',
+        of: OTHER,
+      });
+      expect(rawDisk.keys()).toEqual([KEY]); // the user's file
+      expect(publicDisk.keys()).toEqual([]); // our variants were removed
+    });
+
+    it('fails permanently when the file is not in storage', async () => {
+      const { repo, processor } = setup();
+      repo.findById.mockResolvedValue(imageRow({ id: ID, originalUrl: url }));
+      await expect(processor.process(job())).rejects.toBeInstanceOf(
+        UnrecoverableError,
+      );
+      expect(repo.markFailed).toHaveBeenCalledWith(
+        ID,
+        `File not found in storage: raw/${KEY}`,
+      );
+      expect(isPermanent(new StoredFileNotFoundError(KEY))).toBe(true);
+    });
+
+    it('refuses a stored file over the size limit', async () => {
+      const { repo, rawDisk, processor } = setup();
+      repo.findById.mockResolvedValue(imageRow({ id: ID, originalUrl: url }));
+      await rawDisk.put(KEY, Buffer.alloc(51 * 1024 * 1024));
+      await expect(processor.process(job())).rejects.toBeInstanceOf(
+        UnrecoverableError,
+      );
+      expect(repo.markFailed).toHaveBeenCalledWith(
+        ID,
+        'Image is larger than 50 MB',
+      );
+    });
+
+    it('rethrows other storage errors as retryable', async () => {
+      const { repo, rawDisk, processor } = setup();
+      repo.findById.mockResolvedValue(imageRow({ id: ID, originalUrl: url }));
+      vi.spyOn(rawDisk, 'get').mockRejectedValue(new Error('S3 busy'));
+      await expect(processor.process(job())).rejects.toThrow('S3 busy');
+      expect(repo.markFailed).not.toHaveBeenCalled(); // not the last attempt
+    });
+  });
+
   describe('forced reprocess', () => {
+    it('works from the stored original: no download, no host slot', async () => {
+      const { repo, downloader, limiter, rawDisk, processor } = setup();
+      const original = await makeImage({ width: 900, height: 600 });
+      repo.findById.mockResolvedValue(
+        readyRow({ id: ID, rawImage: `images/${ID}/original.jpg` }),
+      );
+      await rawDisk.put(`images/${ID}/original.jpg`, original, {
+        contentType: 'image/jpeg',
+      });
+      const put = vi.spyOn(rawDisk, 'put');
+
+      await expect(
+        processor.process(job({ force: true }), 'token'),
+      ).resolves.toMatchObject({ status: 'ready', width: 900, height: 600 });
+
+      expect(downloader.download).not.toHaveBeenCalled();
+      expect(limiter.reserve).not.toHaveBeenCalled();
+      expect(put).not.toHaveBeenCalled(); // the original is already stored under its key
+      expect(repo.markReady.mock.calls[0][1]).toMatchObject({
+        rawImage: `images/${ID}/original.jpg`,
+        contentSha256: createHash('sha256').update(original).digest('hex'),
+      });
+    });
+
+    it('fails (row untouched) when there is no stored original', async () => {
+      const { repo, processor } = setup();
+      repo.findById.mockResolvedValue(readyRow({ id: ID, rawImage: null }));
+      await expect(processor.process(job({ force: true }))).rejects.toThrow(
+        'no stored original',
+      );
+      expect(repo.markReady).not.toHaveBeenCalled();
+      expect(repo.markFailed).not.toHaveBeenCalled();
+    });
+
     it('stores new files, updates aliases, then deletes the old files', async () => {
       const { repo, downloader, publicDisk, rawDisk, processor } = setup();
       const old = readyRow({
@@ -283,9 +413,9 @@ describe('ImageImportProcessor', () => {
       ]) {
         await publicDisk.put(key, Buffer.from('old'));
       }
-      await rawDisk.put(old.rawImage!, Buffer.from('old raw'));
-      downloader.download.mockResolvedValue(
-        download(await makeImage({ width: 900, height: 600 })),
+      await rawDisk.put(
+        old.rawImage!,
+        await makeImage({ width: 900, height: 600 }),
       );
 
       await expect(
@@ -304,32 +434,34 @@ describe('ImageImportProcessor', () => {
           data.imageSocial,
         ]),
       );
-      // Same source format → same raw key: overwritten, not deleted.
+      // The stored original stays where it is.
       expect(rawDisk.keys()).toEqual([`images/${ID}/original.jpg`]);
+      expect(downloader.download).not.toHaveBeenCalled();
     });
 
     it('logs but does not fail when old files cannot be deleted', async () => {
-      const { repo, downloader, publicDisk, processor } = setup();
+      const { repo, publicDisk, rawDisk, processor } = setup();
       repo.findById.mockResolvedValue(
-        readyRow({ id: ID, rawImage: `images/${ID}/original.png` }),
+        readyRow({ id: ID, rawImage: `images/${ID}/original.jpg` }),
+      );
+      await rawDisk.put(
+        `images/${ID}/original.jpg`,
+        await makeImage({ width: 300, height: 200 }),
       );
       vi.spyOn(publicDisk, 'delete').mockRejectedValue(new Error('S3 down'));
-      downloader.download.mockResolvedValue(
-        download(await makeImage({ width: 300, height: 200 })),
-      );
       await expect(
         processor.process(job({ force: true })),
       ).resolves.toMatchObject({ status: 'ready' });
     });
 
     it('keeps the row ready and untouched when the reprocess fails', async () => {
-      const { repo, downloader, processor } = setup();
-      repo.findById.mockResolvedValue(readyRow({ id: ID }));
-      downloader.download.mockRejectedValue(
-        new DownloadError('Source responded with HTTP 404', false),
+      const { repo, rawDisk, processor } = setup();
+      repo.findById.mockResolvedValue(
+        readyRow({ id: ID, rawImage: `images/${ID}/original.jpg` }),
       );
+      await rawDisk.put(`images/${ID}/original.jpg`, Buffer.from('<html>'));
       await expect(processor.process(job({ force: true }))).rejects.toThrow(
-        'HTTP 404',
+        'Unreadable image',
       );
       expect(repo.markFailed).not.toHaveBeenCalled();
       expect(repo.markReady).not.toHaveBeenCalled();

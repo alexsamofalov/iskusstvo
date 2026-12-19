@@ -69,7 +69,7 @@ cron / CronJob   ─┘   .enqueueImport        │ + outbox message image.impor
 | `image_social` | JPEG 1200×630 (Open Graph); the whole painting on its dominant color |
 | `dominant_color`, `placeholder` | `#rrggbb` and a [ThumbHash](https://evanw.github.io/thumbhash/) (~25 bytes): paint a blurred box before the image loads |
 
-- **Versioned URLs:** public keys carry a hash of their bytes (`image.cb165667.avif`), so `Cache-Control: immutable` is safe. `reprocessImage(id)` writes new keys and deletes the old ones. Originals and bucket listings return 403.
+- **Versioned URLs:** public keys carry a hash of their bytes (`image.cb165667.avif`), so `Cache-Control: immutable` is safe. `reprocessImage(id)` re-encodes from the stored original (no new download), writes new keys and deletes the old ones. Originals and bucket listings return 403.
 - **No lost imports:** the row and the import request are committed together (`@nestjs/outbox`). If Redis is down, `importImage` still succeeds and the job is queued once Redis is back.
 - **Duplicates:** the same URL is never downloaded twice (`UNIQUE original_url`), and the same bytes from another URL become an alias (`duplicateOf`) of the first image.
 - **Politeness:** at most `IMAGE_HOST_RATE_PER_SEC` downloads per source host (shared across workers, in Redis). A `429`/`503` with `Retry-After` waits that long instead of the fixed backoff.
@@ -82,6 +82,19 @@ cron / CronJob   ─┘   .enqueueImport        │ + outbox message image.impor
 ```bash
 make import url="https://upload.wikimedia.org/…/painting.jpg"   # or file=urls.txt, retry=1
 ```
+
+### Importing a file you put into S3
+
+To import a file from your computer, put it into the bucket's private `raw/` area first (S3 console at `https://s3-console.iskusstvo.test`, `aws s3 cp`, or your own client), then import its S3 URL like any other:
+
+```bash
+aws --endpoint-url https://s3.iskusstvo.test s3 cp painting.jpg s3://media/raw/uploads/painting.jpg
+make import url="https://s3.iskusstvo.test/media/raw/uploads/painting.jpg"
+```
+
+- For a URL in our own bucket (public or internal endpoint, query string ignored), the worker **reads the file from storage** instead of downloading it, and **that file becomes the image's original as it is**: no copy under `images/<id>/original.*`. The pipeline never deletes it; reprocessing reads it again.
+- `original_url` is stored in one canonical form (`https://s3.<domain>/<bucket>/raw/<key>`), so the same file is one image.
+- Only `raw/` is accepted: `public/` holds generated files. The same size limit as downloads applies (`IMAGE_IMPORT_MAX_BYTES`).
 
 ## Operations
 

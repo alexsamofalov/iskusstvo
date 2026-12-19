@@ -1,4 +1,5 @@
 import type { Queue } from 'bullmq';
+import { configService } from '../../test/helpers/env.js';
 import { imageRow, readyRow } from '../../test/helpers/rows.js';
 import type { Outbox } from '@nestjs/outbox';
 import {
@@ -10,6 +11,7 @@ import {
 } from './images.constants.js';
 import type { ImagesRepository } from './images.repository.js';
 import { ImagesService } from './images.service.js';
+import { StorageSource } from './storage-source.js';
 import { InvalidImageUrlError } from './url-normalize.js';
 
 const TX = Symbol('tx');
@@ -51,6 +53,7 @@ function setup() {
     queue as unknown as Queue,
     { now: () => now },
     outbox as unknown as Outbox,
+    new StorageSource(configService()),
   );
   return { repo, queue, held, outbox, service, now };
 }
@@ -287,5 +290,29 @@ describe('ImagesService read methods', () => {
     });
     expect(repo.listPage).toHaveBeenCalledWith(10, cursor);
     await expect(service.count()).resolves.toBe(7);
+  });
+});
+
+describe('ImagesService.enqueueImport with a file already in our bucket', () => {
+  it('stores one canonical URL, whichever endpoint or query string was used', async () => {
+    const { repo, service } = setup();
+    repo.insertIfAbsent.mockResolvedValue(imageRow());
+    await service.enqueueImport(
+      'http://s3:9000/media/raw/uploads/The%20Wave.jpg?X-Amz-Signature=x',
+    );
+    expect(repo.insertIfAbsent).toHaveBeenCalledWith(
+      'https://s3.iskusstvo.test/media/raw/uploads/The%20Wave.jpg',
+      TX,
+    );
+  });
+
+  it('refuses files of our bucket outside raw/', async () => {
+    const { repo, service } = setup();
+    await expect(
+      service.enqueueImport(
+        'https://s3.iskusstvo.test/media/public/images/x/image.avif',
+      ),
+    ).rejects.toBeInstanceOf(InvalidImageUrlError);
+    expect(repo.insertIfAbsent).not.toHaveBeenCalled();
   });
 });
