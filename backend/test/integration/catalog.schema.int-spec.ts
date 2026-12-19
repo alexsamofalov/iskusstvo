@@ -4,6 +4,7 @@ import { eq } from 'drizzle-orm';
 import { CoreModule } from '../../src/core.module.js';
 import {
   artistImages,
+  artTypes,
   artists,
   artistStyles,
   artistTranslations,
@@ -13,6 +14,7 @@ import {
   paintingArtists,
   paintingKeywords,
   paintings,
+  styleArtTypes,
   styles,
 } from '../../src/db/schema.js';
 import { ImagesModule } from '../../src/images/images.module.js';
@@ -109,6 +111,28 @@ describe('catalog schema (Postgres)', () => {
         constraint: 'painting_keywords_weight_check',
       });
     }
+  });
+
+  it('links styles to art types: a style takes its links along, a used art type stays', async () => {
+    const [baroque] = await db()
+      .insert(styles)
+      .values({ slug: 'baroque', names: { en: 'Baroque' } })
+      .returning();
+    const [music] = await db()
+      .insert(artTypes)
+      .values({ slug: 'music', names: { en: 'Music' } })
+      .returning();
+    await db()
+      .insert(styleArtTypes)
+      .values({ ownerId: baroque.id, targetId: music.id });
+    expect(
+      await pgError(db().delete(artTypes).where(eq(artTypes.id, music.id))),
+    ).toEqual({
+      code: '23503',
+      constraint: 'style_art_types_art_type_id_art_types_id_fk',
+    });
+    await db().delete(styles).where(eq(styles.id, baroque.id));
+    expect(await db().select().from(styleArtTypes)).toEqual([]);
   });
 
   it('refuses a death before the birth, allows unknown and BCE years', async () => {

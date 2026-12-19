@@ -29,7 +29,7 @@ type Artist {
 
   """Stable, language-neutral, for URLs"""
   slug: String!
-  styles: [Term!]!
+  styles: [Style!]!
 }
 
 """Newest first, cursor-based (Relay connection)"""
@@ -185,7 +185,7 @@ type Painting {
   """In the requested locale, else English, else the slug"""
   name: String!
   slug: String!
-  styles: [Term!]!
+  styles: [Style!]!
 
   """Null when undated"""
   year: YearRange
@@ -217,6 +217,11 @@ input PaintingFilter {
 }
 
 type Query {
+  """Kinds of art (painting, music, novel, poem…) by English name"""
+  artTypes(
+    """ISO 639-1 code for names and texts; English is the fallback"""
+    locale: String! = "en"
+  ): [Term!]!
   artist(
     """ISO 639-1 code for names and texts; English is the fallback"""
     locale: String! = "en"
@@ -245,10 +250,30 @@ type Query {
     """ISO 639-1 code for names and texts; English is the fallback"""
     locale: String! = "en"
   ): PaintingConnection!
+
+  """
+  Every style by English name; with artType (a slug), only the styles of that kind of art
+  """
+  styles(
+    artType: String
+
+    """ISO 639-1 code for names and texts; English is the fallback"""
+    locale: String! = "en"
+  ): [Style!]!
+}
+
+"""An artistic style or movement, named in the requested locale"""
+type Style {
+  """The kinds of art the style applies to, by English name"""
+  artTypes: [Term!]!
+
+  """In the requested locale, else English"""
+  name: String!
+  slug: String!
 }
 
 """
-A lookup value (style, country, keyword, profession), named in the requested locale
+A lookup value (country, keyword, profession, art type), named in the requested locale
 """
 type Term {
   """In the requested locale, else English"""

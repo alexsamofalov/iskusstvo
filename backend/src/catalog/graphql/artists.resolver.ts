@@ -11,13 +11,19 @@ import { InjectDisk, type StorageDisk } from '@nestjs/storage';
 import { ImageModel } from '../../images/graphql/image.model.js';
 import { toImageModel } from '../../images/graphql/image.mapper.js';
 import { PUBLIC_DISK } from '../../storage/storage.config.js';
-import { CatalogRepository, FALLBACK_LOCALE } from '../catalog.repository.js';
-import { checkLocale, pageArgs, toConnection } from './catalog.args.js';
+import { CatalogRepository } from '../catalog.repository.js';
+import {
+  checkLocale,
+  LOCALE_ARG,
+  pageArgs,
+  toConnection,
+} from './catalog.args.js';
 import { CatalogLoaders } from './catalog.loaders.js';
 import {
   toArtistModel,
   toLanguageModel,
   toPaintingModel,
+  toStyleModel,
   toTermModel,
 } from './catalog.mapper.js';
 import {
@@ -26,14 +32,9 @@ import {
   ArtistModel,
   Language,
   PaintingModel,
+  StyleModel,
   Term,
 } from './catalog.model.js';
-
-const LOCALE_ARG = {
-  type: () => String,
-  defaultValue: FALLBACK_LOCALE,
-  description: 'ISO 639-1 code for names and texts; English is the fallback',
-} as const;
 
 @Resolver(() => ArtistModel)
 export class ArtistsResolver {
@@ -83,10 +84,10 @@ export class ArtistsResolver {
     return this.loaders.for(context, artist.locale);
   }
 
-  @ResolveField(() => [Term])
+  @ResolveField(() => [StyleModel])
   async styles(@Parent() artist: ArtistModel, @Context() ctx: object) {
     const terms = await this.load(ctx, artist).artistStyles.load(artist.id);
-    return terms.map((t) => toTermModel(t, artist.locale));
+    return terms.map((t) => toStyleModel(t, artist.locale));
   }
 
   @ResolveField(() => [Term])

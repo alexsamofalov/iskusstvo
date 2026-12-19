@@ -1,5 +1,6 @@
-// Reference data for the catalog (languages, countries, professions, styles, keywords) and an
-// optional demo (two artists with one painting each). Idempotent: rows that exist are kept.
+// Reference data for the catalog (languages, countries, professions, art types, styles and the
+// art types they apply to, keywords) and an optional demo (two artists with one painting each).
+// Idempotent: rows that exist are kept.
 // Self-contained like migrate.ts: runs with `node src/db/seed.ts` (`make seed`, `make seed demo=1`).
 import pg from 'pg';
 
@@ -40,6 +41,19 @@ const PROFESSIONS: Term[] = [
   ['photographer', { en: 'Photographer', ru: 'Фотограф' }],
 ];
 
+/** Kinds of art; styles say which of them they apply to (STYLE_ART_TYPES). */
+const ART_TYPES: Term[] = [
+  ['painting', { en: 'Painting', ru: 'Живопись' }],
+  ['graphic-art', { en: 'Graphic art', ru: 'Графика' }],
+  ['sculpture', { en: 'Sculpture', ru: 'Скульптура' }],
+  ['architecture', { en: 'Architecture', ru: 'Архитектура' }],
+  ['photography', { en: 'Photography', ru: 'Фотография' }],
+  ['music', { en: 'Music', ru: 'Музыка' }],
+  ['novel', { en: 'Novel', ru: 'Роман' }],
+  ['poem', { en: 'Poem', ru: 'Стихотворение' }],
+  ['film', { en: 'Film', ru: 'Кино' }],
+];
+
 const STYLES: Term[] = [
   ['renaissance', { en: 'Renaissance', ru: 'Возрождение' }],
   ['baroque', { en: 'Baroque', ru: 'Барокко' }],
@@ -53,6 +67,25 @@ const STYLES: Term[] = [
   ['impressionism', { en: 'Impressionism', ru: 'Импрессионизм' }],
   ['avant-garde', { en: 'Avant-garde', ru: 'Авангард' }],
 ];
+
+/** Which kinds of art each style applies to. Links are only added: removing one is manual. */
+const STYLE_ART_TYPES: Record<string, string[]> = {
+  renaissance: ['painting', 'sculpture', 'architecture', 'music', 'poem'],
+  baroque: ['painting', 'sculpture', 'architecture', 'music', 'poem'],
+  'dutch-golden-age': ['painting'],
+  'ukiyo-e': ['painting', 'graphic-art'],
+  romanticism: ['painting', 'music', 'novel', 'poem'],
+  realism: ['painting', 'novel', 'film'],
+  impressionism: ['painting', 'music'],
+  'avant-garde': [
+    'painting',
+    'sculpture',
+    'architecture',
+    'music',
+    'poem',
+    'film',
+  ],
+};
 
 const KEYWORDS: Term[] = [
   ['portrait', { en: 'Portrait', ru: 'Портрет' }],
@@ -81,6 +114,7 @@ async function seedReference(db: pg.ClientBase): Promise<void> {
   for (const [table, rows] of [
     ['keywords', KEYWORDS],
     ['professions', PROFESSIONS],
+    ['art_types', ART_TYPES],
     ['styles', STYLES],
   ] as const) {
     for (const [slug, names] of rows) {
@@ -89,6 +123,14 @@ async function seedReference(db: pg.ClientBase): Promise<void> {
         [slug, names],
       );
     }
+  }
+  for (const [style, artTypes] of Object.entries(STYLE_ART_TYPES)) {
+    await db.query(
+      `INSERT INTO style_art_types (style_id, art_type_id)
+       SELECT s.id, t.id FROM styles s, art_types t
+       WHERE s.slug = $1 AND t.slug = ANY($2) ON CONFLICT DO NOTHING`,
+      [style, artTypes],
+    );
   }
 }
 

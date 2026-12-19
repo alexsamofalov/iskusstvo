@@ -23,6 +23,7 @@ import {
   artists,
   artistStyles,
   artistTranslations,
+  artTypes,
   professions,
   countries,
   imageUploads,
@@ -33,6 +34,7 @@ import {
   paintings,
   paintingStyles,
   paintingTranslations,
+  styleArtTypes,
   styles,
   type Artist,
   type ImageUpload,
@@ -340,6 +342,51 @@ export class CatalogRepository {
   }
 
   // ─── Lookups and images ────────────────────────────────────────────────────
+
+  /** Every style, by English name; with `artType`, only the styles that apply to it. */
+  async listStyles(artType?: string): Promise<Term[]> {
+    const query = this.db
+      .select({ slug: styles.slug, names: styles.names })
+      .from(styles)
+      .$dynamic();
+    if (artType !== undefined)
+      query
+        .innerJoin(styleArtTypes, eq(styleArtTypes.ownerId, styles.id))
+        .innerJoin(artTypes, eq(artTypes.id, styleArtTypes.targetId))
+        .where(eq(artTypes.slug, artType));
+    return query.orderBy(sql`${styles.names}->>'en'`);
+  }
+
+  /** Every kind of art, by English name. */
+  async listArtTypes(): Promise<Term[]> {
+    return this.db
+      .select({ slug: artTypes.slug, names: artTypes.names })
+      .from(artTypes)
+      .orderBy(sql`${artTypes.names}->>'en'`);
+  }
+
+  /** The kinds of art each style applies to, by English name; keyed by style slug. */
+  async artTypesByStyle(
+    styleSlugs: readonly string[],
+  ): Promise<Map<string, Term[]>> {
+    const rows = await this.db
+      .select({
+        styleSlug: styles.slug,
+        slug: artTypes.slug,
+        names: artTypes.names,
+      })
+      .from(styleArtTypes)
+      .innerJoin(styles, eq(styles.id, styleArtTypes.ownerId))
+      .innerJoin(artTypes, eq(artTypes.id, styleArtTypes.targetId))
+      .where(inArray(styles.slug, [...styleSlugs]))
+      .orderBy(sql`${artTypes.names}->>'en'`);
+    return groupBy(
+      styleSlugs,
+      rows,
+      (row) => row.styleSlug,
+      strip('styleSlug'),
+    );
+  }
 
   /** The lookup rows linked to each owner (artist or painting), by English name. */
   async termsBy(

@@ -50,6 +50,13 @@
       "when": 1797673099406,
       "tag": "0006_professions",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797673232928,
+      "tag": "0007_art_types",
+      "breakpoints": true
     }
   ]
 }

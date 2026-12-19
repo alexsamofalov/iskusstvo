@@ -49,13 +49,15 @@ function createLoaders(repo: CatalogRepository, locale: string) {
       [],
     ),
     images: batch<ImageUpload | null>((ids) => repo.imagesById(ids), null),
+    /** Keyed by style slug: styles reach the API as lookup rows, without their ids. */
+    styleArtTypes: batch<Term[]>((slugs) => repo.artTypesByStyle(slugs), []),
   };
 }
 
 export type CatalogLoaderSet = ReturnType<typeof createLoaders>;
 
 /**
- * DataLoaders for the nested fields of artists and paintings. A page of 20 artists with their
+ * DataLoaders for the nested fields of artists, paintings and styles. A page of 20 artists with their
  * styles is 2 queries, not 21: every `load(id)` in one tick becomes one batched query.
  *
  * Loaders cache, so they live for one request: kept per GraphQL context object (a new one per

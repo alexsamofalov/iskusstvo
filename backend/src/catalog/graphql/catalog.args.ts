@@ -1,7 +1,15 @@
 import { GraphQLError } from 'graphql';
+import { FALLBACK_LOCALE } from '../catalog.repository.js';
 import { decodeIdCursor, encodeIdCursor, LOCALE_RE } from './catalog.mapper.js';
 
 export const MAX_PAGE_SIZE = 100;
+
+/** The `locale` argument every catalog query takes. */
+export const LOCALE_ARG = {
+  type: () => String,
+  defaultValue: FALLBACK_LOCALE,
+  description: 'ISO 639-1 code for names and texts; English is the fallback',
+} as const;
 
 export function badInput(message: string): never {
   throw new GraphQLError(message, { extensions: { code: 'BAD_USER_INPUT' } });

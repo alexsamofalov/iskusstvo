@@ -42,7 +42,7 @@ export async function resetState(app: INestApplicationContext): Promise<void> {
   await queue.obliterate({ force: true });
   await getDb(app).execute(
     sql`TRUNCATE image_uploads, nest_outbox.messages, nest_outbox.dead_letters, nest_outbox.inbox,
-      artists, paintings, countries, professions, styles, keywords CASCADE`,
+      artists, paintings, countries, professions, art_types, styles, keywords CASCADE`,
   );
   // `en` is created by the migration and every translation relies on it.
   await getDb(app).execute(sql`DELETE FROM languages WHERE code <> 'en'`);

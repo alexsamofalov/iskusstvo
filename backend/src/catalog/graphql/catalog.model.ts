@@ -3,7 +3,7 @@ import { PageInfo } from '../../images/graphql/image.model.js';
 
 @ObjectType({
   description:
-    'A lookup value (style, country, keyword, profession), named in the requested locale',
+    'A lookup value (country, keyword, profession, art type), named in the requested locale',
 })
 export class Term {
   @Field()
@@ -11,6 +11,21 @@ export class Term {
 
   @Field({ description: 'In the requested locale, else English' })
   name: string;
+}
+
+@ObjectType('Style', {
+  description: 'An artistic style or movement, named in the requested locale',
+})
+export class StyleModel {
+  @Field()
+  slug: string;
+
+  @Field({ description: 'In the requested locale, else English' })
+  name: string;
+
+  // artTypes: field resolver.
+  /** The locale the nested fields are resolved in (not exposed). */
+  locale: string;
 }
 
 @ObjectType({
