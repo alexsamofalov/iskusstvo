@@ -4,6 +4,7 @@ import type { Job, Queue } from 'bullmq';
 import { OutboxRelay } from '@nestjs/outbox';
 import { sql } from 'drizzle-orm';
 import { DRIZZLE, type Database } from '../../src/db/db.module.js';
+import { AUDIO_IMPORT_QUEUE } from '../../src/audio/audio.constants.js';
 import { IMAGE_IMPORT_QUEUE } from '../../src/images/images.constants.js';
 
 export function getDb(app: INestApplicationContext): Database {
@@ -29,8 +30,17 @@ export async function jobsFor(
   return jobs.filter((job) => job?.data?.imageId === imageId);
 }
 
+/** The audio import queue, when the app under test registers it. */
+function audioQueueOf(app: INestApplicationContext): Queue | undefined {
+  try {
+    return app.get<Queue>(getQueueToken(AUDIO_IMPORT_QUEUE), { strict: false });
+  } catch {
+    return undefined;
+  }
+}
+
 /**
- * Empties the table and the import queue (test DB / Redis db 1 only).
+ * Empties the tables and the import queues (test DB / Redis db 1 only).
  * The maintenance queue is left alone: its scheduled job may be running in-process.
  */
 export async function resetState(app: INestApplicationContext): Promise<void> {
@@ -40,8 +50,15 @@ export async function resetState(app: INestApplicationContext): Promise<void> {
     what: 'active import jobs to finish',
   });
   await queue.obliterate({ force: true });
+  const audioQueue = audioQueueOf(app);
+  if (audioQueue) {
+    await waitFor(async () => (await audioQueue.getActiveCount()) === 0, {
+      what: 'active audio import jobs to finish',
+    });
+    await audioQueue.obliterate({ force: true });
+  }
   await getDb(app).execute(
-    sql`TRUNCATE image_uploads, nest_outbox.messages, nest_outbox.dead_letters, nest_outbox.inbox,
+    sql`TRUNCATE image_uploads, audio_uploads, nest_outbox.messages, nest_outbox.dead_letters, nest_outbox.inbox,
       artists, paintings, countries, professions, art_types, styles, keywords CASCADE`,
   );
   // `en` is created by the migration and every translation relies on it.

@@ -6,6 +6,7 @@ import {
   integer,
   pgEnum,
   pgTable,
+  smallint,
   text,
   timestamp,
   uniqueIndex,
@@ -83,6 +84,50 @@ export const imageUploads = pgTable(
 
 export type ImageUpload = typeof imageUploads.$inferSelect;
 export type ImageUploadStatus = (typeof imageUploadStatus.enumValues)[number];
+
+export const audioUploadStatus = pgEnum('audio_upload_status', [
+  'pending',
+  'processing',
+  'ready',
+  'failed',
+]);
+
+/**
+ * One row per imported mp3. The file is served as it is (no transcoding), from a public,
+ * content-versioned key; `audio` holds that S3 key, not a URL.
+ */
+export const audioUploads = pgTable(
+  'audio_uploads',
+  {
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`uuidv7()`),
+    /** Normalized source URL; unique → the same file is never downloaded twice. */
+    originalUrl: text('original_url').notNull(),
+    dateAdd: timestamp('date_add', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    status: audioUploadStatus('status').notNull().default('pending'),
+    error: text('error'),
+    /** SHA-256 (hex) of the file. */
+    contentSha256: text('content_sha256'),
+    sizeBytes: integer('size_bytes'),
+    durationMs: integer('duration_ms'),
+    /** Bits per second (the average, for a variable bitrate). */
+    bitrate: integer('bitrate'),
+    sampleRate: integer('sample_rate'),
+    channels: smallint('channels'),
+    /** The public mp3: `audio/{id}/track.{version}.mp3`. */
+    audio: text('audio'),
+    updatedAt: timestamp('updated_at', { withTimezone: true })
+      .notNull()
+      .defaultNow()
+      .$onUpdate(() => new Date()),
+  },
+  (t) => [uniqueIndex('audio_uploads_original_url_key').on(t.originalUrl)],
+);
+
+export type AudioUpload = typeof audioUploads.$inferSelect;
 
 // The catalog lives in its own file; re-exported so drizzle-kit and the db client see one schema.
 export * from './catalog.schema.js';

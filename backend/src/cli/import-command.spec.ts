@@ -1,30 +1,35 @@
 import { imageRow } from '../../test/helpers/rows.js';
-import type { EnqueueResult } from '../images/images.service.js';
 import { InvalidImageUrlError } from '../images/url-normalize.js';
-import { parseUrlList, runImportCommand, USAGE } from './import-command.js';
+import {
+  AUDIO_USAGE,
+  parseUrlList,
+  runImportCommand,
+  USAGE,
+  type EnqueueOutcome,
+} from './import-command.js';
 
 function setup(files: Record<string, string> = {}) {
   const out: string[] = [];
   const err: string[] = [];
-  const enqueueImport = vi.fn(async (url: string): Promise<EnqueueResult> => {
+  const enqueueImport = vi.fn(async (url: string): Promise<EnqueueOutcome> => {
     if (url.includes('bad'))
       throw new InvalidImageUrlError('Only http and https URLs are allowed');
     if (url.includes('known')) {
       return {
-        image: imageRow({ originalUrl: url, status: 'ready' }),
+        item: imageRow({ originalUrl: url, status: 'ready' }),
         created: false,
         queued: false,
       };
     }
     if (url.includes('retry')) {
       return {
-        image: imageRow({ originalUrl: url }),
+        item: imageRow({ originalUrl: url }),
         created: false,
         queued: true,
       };
     }
     return {
-      image: imageRow({ originalUrl: url }),
+      item: imageRow({ originalUrl: url }),
       created: true,
       queued: true,
     };
@@ -142,6 +147,15 @@ describe('runImportCommand', () => {
     expect(await runImportCommand(['-h'], deps)).toBe(0);
     expect(out).toEqual([USAGE]);
     expect(enqueueImport).not.toHaveBeenCalled();
+  });
+
+  it('prints the help it is given (audio:import)', async () => {
+    const { deps, out } = setup();
+    expect(
+      await runImportCommand(['--help'], { ...deps, usage: AUDIO_USAGE }),
+    ).toBe(0);
+    expect(out).toEqual([AUDIO_USAGE]);
+    expect(AUDIO_USAGE).toMatch(/cli audio:import .*\n\nQueues mp3 files/);
   });
 
   it('defaults to console output and real file reading', async () => {

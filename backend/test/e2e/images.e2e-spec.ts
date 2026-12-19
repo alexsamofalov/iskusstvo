@@ -191,7 +191,7 @@ describe('Image import (GraphQL API + worker, real services)', () => {
       expect(res.headers['www-authenticate']).toMatch(/^Basic realm=/);
     });
 
-    it('serves the UI and lists both queues with the key (Basic auth)', async () => {
+    it('serves the UI and lists the queues with the key (Basic auth)', async () => {
       const auth = { user: 'admin', pass: ADMIN_KEY };
       const ui = await request(app.getHttpServer())
         .get('/admin/queues')
@@ -206,7 +206,11 @@ describe('Image import (GraphQL API + worker, real services)', () => {
       const names = (api.body as { queues: { name: string }[] }).queues.map(
         (q) => q.name,
       );
-      expect(names.toSorted()).toEqual(['image-import', 'image-maintenance']);
+      expect(names.toSorted()).toEqual([
+        'audio-import',
+        'image-import',
+        'image-maintenance',
+      ]);
     });
   });
 

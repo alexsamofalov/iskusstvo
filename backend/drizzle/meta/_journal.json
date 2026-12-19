@@ -57,6 +57,13 @@
       "when": 1797673232928,
       "tag": "0007_art_types",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797674645883,
+      "tag": "0008_audio_uploads",
+      "breakpoints": true
     }
   ]
 }

@@ -54,6 +54,38 @@ input ArtistFilter {
   style: String
 }
 
+"""An imported mp3 file"""
+type Audio {
+  """Bits per second"""
+  bitrate: Int
+  channels: Int
+  dateAdd: DateTime!
+  durationMs: Int
+
+  """Last processing error"""
+  error: String
+  id: ID!
+
+  """Normalized source URL (unique)"""
+  originalUrl: String!
+
+  """Hz"""
+  sampleRate: Int
+  sizeBytes: Int
+  status: AudioStatus!
+
+  """Public mp3 URL (null until ready); cached for a year"""
+  url: String
+}
+
+"""Processing state of an imported audio file"""
+enum AudioStatus {
+  FAILED
+  PENDING
+  PROCESSING
+  READY
+}
+
 """
 A date-time string at UTC, such as 2019-12-03T09:54:33Z, compliant with the date-time format.
 """
@@ -128,6 +160,16 @@ type ImageUrls {
   social: String
 }
 
+type ImportAudioResult {
+  audio: Audio!
+
+  """True if the URL was new"""
+  created: Boolean!
+
+  """True if this call put an import job on the queue"""
+  queued: Boolean!
+}
+
 type ImportImageResult {
   """True if the URL was new"""
   created: Boolean!
@@ -156,6 +198,11 @@ type Language {
 }
 
 type Mutation {
+  """
+  Queue an mp3 for import from its URL, or from the bucket’s raw/ area (admin only, x-admin-key header)
+  """
+  importAudio(retryFailed: Boolean = false, url: String!): ImportAudioResult!
+
   """
   Queue an image for import from its original URL (admin only, x-admin-key header)
   """
@@ -235,6 +282,7 @@ type Query {
     """ISO 639-1 code for names and texts; English is the fallback"""
     locale: String! = "en"
   ): ArtistConnection!
+  audio(id: ID!): Audio
   image(id: ID!): Image
   images(after: String, first: Int! = 20): ImageConnection!
   painting(
