@@ -8,6 +8,7 @@ import {
   type LocalizedPainting,
   type Term,
   type TermLink,
+  type WeightedTerm,
 } from '../catalog.repository.js';
 
 /** One loader per batched repository method; lists come back in the order of the keys. */
@@ -27,10 +28,16 @@ function createLoaders(repo: CatalogRepository, locale: string) {
   return {
     artistStyles: terms('artistStyles'),
     artistCountries: terms('artistCountries'),
-    artistKeywords: terms('artistKeywords'),
+    artistKeywords: batch<WeightedTerm[]>(
+      (ids) => repo.keywordsBy('artist', ids),
+      [],
+    ),
     artistArtTypes: terms('artistArtTypes'),
     paintingStyles: terms('paintingStyles'),
-    paintingKeywords: terms('paintingKeywords'),
+    paintingKeywords: batch<WeightedTerm[]>(
+      (ids) => repo.keywordsBy('painting', ids),
+      [],
+    ),
     artistLanguages: batch<CatalogLanguage[]>(
       (ids) => repo.languagesByArtist(ids),
       [],

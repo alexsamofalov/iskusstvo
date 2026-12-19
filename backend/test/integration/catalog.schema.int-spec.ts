@@ -8,6 +8,7 @@ import {
   artistStyles,
   artistTranslations,
   imageUploads,
+  keywords,
   languages,
   paintingArtists,
   paintings,
@@ -67,6 +68,26 @@ describe('catalog schema (Postgres)', () => {
           .values({ slug: 'baroque', names: { ru: 'Барокко' } as never }),
       ),
     ).toEqual({ code: '23514', constraint: 'styles_names_en_check' });
+  });
+
+  it('weighs keywords 1 by default and only from 1 to 10', async () => {
+    const [plain] = await db()
+      .insert(keywords)
+      .values({ slug: 'village', names: { en: 'Village' } })
+      .returning();
+    expect(plain.weight).toBe(1);
+    await db()
+      .insert(keywords)
+      .values({ slug: 'christmas', names: { en: 'Christmas' }, weight: 3 });
+    for (const weight of [0, 11]) {
+      expect(
+        await pgError(
+          db()
+            .insert(keywords)
+            .values({ slug: `w${weight}`, names: { en: 'X' }, weight }),
+        ),
+      ).toEqual({ code: '23514', constraint: 'keywords_weight_check' });
+    }
   });
 
   it('refuses a death before the birth, allows unknown and BCE years', async () => {

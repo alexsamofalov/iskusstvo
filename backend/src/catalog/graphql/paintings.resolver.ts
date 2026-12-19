@@ -21,11 +21,13 @@ import {
 import { CatalogLoaders } from './catalog.loaders.js';
 import {
   toArtistModel,
+  toKeywordModel,
   toPaintingModel,
   toTermModel,
 } from './catalog.mapper.js';
 import {
   ArtistModel,
+  Keyword,
   PaintingConnection,
   PaintingFilter,
   PaintingModel,
@@ -97,12 +99,12 @@ export class PaintingsResolver {
     return terms.map((t) => toTermModel(t, painting.locale));
   }
 
-  @ResolveField(() => [Term])
+  @ResolveField(() => [Keyword], { description: 'Heaviest first' })
   async keywords(@Parent() painting: PaintingModel, @Context() ctx: object) {
     const terms = await this.load(ctx, painting).paintingKeywords.load(
       painting.id,
     );
-    return terms.map((t) => toTermModel(t, painting.locale));
+    return terms.map((t) => toKeywordModel(t, painting.locale));
   }
 
   @ResolveField(() => [ArtistModel], {

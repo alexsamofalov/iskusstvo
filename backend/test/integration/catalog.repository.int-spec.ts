@@ -165,13 +165,29 @@ describe('CatalogRepository (Postgres)', () => {
       expect(
         (await repo.termsBy('artistStyles', [tolstoy.id])).get(tolstoy.id),
       ).toEqual([]);
-      expect(
-        slugs(
-          (
-            await repo.termsBy('paintingKeywords', [data.paintings.wave.id])
-          ).get(data.paintings.wave.id)!,
-        ),
-      ).toEqual(['sea']);
+    });
+
+    it('keywordsBy: heaviest first, then by name, with the weight', async () => {
+      const { wave, pearl, icon } = data.paintings;
+      const byPainting = await repo.keywordsBy('painting', [
+        wave.id,
+        pearl.id,
+        icon.id,
+      ]);
+      expect(byPainting.get(wave.id)).toEqual([
+        { slug: 'waves', names: { en: 'Waves', ru: 'Волны' }, weight: 5 },
+        { slug: 'sea', names: { en: 'Sea' }, weight: 2 },
+      ]);
+      expect(byPainting.get(pearl.id)).toEqual([
+        { slug: 'portrait', names: { en: 'Portrait' }, weight: 1 }, // the default
+      ]);
+      expect(byPainting.get(icon.id)).toEqual([]);
+      const byArtist = await repo.keywordsBy('artist', [
+        data.artists.vermeer.id,
+      ]);
+      expect(slugs(byArtist.get(data.artists.vermeer.id)!)).toEqual([
+        'portrait',
+      ]);
     });
 
     it('languagesByArtist', async () => {
