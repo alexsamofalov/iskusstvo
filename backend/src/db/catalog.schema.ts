@@ -50,6 +50,27 @@ const timestamps = () => ({
 const hasEnglishName = (table: string, column: PgColumn) =>
   check(`${table}_names_en_check`, sql`${column} ? 'en'`);
 
+/**
+ * Year or range of a work: 1665 is from = to = 1665; 1830–1832 is a range; both null when
+ * unknown. Signed, so BCE works. `circa`: the years are approximate ("c. 1665").
+ */
+const yearColumns = () => ({
+  yearFrom: smallint('year_from'),
+  yearTo: smallint('year_to'),
+  yearCirca: boolean('year_circa').notNull().default(false),
+});
+/** Both ends set or both null, in order; and an index for year filters. */
+const yearRules = (
+  table: string,
+  t: { yearFrom: PgColumn; yearTo: PgColumn },
+) => [
+  index(`${table}_years_idx`).on(t.yearFrom, t.yearTo),
+  check(
+    `${table}_years_check`,
+    sql`(${t.yearFrom} IS NULL) = (${t.yearTo} IS NULL) AND (${t.yearTo} IS NULL OR ${t.yearTo} >= ${t.yearFrom})`,
+  ),
+];
+
 // ─── Lookups ─────────────────────────────────────────────────────────────────
 
 /** ISO 639-1 languages: what writers write in, and the locales of translations. */
@@ -193,6 +214,32 @@ function link<const T extends string>(
 }
 
 /**
+ * Who made a work, in credit order (position 0 first): none (anonymous), one, or several.
+ * A plain list, no roles. Deleting the work or the artist deletes the credit.
+ */
+function credits<const T extends string>(
+  table: T,
+  owner: { column: string; ref: () => AnyPgColumn },
+) {
+  return pgTable(
+    table,
+    {
+      workId: uuid(owner.column)
+        .notNull()
+        .references(owner.ref, { onDelete: 'cascade' }),
+      artistId: uuid('artist_id')
+        .notNull()
+        .references(() => artists.id, { onDelete: 'cascade' }),
+      position: smallint('position').notNull().default(0),
+    },
+    (t) => [
+      primaryKey({ columns: [t.workId, t.artistId] }),
+      index(`${table}_artist_id_idx`).on(t.artistId),
+    ],
+  );
+}
+
+/**
  * The kinds of art a style applies to: Romanticism → painting, music, novel, poem; Ukiyo-e →
  * painting, graphic art. Deleting a style deletes its links; a kind of art in use can't be
  * deleted.
@@ -264,11 +311,7 @@ export const paintings = pgTable(
   {
     id: id(),
     slug: text('slug').notNull(),
-    /** Year or range: 1665 is from = to = 1665; 1830–1832 is a range. Both null when unknown. */
-    yearFrom: smallint('year_from'),
-    yearTo: smallint('year_to'),
-    /** "c. 1665": the years are approximate. */
-    yearCirca: boolean('year_circa').notNull().default(false),
+    ...yearColumns(),
     /** The one image of the painting; an image shows one painting. */
     imageId: uuid('image_id').references(() => imageUploads.id),
     ...timestamps(),
@@ -276,11 +319,7 @@ export const paintings = pgTable(
   (t) => [
     uniqueIndex('paintings_slug_key').on(t.slug),
     uniqueIndex('paintings_image_id_key').on(t.imageId),
-    index('paintings_years_idx').on(t.yearFrom, t.yearTo),
-    check(
-      'paintings_years_check',
-      sql`(${t.yearFrom} IS NULL) = (${t.yearTo} IS NULL) AND (${t.yearTo} IS NULL OR ${t.yearTo} >= ${t.yearFrom})`,
-    ),
+    ...yearRules('paintings', t),
   ],
 );
 
@@ -341,24 +380,8 @@ function weightedKeywords<const T extends string>(
 
 export const paintingKeywords = weightedKeywords('painting_keywords', painting);
 
-/** Who painted it: none (anonymous), one, or several (workshops, collaborations). */
-export const paintingArtists = pgTable(
-  'painting_artists',
-  {
-    paintingId: uuid('painting_id')
-      .notNull()
-      .references(() => paintings.id, { onDelete: 'cascade' }),
-    artistId: uuid('artist_id')
-      .notNull()
-      .references(() => artists.id, { onDelete: 'cascade' }),
-    /** Credit order, 0 first. */
-    position: smallint('position').notNull().default(0),
-  },
-  (t) => [
-    primaryKey({ columns: [t.paintingId, t.artistId] }),
-    index('painting_artists_artist_id_idx').on(t.artistId),
-  ],
-);
+/** Who painted it: workshops and collaborations have several artists. */
+export const paintingArtists = credits('painting_artists', painting);
 
 // ─── Music ───────────────────────────────────────────────────────────────────
 
@@ -368,10 +391,8 @@ export const musicTracks = pgTable(
   {
     id: id(),
     slug: text('slug').notNull(),
-    /** Year or range, as for paintings (1804–1808 for a symphony). Both null when unknown. */
-    yearFrom: smallint('year_from'),
-    yearTo: smallint('year_to'),
-    yearCirca: boolean('year_circa').notNull().default(false),
+    /** 1804–1808 for a symphony. */
+    ...yearColumns(),
     /** The mp3; one file belongs to one track. Null until one is linked. */
     audioId: uuid('audio_id').references(() => audioUploads.id),
     /** Cover art; tracks of one album can share it. */
@@ -381,11 +402,7 @@ export const musicTracks = pgTable(
   (t) => [
     uniqueIndex('music_tracks_slug_key').on(t.slug),
     uniqueIndex('music_tracks_audio_id_key').on(t.audioId),
-    index('music_tracks_years_idx').on(t.yearFrom, t.yearTo),
-    check(
-      'music_tracks_years_check',
-      sql`(${t.yearFrom} IS NULL) = (${t.yearTo} IS NULL) AND (${t.yearTo} IS NULL OR ${t.yearTo} >= ${t.yearFrom})`,
-    ),
+    ...yearRules('music_tracks', t),
   ],
 );
 
@@ -437,24 +454,8 @@ export const musicTrackLanguages = pgTable(
   ],
 );
 
-/** Who made it (composer, performers…), in credit order: a plain list, no roles. */
-export const musicTrackArtists = pgTable(
-  'music_track_artists',
-  {
-    trackId: uuid('track_id')
-      .notNull()
-      .references(() => musicTracks.id, { onDelete: 'cascade' }),
-    artistId: uuid('artist_id')
-      .notNull()
-      .references(() => artists.id, { onDelete: 'cascade' }),
-    /** Credit order, 0 first. */
-    position: smallint('position').notNull().default(0),
-  },
-  (t) => [
-    primaryKey({ columns: [t.trackId, t.artistId] }),
-    index('music_track_artists_artist_id_idx').on(t.artistId),
-  ],
-);
+/** Who made it: composer, performers… */
+export const musicTrackArtists = credits('music_track_artists', track);
 
 export type Artist = typeof artists.$inferSelect;
 export type Painting = typeof paintings.$inferSelect;

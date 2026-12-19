@@ -246,10 +246,10 @@ export class CatalogRepository {
     locale: string,
   ): Promise<Map<string, LocalizedArtist[]>> {
     const rows = await this.selectArtists(locale, {
-      paintingId: paintingArtists.paintingId,
+      paintingId: paintingArtists.workId,
     })
       .innerJoin(paintingArtists, eq(paintingArtists.artistId, artists.id))
-      .where(inArray(paintingArtists.paintingId, [...paintingIds]))
+      .where(inArray(paintingArtists.workId, [...paintingIds]))
       .orderBy(asc(paintingArtists.position), asc(artists.id));
     return groupBy(
       paintingIds,
@@ -265,10 +265,10 @@ export class CatalogRepository {
     locale: string,
   ): Promise<Map<string, LocalizedArtist[]>> {
     const rows = await this.selectArtists(locale, {
-      trackId: musicTrackArtists.trackId,
+      trackId: musicTrackArtists.workId,
     })
       .innerJoin(musicTrackArtists, eq(musicTrackArtists.artistId, artists.id))
-      .where(inArray(musicTrackArtists.trackId, [...trackIds]))
+      .where(inArray(musicTrackArtists.workId, [...trackIds]))
       .orderBy(asc(musicTrackArtists.position), asc(artists.id));
     return groupBy(trackIds, rows, (row) => row.trackId, strip('trackId'));
   }
@@ -327,7 +327,7 @@ export class CatalogRepository {
         : inArray(
             paintings.id,
             this.db
-              .select({ id: paintingArtists.paintingId })
+              .select({ id: paintingArtists.workId })
               .from(paintingArtists)
               .innerJoin(artists, eq(artists.id, paintingArtists.artistId))
               .where(eq(artists.slug, filter.artist)),
@@ -355,7 +355,7 @@ export class CatalogRepository {
     const rows = await this.selectPaintings(locale, {
       artistId: paintingArtists.artistId,
     })
-      .innerJoin(paintingArtists, eq(paintingArtists.paintingId, paintings.id))
+      .innerJoin(paintingArtists, eq(paintingArtists.workId, paintings.id))
       .where(inArray(paintingArtists.artistId, [...artistIds]))
       .orderBy(sql`${paintings.yearFrom} ASC NULLS LAST`, asc(paintings.id));
     return groupBy(artistIds, rows, (row) => row.artistId, strip('artistId'));

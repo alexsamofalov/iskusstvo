@@ -280,7 +280,7 @@ describe('catalog schema (Postgres)', () => {
       .values({ artistId: artist.id, locale: 'en', name: 'Johannes Vermeer' });
     await db()
       .insert(paintingArtists)
-      .values({ paintingId: painting.id, artistId: artist.id });
+      .values({ workId: painting.id, artistId: artist.id });
 
     expect(
       (await pgError(db().delete(styles).where(eq(styles.id, style.id)))).code,

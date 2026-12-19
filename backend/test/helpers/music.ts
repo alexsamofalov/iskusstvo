@@ -100,9 +100,9 @@ export async function seedMusic(
     },
   ]);
   await db.insert(musicTrackArtists).values([
-    { trackId: waltz.id, artistId: tolstoy.id },
-    { trackId: waveTrack.id, artistId: tolstoy.id, position: 1 },
-    { trackId: waveTrack.id, artistId: hokusai.id, position: 0 },
+    { workId: waltz.id, artistId: tolstoy.id },
+    { workId: waveTrack.id, artistId: tolstoy.id, position: 1 },
+    { workId: waveTrack.id, artistId: hokusai.id, position: 0 },
   ]);
   await db.insert(musicTrackGenres).values([
     { ownerId: waltz.id, targetId: classical.id },
