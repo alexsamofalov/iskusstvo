@@ -1,6 +1,16 @@
 import { Injectable } from '@nestjs/common';
 import DataLoader from 'dataloader';
-import type { AudioUpload, ImageUpload } from '../../db/schema.js';
+import type {
+  AudioUpload,
+  Book,
+  DocumentUpload,
+  ImageUpload,
+} from '../../db/schema.js';
+import {
+  BooksRepository,
+  type BookEntryRow,
+  type EditionRow,
+} from '../books.repository.js';
 import {
   CatalogRepository,
   type CatalogLanguage,
@@ -33,27 +43,48 @@ function createLoaders(
   repo: CatalogRepository,
   music: MusicRepository,
   literature: LiteratureRepository,
+  books: BooksRepository,
   locale: string,
 ) {
   const terms = (kind: TermLink) =>
     batch<Term[]>((ids) => repo.termsBy(kind, ids), []);
   /** The same loaders for novels and for poems. */
-  const works = (kind: LiteraryKind) => ({
-    styles: terms(worksOf(kind).styles),
-    keywords: batch<WeightedTerm[]>(
-      (ids) => literature.keywordsByWork(kind, ids),
-      [],
-    ),
-    artists: batch<LocalizedArtist[]>(
-      (ids) => repo.artistsByWork(kind, ids, locale),
-      [],
-    ),
-    /** Keyed by artist id. */
-    byArtist: batch<LocalizedWork[]>(
-      (ids) => literature.worksByArtist(kind, ids, locale),
-      [],
-    ),
-  });
+  const works = (kind: LiteraryKind) => {
+    const editions = new Map<string, DataLoader<string, EditionRow[]>>();
+    return {
+      styles: terms(worksOf(kind).styles),
+      keywords: batch<WeightedTerm[]>(
+        (ids) => literature.keywordsByWork(kind, ids),
+        [],
+      ),
+      artists: batch<LocalizedArtist[]>(
+        (ids) => repo.artistsByWork(kind, ids, locale),
+        [],
+      ),
+      /** Keyed by artist id. */
+      byArtist: batch<LocalizedWork[]>(
+        (ids) => literature.worksByArtist(kind, ids, locale),
+        [],
+      ),
+      byId: batch<LocalizedWork | null>(
+        (ids) => literature.worksById(kind, ids, locale),
+        null,
+      ),
+      /** The books containing each work; one loader per language asked for. */
+      editions(language: string | undefined): DataLoader<string, EditionRow[]> {
+        const key = language ?? '';
+        let loader = editions.get(key);
+        if (!loader) {
+          loader = batch<EditionRow[]>(
+            (ids) => books.editionsByWork(kind, ids, language),
+            [],
+          );
+          editions.set(key, loader);
+        }
+        return loader;
+      },
+    };
+  };
   return {
     artistStyles: terms('artistStyles'),
     artistCountries: terms('artistCountries'),
@@ -100,6 +131,16 @@ function createLoaders(
     ),
     audios: batch<AudioUpload | null>((ids) => music.audiosById(ids), null),
     works: { novel: works('novel'), poem: works('poem') },
+    bookContents: batch<BookEntryRow[]>((ids) => books.contentsByBook(ids), []),
+    bookArtists: batch<LocalizedArtist[]>(
+      (ids) => repo.artistsByWork('book', ids, locale),
+      [],
+    ),
+    artistBooks: batch<Book[]>((ids) => books.booksByArtist(ids), []),
+    documents: batch<DocumentUpload | null>(
+      (ids) => books.documentsById(ids),
+      null,
+    ),
     /** Keyed by ISO code. */
     languages: batch<CatalogLanguage | null>(
       (codes) => literature.languagesByCode(codes),
@@ -129,6 +170,7 @@ export class CatalogLoaders {
     private readonly repo: CatalogRepository,
     private readonly music: MusicRepository,
     private readonly literature: LiteratureRepository,
+    private readonly books: BooksRepository,
   ) {}
 
   for(context: object, locale: string): CatalogLoaderSet {
@@ -139,7 +181,13 @@ export class CatalogLoaders {
     }
     let loaders = byLocale.get(locale);
     if (!loaders) {
-      loaders = createLoaders(this.repo, this.music, this.literature, locale);
+      loaders = createLoaders(
+        this.repo,
+        this.music,
+        this.literature,
+        this.books,
+        locale,
+      );
       byLocale.set(locale, loaders);
     }
     return loaders;

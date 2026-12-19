@@ -5,7 +5,7 @@ import type { App } from 'supertest/types.js';
 import { AppModule } from '../../src/app.module.js';
 import { LiteratureRepository } from '../../src/catalog/literature.repository.js';
 import { seedCatalog } from '../helpers/catalog.js';
-import { seedLiterature } from '../helpers/literature.js';
+import { seedBooks, seedLiterature } from '../helpers/literature.js';
 import { getDb, resetState } from '../helpers/services.js';
 
 interface GqlResponse<T> {
@@ -13,7 +13,7 @@ interface GqlResponse<T> {
   errors?: { message: string; extensions?: { code?: string } }[];
 }
 
-describe('Novels and poems GraphQL API (real Postgres)', () => {
+describe('Novels, poems and books GraphQL API (real Postgres)', () => {
   let app: INestApplication<App>;
 
   beforeAll(async () => {
@@ -24,7 +24,8 @@ describe('Novels and poems GraphQL API (real Postgres)', () => {
     await app.init();
     await resetState(app);
     const catalog = await seedCatalog(getDb(app));
-    await seedLiterature(getDb(app), catalog);
+    const literature = await seedLiterature(getDb(app), catalog);
+    await seedBooks(getDb(app), catalog, literature);
   });
 
   afterAll(async () => {
@@ -147,5 +148,115 @@ describe('Novels and poems GraphQL API (real Postgres)', () => {
       `{ novel(slug: "nope") { slug } poem(slug: "war-and-peace") { slug } }`,
     );
     expect(res.data).toEqual({ novel: null, poem: null });
+  });
+
+  it('returns a book with its file, credits and contents, marking translations', async () => {
+    const res = await gql<{ book: Record<string, unknown> }>(`{
+      book(slug: "tolstoy-and-friends", locale: "ru") {
+        title subtitle isbn year { from }
+        language { code name }
+        file { format pageCount url }
+        cover { width }
+        artists { slug }
+        contents {
+          position pageStart pageEnd isTranslation
+          novel { title originalLanguage { code } }
+          poem { title }
+        }
+      }
+    }`);
+    expect(res.errors).toBeUndefined();
+    expect(res.data!.book).toEqual({
+      title: 'Tolstoy and Friends', // as printed, whatever the locale
+      subtitle: 'A novel and two poems',
+      isbn: '978-0-00-000000-2',
+      year: { from: 2001 },
+      language: { code: 'en', name: 'Английский' }, // names follow the locale
+      file: {
+        format: 'PDF',
+        pageCount: 950,
+        url: expect.stringMatching(/\/books\/x\/book\.0000000b\.pdf$/),
+      },
+      cover: { width: 800 },
+      artists: [{ slug: 'johannes-vermeer' }],
+      contents: [
+        {
+          position: 0,
+          pageStart: 5,
+          pageEnd: 900,
+          isTranslation: true, // a Russian novel in an English book
+          novel: { title: 'Война и мир', originalLanguage: { code: 'ru' } },
+          poem: null,
+        },
+        {
+          position: 1,
+          pageStart: 901,
+          pageEnd: 902,
+          isTranslation: false,
+          novel: null,
+          poem: { title: 'The Wave' },
+        },
+        {
+          position: 2,
+          pageStart: 903,
+          pageEnd: 903,
+          isTranslation: true,
+          novel: null,
+          poem: { title: 'Народный стих' },
+        },
+      ],
+    });
+  });
+
+  it('finds the editions of a work, in a language: "War and Peace in English"', async () => {
+    const res = await gql<{
+      novel: {
+        all: { book: { slug: string }; isTranslation: boolean }[];
+        english: { book: { slug: string }; pageStart: number }[];
+      };
+      epub: { contents: { pageStart: null; novel: { slug: string } }[] };
+    }>(`{
+      novel(slug: "war-and-peace") {
+        all: books { book { slug } isTranslation }
+        english: books(language: "en") { book { slug } pageStart }
+      }
+      epub: book(slug: "dutch-epub") { contents { pageStart novel { slug } } }
+    }`);
+    expect(res.errors).toBeUndefined();
+    expect(res.data!.novel.all).toEqual([
+      { book: { slug: 'voyna-i-mir-1869' }, isTranslation: false },
+      { book: { slug: 'tolstoy-and-friends' }, isTranslation: true },
+    ]);
+    expect(res.data!.novel.english).toEqual([
+      { book: { slug: 'tolstoy-and-friends' }, pageStart: 5 },
+    ]);
+    expect(res.data!.epub.contents).toEqual([
+      { pageStart: null, novel: { slug: 'dutch-novel' } },
+    ]);
+  });
+
+  it('lists and filters books, and shows the books an artist is credited on', async () => {
+    const res = await gql<{
+      books: { edges: { node: { slug: string } }[] };
+      all: { pageInfo: { hasNextPage: boolean } };
+      artist: { books: { slug: string }[] };
+    }>(`{
+      books(filter: { poem: "the-wave" }) { edges { node { slug } } }
+      all: books(first: 2) { pageInfo { hasNextPage } }
+      artist(slug: "johannes-vermeer") { books { slug } }
+    }`);
+    expect(res.errors).toBeUndefined();
+    expect(res.data!.books.edges).toEqual([
+      { node: { slug: 'tolstoy-and-friends' } },
+    ]);
+    expect(res.data!.all.pageInfo.hasNextPage).toBe(true);
+    expect(res.data!.artist.books).toEqual([{ slug: 'tolstoy-and-friends' }]);
+  });
+
+  it('answers null for an unknown book, and rejects a bad locale', async () => {
+    const res = await gql<{ book: null }>(`{ book(slug: "nope") { slug } }`);
+    expect(res.data!.book).toBeNull();
+    const bad = await gql(`{ books(locale: "xx-1") { edges { cursor } } }`);
+    expect(bad.errors?.[0].extensions?.code).toBe('BAD_USER_INPUT');
   });
 });

@@ -28,7 +28,7 @@ export abstract class LiteraryWorkModel {
   })
   year: YearRange | null;
 
-  // originalLanguage, styles, keywords, artists: field resolvers.
+  // originalLanguage, styles, keywords, artists, books: field resolvers.
 
   /** ISO code of the language it was written in. */
   languageCode: string;

@@ -185,6 +185,18 @@ export class LiteratureRepository {
     return { items: rows.slice(0, first), hasNextPage: rows.length > first };
   }
 
+  async worksById(
+    kind: LiteraryKind,
+    ids: readonly string[],
+    locale: string,
+  ): Promise<Map<string, LocalizedWork>> {
+    const { work } = worksOf(kind);
+    const rows = await this.selectWorks(kind, locale).where(
+      inArray(work.id, [...ids]),
+    );
+    return new Map(rows.map((row) => [row.id, row]));
+  }
+
   /** Each artist's works of this kind, earliest first (undated last). */
   async worksByArtist(
     kind: LiteraryKind,

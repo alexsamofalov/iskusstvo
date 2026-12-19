@@ -22,12 +22,14 @@ import {
 import { CatalogLoaders } from './catalog.loaders.js';
 import {
   toArtistModel,
+  toBookEditionModel,
   toKeywordModel,
   toLanguageModel,
   toStyleModel,
   toWorkModel,
 } from './catalog.mapper.js';
 import { ArtistModel, Keyword, Language, StyleModel } from './catalog.model.js';
+import { BookEditionModel } from './books.model.js';
 import {
   LiteraryWorkFilter,
   LiteraryWorkModel,
@@ -137,6 +139,28 @@ function LiteraryWorkResolver(
     async artists(@Parent() work: LiteraryWorkModel, @Context() ctx: object) {
       const rows = await this.load(ctx, work).works[kind].artists.load(work.id);
       return rows.map((row) => toArtistModel(row, work.locale));
+    }
+
+    @ResolveField(() => [BookEditionModel], {
+      description:
+        'The books that contain it, earliest first: originals and translations',
+    })
+    async books(
+      @Parent() work: LiteraryWorkModel,
+      @Context() ctx: object,
+      @Args('language', {
+        type: () => String,
+        nullable: true,
+        description: 'ISO 639-1 code: only books in this language',
+      })
+      language: string | null,
+    ): Promise<BookEditionModel[]> {
+      const rows = await this.load(ctx, work)
+        .works[kind].editions(language ?? undefined)
+        .load(work.id);
+      return rows.map((row) =>
+        toBookEditionModel(row, work.languageCode, work.locale),
+      );
     }
   }
   return BaseLiteraryWorkResolver;
