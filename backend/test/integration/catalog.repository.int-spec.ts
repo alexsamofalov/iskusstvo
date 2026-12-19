@@ -305,4 +305,38 @@ describe('Artist, painting, lookup and media repositories (Postgres)', () => {
       );
     });
   });
+
+  describe('moods', () => {
+    it('lists every mood by English name', async () => {
+      expect((await lookups.listMoods()).map((m) => m.slug)).toEqual([
+        'calm',
+        'dramatic',
+        'joyful',
+      ]);
+    });
+
+    it('filters paintings by mood, and links several moods to one painting', async () => {
+      const { pearl, wave } = data.paintings;
+      const calm = await paintingsRepo.listPaintings({
+        first: 10,
+        filter: { mood: 'calm' },
+        locale: 'en',
+      });
+      expect(calm.items.map((p) => p.slug).sort()).toEqual(
+        [pearl.slug, wave.slug].sort(),
+      );
+      const joyful = await paintingsRepo.listPaintings({
+        first: 10,
+        filter: { mood: 'joyful' },
+        locale: 'en',
+      });
+      expect(joyful.items).toEqual([]);
+
+      const byPainting = await lookups.termsBy('paintingMoods', [wave.id]);
+      expect(byPainting.get(wave.id)?.map((m) => m.slug)).toEqual([
+        'calm',
+        'dramatic',
+      ]);
+    });
+  });
 });

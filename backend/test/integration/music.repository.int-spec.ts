@@ -150,4 +150,13 @@ describe('MusicRepository (Postgres)', () => {
 
     expect(slugs(await music.listMusicGenres())).toEqual(['classical', 'folk']);
   });
+
+  it('filters tracks by mood', async () => {
+    const page = await music.listTracks({
+      first: 10,
+      filter: { mood: 'calm' },
+      locale: 'en',
+    });
+    expect(page.items.map((t) => t.id)).toEqual([data.tracks.waltz.id]);
+  });
 });

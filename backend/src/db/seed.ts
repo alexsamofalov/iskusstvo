@@ -1,5 +1,5 @@
 // Reference data for the catalog (languages, countries, professions, art types, styles and the
-// art types they apply to, music genres, keywords) and an optional demo (two artists with one
+// art types they apply to, music genres, moods, keywords) and an optional demo (two artists with one
 // painting each). Idempotent: rows that exist are kept.
 // Self-contained like migrate.ts: runs with `node src/db/seed.ts` (`make seed`, `make seed demo=1`).
 import pg from 'pg';
@@ -57,6 +57,22 @@ const MUSIC_GENRES: Term[] = [
   ['pop', { en: 'Pop', ru: 'Поп' }],
   ['electronic', { en: 'Electronic', ru: 'Электронная музыка' }],
   ['film-score', { en: 'Film score', ru: 'Музыка к фильму' }],
+];
+
+/** Moods any work can convey; a work links several (painting_moods, music_track_moods…). */
+const MOODS: Term[] = [
+  ['calm', { en: 'Calm', ru: 'Спокойствие' }],
+  ['joyful', { en: 'Joyful', ru: 'Радость' }],
+  ['melancholic', { en: 'Melancholic', ru: 'Меланхолия' }],
+  ['dramatic', { en: 'Dramatic', ru: 'Драматизм' }],
+  ['romantic', { en: 'Romantic', ru: 'Романтика' }],
+  ['mysterious', { en: 'Mysterious', ru: 'Загадочность' }],
+  ['tense', { en: 'Tense', ru: 'Тревога' }],
+  ['nostalgic', { en: 'Nostalgic', ru: 'Ностальгия' }],
+  ['solemn', { en: 'Solemn', ru: 'Торжественность' }],
+  ['playful', { en: 'Playful', ru: 'Игривость' }],
+  ['dark', { en: 'Dark', ru: 'Мрачность' }],
+  ['hopeful', { en: 'Hopeful', ru: 'Надежда' }],
 ];
 
 /** Kinds of art; styles say which of them they apply to (STYLE_ART_TYPES). */
@@ -135,6 +151,7 @@ async function seedReference(db: pg.ClientBase): Promise<void> {
     ['art_types', ART_TYPES],
     ['music_genres', MUSIC_GENRES],
     ['styles', STYLES],
+    ['moods', MOODS],
   ] as const) {
     for (const [slug, names] of rows) {
       await db.query(
@@ -170,6 +187,7 @@ interface DemoArtist {
     imageUrl: string;
     translations: Record<'en' | 'ru', { name: string; description: string }>;
     styles: string[];
+    moods: string[];
     /** Weight 1–10: how much the keyword tells about this painting. */
     keywords: [slug: string, weight: number][];
   };
@@ -214,6 +232,7 @@ const DEMO: DemoArtist[] = [
         },
       },
       styles: ['dutch-golden-age'],
+      moods: ['calm', 'mysterious'],
       keywords: [['portrait', 3]],
     },
   },
@@ -254,6 +273,7 @@ const DEMO: DemoArtist[] = [
         },
       },
       styles: ['ukiyo-e'],
+      moods: ['dramatic', 'tense'],
       keywords: [
         ['sea', 2],
         ['landscape', 1],
@@ -376,6 +396,15 @@ async function seedDemo(db: pg.ClientBase): Promise<void> {
       'style_id',
       'styles',
       p.styles,
+    );
+    await link(
+      db,
+      'painting_moods',
+      'painting_id',
+      paintingId,
+      'mood_id',
+      'moods',
+      p.moods,
     );
     // A link that exists keeps its weight: someone may have tuned it.
     for (const [slug, weight] of p.keywords) {

@@ -9,6 +9,7 @@ import {
   musicTrackKeywords,
   musicTrackLanguages,
   musicTracks,
+  musicTrackMoods,
   musicTrackStyles,
   musicTrackTranslations,
   styles,
@@ -115,6 +116,9 @@ export async function seedMusic(
     { ownerId: waltz.id, targetId: sea.id, weight: 1 },
     { ownerId: waltz.id, targetId: waves.id, weight: 3 },
   ]);
+  await db
+    .insert(musicTrackMoods)
+    .values([{ ownerId: waltz.id, targetId: catalog.moods.calm.id }]);
   await db
     .insert(musicTrackLanguages)
     .values([{ trackId: song.id, languageCode: 'ru' }]);

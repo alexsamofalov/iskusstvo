@@ -10,6 +10,7 @@ import { id, timestamps, yearColumns, yearRules, link } from './columns.js';
 import { audioUploads, imageUploads } from './uploads.js';
 import {
   languages,
+  moods,
   styles,
   musicGenres,
   translations,
@@ -57,6 +58,10 @@ export const musicTrackStyles = link('music_track_styles', track, {
 export const musicTrackGenres = link('music_track_genres', track, {
   column: 'genre_id',
   ref: () => musicGenres.id,
+});
+export const musicTrackMoods = link('music_track_moods', track, {
+  column: 'mood_id',
+  ref: () => moods.id,
 });
 export const musicTrackKeywords = weightedKeywords(
   'music_track_keywords',

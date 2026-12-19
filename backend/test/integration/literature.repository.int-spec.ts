@@ -161,4 +161,19 @@ describe('LiteratureRepository (Postgres)', () => {
     });
     expect(langs.has('xx')).toBe(false);
   });
+
+  it('filters novels and poems by mood', async () => {
+    const novels = await literature.list('novel', {
+      first: 10,
+      filter: { mood: 'calm' },
+      locale: 'en',
+    });
+    expect(novels.items.map((w) => w.id)).toEqual([data.novels.anna.id]);
+    const poems = await literature.list('poem', {
+      first: 10,
+      filter: { mood: 'dramatic' },
+      locale: 'en',
+    });
+    expect(poems.items.map((w) => w.id)).toEqual([data.poems.wavePoem.id]);
+  });
 });

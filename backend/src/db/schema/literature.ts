@@ -2,6 +2,7 @@ import { index, pgTable, text, uniqueIndex } from 'drizzle-orm/pg-core';
 import { id, timestamps, yearColumns, yearRules, link } from './columns.js';
 import {
   languages,
+  moods,
   styles,
   translations,
   weightedKeywords,
@@ -44,6 +45,10 @@ export const novelStyles = link('novel_styles', novel, {
   column: 'style_id',
   ref: () => styles.id,
 });
+export const novelMoods = link('novel_moods', novel, {
+  column: 'mood_id',
+  ref: () => moods.id,
+});
 export const novelKeywords = weightedKeywords('novel_keywords', novel);
 /** Who wrote it; co-authors are several rows. Translators credit the book, not the work. */
 export const novelArtists = credits('novel_artists', novel);
@@ -57,6 +62,10 @@ export const poemTranslations = translations('poem_translations', poem, {
 export const poemStyles = link('poem_styles', poem, {
   column: 'style_id',
   ref: () => styles.id,
+});
+export const poemMoods = link('poem_moods', poem, {
+  column: 'mood_id',
+  ref: () => moods.id,
 });
 export const poemKeywords = weightedKeywords('poem_keywords', poem);
 export const poemArtists = credits('poem_artists', poem);

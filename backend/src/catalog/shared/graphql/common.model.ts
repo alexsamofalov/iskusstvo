@@ -4,7 +4,7 @@ import { Field, Int, ObjectType } from '@nestjs/graphql';
 
 @ObjectType({
   description:
-    'A lookup value (country, keyword, profession, art type, music genre), named in the requested locale',
+    'A lookup value (country, keyword, profession, art type, music genre, mood), named in the requested locale',
 })
 export class Term {
   @Field()

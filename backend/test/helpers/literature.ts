@@ -9,10 +9,12 @@ import {
   novelArtists,
   novelKeywords,
   novels,
+  novelMoods,
   novelStyles,
   novelTranslations,
   poemArtists,
   poems,
+  poemMoods,
   poemStyles,
   poemTranslations,
   styles,
@@ -82,6 +84,9 @@ export async function seedLiterature(
   await db
     .insert(novelStyles)
     .values([{ ownerId: dutch.id, targetId: baroque.id }]);
+  await db
+    .insert(novelMoods)
+    .values([{ ownerId: anna.id, targetId: catalog.moods.calm.id }]);
   await db.insert(novelKeywords).values([
     { ownerId: warAndPeace.id, targetId: sea.id, weight: 1 },
     { ownerId: warAndPeace.id, targetId: waves.id, weight: 3 },
@@ -112,6 +117,10 @@ export async function seedLiterature(
   await db
     .insert(poemStyles)
     .values([{ ownerId: wavePoem.id, targetId: ukiyoE.id }]);
+  await db.insert(poemMoods).values([
+    { ownerId: folkPoem.id, targetId: catalog.moods.calm.id },
+    { ownerId: wavePoem.id, targetId: catalog.moods.dramatic.id },
+  ]);
 
   return {
     novels: { warAndPeace, anna, dutch },

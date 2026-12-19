@@ -5,6 +5,7 @@ import {
   artTypes,
   keywords,
   languages,
+  moods,
   styleArtTypes,
   styles,
 } from '../../db/schema/index.js';
@@ -45,6 +46,14 @@ export class LookupsRepository {
       .select({ slug: artTypes.slug, names: artTypes.names })
       .from(artTypes)
       .orderBy(sql`${artTypes.names}->>'en'`);
+  }
+
+  /** Every mood, by English name. */
+  async listMoods(): Promise<Term[]> {
+    return this.db
+      .select({ slug: moods.slug, names: moods.names })
+      .from(moods)
+      .orderBy(sql`${moods.names}->>'en'`);
   }
 
   /** The kinds of art each style applies to, by English name; keyed by style slug. */

@@ -343,6 +343,11 @@ input LiteraryWorkFilter {
 
   """ISO 639-1 code: works written in this language"""
   language: String
+
+  """
+  Mood slug, e.g. "calm"
+  """
+  mood: String
   style: String
 
   """
@@ -377,6 +382,9 @@ type MusicTrack {
   """In the requested locale (a translation), else English"""
   lyrics: String
 
+  """The moods it conveys, by English name"""
+  moods: [Term!]!
+
   """Stable, language-neutral, for URLs"""
   slug: String!
   styles: [Style!]!
@@ -410,6 +418,11 @@ input MusicTrackFilter {
 
   """ISO 639-1 code: tracks sung in this language"""
   language: String
+
+  """
+  Mood slug, e.g. "calm"
+  """
+  mood: String
   style: String
 
   """
@@ -457,6 +470,9 @@ type Novel {
   """Heaviest first"""
   keywords: [Keyword!]!
 
+  """The moods it conveys, by English name"""
+  moods: [Term!]!
+
   """The language it was written in"""
   originalLanguage: Language!
 
@@ -497,6 +513,9 @@ type Painting {
   """Heaviest first"""
   keywords: [Keyword!]!
 
+  """The moods it conveys, by English name"""
+  moods: [Term!]!
+
   """In the requested locale, else English, else the slug"""
   name: String!
   slug: String!
@@ -522,6 +541,11 @@ input PaintingFilter {
   """Artist slug"""
   artist: String
   keyword: String
+
+  """
+  Mood slug, e.g. "calm"
+  """
+  mood: String
   style: String
 
   """
@@ -546,6 +570,9 @@ type Poem {
 
   """Heaviest first"""
   keywords: [Keyword!]!
+
+  """The moods it conveys, by English name"""
+  moods: [Term!]!
 
   """The language it was written in"""
   originalLanguage: Language!
@@ -610,6 +637,14 @@ type Query {
   document(id: ID!): Document
   image(id: ID!): Image
   images(after: String, first: Int! = 20): ImageConnection!
+
+  """
+  Moods (calm, joyful…) by English name; filter paintings, music tracks, novels and poems by one
+  """
+  moods(
+    """ISO 639-1 code for names and texts; English is the fallback"""
+    locale: String! = "en"
+  ): [Term!]!
 
   """Music genres by English name"""
   musicGenres(
@@ -691,7 +726,7 @@ type Style {
 }
 
 """
-A lookup value (country, keyword, profession, art type, music genre), named in the requested locale
+A lookup value (country, keyword, profession, art type, music genre, mood), named in the requested locale
 """
 type Term {
   """In the requested locale, else English"""

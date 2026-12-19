@@ -1,7 +1,7 @@
 import { pgTable, text, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 import { id, timestamps, yearColumns, yearRules, link } from './columns.js';
 import { imageUploads } from './uploads.js';
-import { styles, translations, weightedKeywords } from './lookups.js';
+import { moods, styles, translations, weightedKeywords } from './lookups.js';
 import { credits } from './artists.js';
 
 export const paintings = pgTable(
@@ -31,6 +31,11 @@ export const paintingTranslations = translations(
 export const paintingStyles = link('painting_styles', painting, {
   column: 'style_id',
   ref: () => styles.id,
+});
+
+export const paintingMoods = link('painting_moods', painting, {
+  column: 'mood_id',
+  ref: () => moods.id,
 });
 
 export const paintingKeywords = weightedKeywords('painting_keywords', painting);
