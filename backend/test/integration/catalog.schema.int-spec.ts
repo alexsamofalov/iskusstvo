@@ -11,6 +11,7 @@ import {
   keywords,
   languages,
   paintingArtists,
+  paintingKeywords,
   paintings,
   styles,
 } from '../../src/db/schema.js';
@@ -70,23 +71,43 @@ describe('catalog schema (Postgres)', () => {
     ).toEqual({ code: '23514', constraint: 'styles_names_en_check' });
   });
 
-  it('weighs keywords 1 by default and only from 1 to 10', async () => {
-    const [plain] = await db()
+  it('weighs a keyword per painting: 1 by default, only from 1 to 10', async () => {
+    const [christmas] = await db()
       .insert(keywords)
-      .values({ slug: 'village', names: { en: 'Village' } })
+      .values({ slug: 'christmas', names: { en: 'Christmas' } })
       .returning();
-    expect(plain.weight).toBe(1);
+    const [nativity, fair, other] = await db()
+      .insert(paintings)
+      .values([{ slug: 'nativity' }, { slug: 'village-fair' }, { slug: 'x' }])
+      .returning();
     await db()
-      .insert(keywords)
-      .values({ slug: 'christmas', names: { en: 'Christmas' }, weight: 3 });
+      .insert(paintingKeywords)
+      .values([
+        { ownerId: nativity.id, targetId: christmas.id, weight: 9 },
+        { ownerId: fair.id, targetId: christmas.id },
+      ]);
+    const weights = await db()
+      .select({ id: paintingKeywords.ownerId, weight: paintingKeywords.weight })
+      .from(paintingKeywords)
+      .where(eq(paintingKeywords.targetId, christmas.id));
+    // The same keyword, a different weight in each painting.
+    expect(weights).toEqual(
+      expect.arrayContaining([
+        { id: nativity.id, weight: 9 },
+        { id: fair.id, weight: 1 },
+      ]),
+    );
     for (const weight of [0, 11]) {
       expect(
         await pgError(
           db()
-            .insert(keywords)
-            .values({ slug: `w${weight}`, names: { en: 'X' }, weight }),
+            .insert(paintingKeywords)
+            .values({ ownerId: other.id, targetId: christmas.id, weight }),
         ),
-      ).toEqual({ code: '23514', constraint: 'keywords_weight_check' });
+      ).toEqual({
+        code: '23514',
+        constraint: 'painting_keywords_weight_check',
+      });
     }
   });
 

@@ -26,7 +26,7 @@ import {
  * - Vermeer (en + ru, Baroque, Dutch Republic, painter, portrait) with Girl with a Pearl
  *   Earring (c. 1665, ready image) and The Milkmaid (1657–1658);
  * - Hokusai (en only, Ukiyo-e, Japan, painter + graphic artist) with The Great Wave
- *   (1830–1832; keywords sea, weight 2, and waves, weight 5), and a portrait image;
+ *   (1830–1832; keywords sea, weight 2, and waves, weight 5, in it), and a portrait image;
  * - Tolstoy (ru only, writer, writes in Russian), no paintings;
  * - an anonymous, undated icon with no artist and no translation.
  */
@@ -62,9 +62,8 @@ export async function seedCatalog(db: Database) {
     .insert(keywords)
     .values([
       { slug: 'portrait', names: { en: 'Portrait' } },
-      { slug: 'sea', names: { en: 'Sea' }, weight: 2 },
-      // Heavier than "sea" but sorts after it by name: checks weight-first order.
-      { slug: 'waves', names: { en: 'Waves', ru: 'Волны' }, weight: 5 },
+      { slug: 'sea', names: { en: 'Sea' } },
+      { slug: 'waves', names: { en: 'Waves', ru: 'Волны' } },
     ])
     .returning();
 
@@ -187,8 +186,9 @@ export async function seedCatalog(db: Database) {
   ]);
   await db.insert(paintingKeywords).values([
     { ownerId: pearl.id, targetId: portrait.id },
-    { ownerId: wave.id, targetId: sea.id },
-    { ownerId: wave.id, targetId: wavesKeyword.id },
+    { ownerId: wave.id, targetId: sea.id, weight: 2 },
+    // Heavier than "sea" but sorts after it by name: checks weight-first order.
+    { ownerId: wave.id, targetId: wavesKeyword.id, weight: 5 },
   ]);
 
   return {

@@ -18,14 +18,12 @@ import {
   toArtistModel,
   toLanguageModel,
   toPaintingModel,
-  toKeywordModel,
   toTermModel,
 } from './catalog.mapper.js';
 import {
   ArtistConnection,
   ArtistFilter,
   ArtistModel,
-  Keyword,
   Language,
   PaintingModel,
   Term,
@@ -97,10 +95,12 @@ export class ArtistsResolver {
     return terms.map((t) => toTermModel(t, artist.locale));
   }
 
-  @ResolveField(() => [Keyword], { description: 'Heaviest first' })
+  @ResolveField(() => [Term], {
+    description: 'By name; weights belong to paintings',
+  })
   async keywords(@Parent() artist: ArtistModel, @Context() ctx: object) {
     const terms = await this.load(ctx, artist).artistKeywords.load(artist.id);
-    return terms.map((t) => toKeywordModel(t, artist.locale));
+    return terms.map((t) => toTermModel(t, artist.locale));
   }
 
   @ResolveField(() => [Term], {

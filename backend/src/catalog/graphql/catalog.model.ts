@@ -13,7 +13,9 @@ export class Term {
   name: string;
 }
 
-@ObjectType({ description: 'A keyword, named in the requested locale' })
+@ObjectType({
+  description: "A painting's keyword, named in the requested locale",
+})
 export class Keyword {
   @Field()
   slug: string;
@@ -23,7 +25,7 @@ export class Keyword {
 
   @Field(() => Int, {
     description:
-      'How much the keyword says about a work, 1 (ordinary) to 10, the same everywhere',
+      'How much the keyword says about this painting, 1 (ordinary) to 10',
   })
   weight: number;
 }
