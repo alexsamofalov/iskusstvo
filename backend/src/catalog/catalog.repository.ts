@@ -22,7 +22,6 @@ import {
   artistLanguages,
   artists,
   artistStyles,
-  bookArtists,
   artistTranslations,
   artTypes,
   professions,
@@ -135,7 +134,6 @@ const CREDITS = {
   musicTrack: musicTrackArtists,
   novel: novelArtists,
   poem: poemArtists,
-  book: bookArtists,
 } as const;
 export type CreditedWork = keyof typeof CREDITS;
 

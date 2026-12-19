@@ -23,13 +23,12 @@ import {
 } from './catalog.args.js';
 import { CatalogLoaders } from './catalog.loaders.js';
 import {
-  toArtistModel,
   toBookEntryModel,
   toBookModel,
   toLanguageModel,
   toWorkModel,
 } from './catalog.mapper.js';
-import { ArtistModel, Language } from './catalog.model.js';
+import { Language } from './catalog.model.js';
 import {
   BookConnection,
   BookEntryModel,
@@ -76,7 +75,6 @@ export class BooksResolver {
       after: pageArgs(first, after),
       filter: {
         language: filter?.language ?? undefined,
-        artist: filter?.artist ?? undefined,
         novel: filter?.novel ?? undefined,
         poem: filter?.poem ?? undefined,
       },
@@ -123,15 +121,6 @@ export class BooksResolver {
     if (!book.imageId) return null;
     const row = await this.load(ctx, book).images.load(book.imageId);
     return row ? toImageModel(row, this.publicDisk) : null;
-  }
-
-  @ResolveField(() => [ArtistModel], {
-    description:
-      'Translators, editors, illustrators, in credit order (the works credit their authors)',
-  })
-  async artists(@Parent() book: BookModel, @Context() ctx: object) {
-    const rows = await this.load(ctx, book).bookArtists.load(book.id);
-    return rows.map((row) => toArtistModel(row, book.locale));
   }
 
   @ResolveField(() => [BookEntryModel], {

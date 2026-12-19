@@ -4,7 +4,6 @@ import {
   asc,
   desc,
   eq,
-  getTableColumns,
   gt,
   inArray,
   lt,
@@ -13,8 +12,6 @@ import {
 } from 'drizzle-orm';
 import { DRIZZLE, type Database } from '../db/db.module.js';
 import {
-  artists,
-  bookArtists,
   bookNovels,
   bookPoems,
   books,
@@ -57,8 +54,6 @@ export interface EditionRow {
 export interface BookFilter {
   /** ISO 639-1 code: books in this language. */
   language?: string;
-  /** Artist slug: books this artist is credited on (translated, edited, illustrated). */
-  artist?: string;
   /** Novel slug: books that contain this novel. */
   novel?: string;
   /** Poem slug: books that contain this poem. */
@@ -113,16 +108,6 @@ export class BooksRepository {
       filter.language === undefined
         ? undefined
         : eq(books.languageCode, filter.language),
-      filter.artist === undefined
-        ? undefined
-        : inArray(
-            books.id,
-            this.db
-              .select({ id: bookArtists.workId })
-              .from(bookArtists)
-              .innerJoin(artists, eq(artists.id, bookArtists.artistId))
-              .where(eq(artists.slug, filter.artist)),
-          ),
       containing('novel', filter.novel),
       containing('poem', filter.poem),
     ];
@@ -133,19 +118,6 @@ export class BooksRepository {
       .orderBy(desc(books.id))
       .limit(first + 1);
     return { items: rows.slice(0, first), hasNextPage: rows.length > first };
-  }
-
-  /** The books each artist is credited on, earliest first (undated last). */
-  async booksByArtist(
-    artistIds: readonly string[],
-  ): Promise<Map<string, Book[]>> {
-    const rows = await this.db
-      .select({ artistId: bookArtists.artistId, ...getTableColumns(books) })
-      .from(books)
-      .innerJoin(bookArtists, eq(bookArtists.workId, books.id))
-      .where(inArray(bookArtists.artistId, [...artistIds]))
-      .orderBy(sql`${books.yearFrom} ASC NULLS LAST`, asc(books.id));
-    return groupBy(artistIds, rows, (row) => row.artistId, strip('artistId'));
   }
 
   /** What each book contains, novels and poems together, in position order. */

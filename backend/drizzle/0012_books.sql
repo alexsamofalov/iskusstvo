@@ -1,10 +1,3 @@
-CREATE TABLE "book_artists" (
-	"book_id" uuid NOT NULL,
-	"artist_id" uuid NOT NULL,
-	"position" smallint DEFAULT 0 NOT NULL,
-	CONSTRAINT "book_artists_book_id_artist_id_pk" PRIMARY KEY("book_id","artist_id")
-);
---> statement-breakpoint
 CREATE TABLE "book_novels" (
 	"book_id" uuid NOT NULL,
 	"novel_id" uuid NOT NULL,
@@ -44,8 +37,6 @@ CREATE TABLE "books" (
 	CONSTRAINT "books_years_check" CHECK (("books"."year_from" IS NULL) = ("books"."year_to" IS NULL) AND ("books"."year_to" IS NULL OR "books"."year_to" >= "books"."year_from"))
 );
 --> statement-breakpoint
-ALTER TABLE "book_artists" ADD CONSTRAINT "book_artists_book_id_books_id_fk" FOREIGN KEY ("book_id") REFERENCES "public"."books"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "book_artists" ADD CONSTRAINT "book_artists_artist_id_artists_id_fk" FOREIGN KEY ("artist_id") REFERENCES "public"."artists"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "book_novels" ADD CONSTRAINT "book_novels_book_id_books_id_fk" FOREIGN KEY ("book_id") REFERENCES "public"."books"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "book_novels" ADD CONSTRAINT "book_novels_novel_id_novels_id_fk" FOREIGN KEY ("novel_id") REFERENCES "public"."novels"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "book_poems" ADD CONSTRAINT "book_poems_book_id_books_id_fk" FOREIGN KEY ("book_id") REFERENCES "public"."books"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
@@ -53,7 +44,6 @@ ALTER TABLE "book_poems" ADD CONSTRAINT "book_poems_poem_id_poems_id_fk" FOREIGN
 ALTER TABLE "books" ADD CONSTRAINT "books_language_code_languages_code_fk" FOREIGN KEY ("language_code") REFERENCES "public"."languages"("code") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "books" ADD CONSTRAINT "books_document_id_document_uploads_id_fk" FOREIGN KEY ("document_id") REFERENCES "public"."document_uploads"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "books" ADD CONSTRAINT "books_image_id_image_uploads_id_fk" FOREIGN KEY ("image_id") REFERENCES "public"."image_uploads"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
-CREATE INDEX "book_artists_artist_id_idx" ON "book_artists" USING btree ("artist_id");--> statement-breakpoint
 CREATE INDEX "book_novels_novel_id_idx" ON "book_novels" USING btree ("novel_id");--> statement-breakpoint
 CREATE INDEX "book_poems_poem_id_idx" ON "book_poems" USING btree ("poem_id");--> statement-breakpoint
 CREATE UNIQUE INDEX "books_slug_key" ON "books" USING btree ("slug");--> statement-breakpoint

@@ -35,7 +35,7 @@ export class BookModel {
   })
   year: YearRange | null;
 
-  // language, file, cover, artists, contents: field resolvers.
+  // language, file, cover, contents: field resolvers.
 
   languageCode: string;
   documentId: string | null;
@@ -117,12 +117,6 @@ export class BookConnection {
 export class BookFilter {
   @Field({ nullable: true, description: 'ISO 639-1 code' })
   language?: string;
-
-  @Field({
-    nullable: true,
-    description: 'Artist slug: translator, editor, illustrator…',
-  })
-  artist?: string;
 
   @Field({ nullable: true, description: 'Novel slug: books containing it' })
   novel?: string;
