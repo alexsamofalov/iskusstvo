@@ -1,4 +1,5 @@
 import type { CatalogRepository } from '../catalog.repository.js';
+import type { MusicRepository } from '../music.repository.js';
 import { CatalogLoaders } from './catalog.loaders.js';
 
 function setup() {
@@ -14,7 +15,10 @@ function setup() {
   };
   return {
     repo,
-    loaders: new CatalogLoaders(repo as unknown as CatalogRepository),
+    loaders: new CatalogLoaders(
+      repo as unknown as CatalogRepository,
+      {} as MusicRepository,
+    ),
   };
 }
 

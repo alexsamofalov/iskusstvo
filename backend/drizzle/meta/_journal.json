@@ -64,6 +64,13 @@
       "when": 1797674645883,
       "tag": "0008_audio_uploads",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797675109281,
+      "tag": "0009_music_tracks",
+      "breakpoints": true
     }
   ]
 }
