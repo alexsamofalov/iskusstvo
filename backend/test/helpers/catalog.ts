@@ -1,0 +1,196 @@
+import type { Database } from '../../src/db/db.module.js';
+import {
+  artistArtTypes,
+  artistCountries,
+  artistImages,
+  artistKeywords,
+  artistLanguages,
+  artists,
+  artistStyles,
+  artistTranslations,
+  artTypes,
+  countries,
+  imageUploads,
+  keywords,
+  languages,
+  paintingArtists,
+  paintingKeywords,
+  paintings,
+  paintingStyles,
+  paintingTranslations,
+  styles,
+} from '../../src/db/schema.js';
+
+/**
+ * A small catalog for tests, inserted in creation order (ids are time-ordered):
+ * - Vermeer (en + ru, Baroque, Dutch Republic, painter, portrait) with Girl with a Pearl
+ *   Earring (c. 1665, ready image) and The Milkmaid (1657–1658);
+ * - Hokusai (en only, Ukiyo-e, Japan, painter + graphic artist) with The Great Wave
+ *   (1830–1832), and a portrait image;
+ * - Tolstoy (ru only, writer, writes in Russian), no paintings;
+ * - an anonymous, undated icon with no artist and no translation.
+ */
+export async function seedCatalog(db: Database) {
+  await db.insert(languages).values([
+    { code: 'ru', names: { en: 'Russian', ru: 'Русский' } },
+    { code: 'nl', names: { en: 'Dutch' } },
+  ]);
+  const [baroque, ukiyoE] = await db
+    .insert(styles)
+    .values([
+      { slug: 'baroque', names: { en: 'Baroque', ru: 'Барокко' } },
+      { slug: 'ukiyo-e', names: { en: 'Ukiyo-e', ru: 'Укиё-э' } },
+    ])
+    .returning();
+  const [dutchRepublic, japan, russia] = await db
+    .insert(countries)
+    .values([
+      { slug: 'dutch-republic', names: { en: 'Dutch Republic' } },
+      { slug: 'japan', isoCode: 'JP', names: { en: 'Japan', ru: 'Япония' } },
+      { slug: 'russia', isoCode: 'RU', names: { en: 'Russia' } },
+    ])
+    .returning();
+  const [painter, graphic, writer] = await db
+    .insert(artTypes)
+    .values([
+      { slug: 'painter', names: { en: 'Painter', ru: 'Художник' } },
+      { slug: 'graphic-artist', names: { en: 'Graphic artist' } },
+      { slug: 'writer', names: { en: 'Writer' } },
+    ])
+    .returning();
+  const [portrait, sea] = await db
+    .insert(keywords)
+    .values([
+      { slug: 'portrait', names: { en: 'Portrait' } },
+      { slug: 'sea', names: { en: 'Sea' } },
+    ])
+    .returning();
+
+  const insertArtist = async (slug: string, born: number, died: number) =>
+    (
+      await db
+        .insert(artists)
+        .values({ slug, birthYear: born, deathYear: died })
+        .returning()
+    )[0];
+  const vermeer = await insertArtist('johannes-vermeer', 1632, 1675);
+  const hokusai = await insertArtist('katsushika-hokusai', 1760, 1849);
+  const tolstoy = await insertArtist('leo-tolstoy', 1828, 1910);
+  await db.insert(artistTranslations).values([
+    {
+      artistId: vermeer.id,
+      locale: 'en',
+      name: 'Johannes Vermeer',
+      biography: 'Painter from Delft.',
+    },
+    { artistId: vermeer.id, locale: 'ru', name: 'Ян Вермеер', biography: null },
+    { artistId: hokusai.id, locale: 'en', name: 'Katsushika Hokusai' },
+    { artistId: tolstoy.id, locale: 'ru', name: 'Лев Толстой' },
+  ]);
+  await db.insert(artistStyles).values([
+    { ownerId: vermeer.id, targetId: baroque.id },
+    { ownerId: hokusai.id, targetId: ukiyoE.id },
+  ]);
+  await db.insert(artistCountries).values([
+    { ownerId: vermeer.id, targetId: dutchRepublic.id },
+    { ownerId: hokusai.id, targetId: japan.id },
+    { ownerId: tolstoy.id, targetId: russia.id },
+  ]);
+  await db.insert(artistArtTypes).values([
+    { ownerId: vermeer.id, targetId: painter.id },
+    { ownerId: hokusai.id, targetId: painter.id },
+    { ownerId: hokusai.id, targetId: graphic.id },
+    { ownerId: tolstoy.id, targetId: writer.id },
+  ]);
+  await db
+    .insert(artistKeywords)
+    .values([{ ownerId: vermeer.id, targetId: portrait.id }]);
+  await db
+    .insert(artistLanguages)
+    .values([{ artistId: tolstoy.id, languageCode: 'ru' }]);
+
+  const [pearlImage, hokusaiPortrait, hokusaiSketch] = await db
+    .insert(imageUploads)
+    .values([
+      {
+        originalUrl: 'https://example.com/pearl.jpg',
+        status: 'ready',
+        width: 800,
+        height: 937,
+        ratio: 800 / 937,
+        image: 'images/pearl/image.00000001.avif',
+      },
+      { originalUrl: 'https://example.com/hokusai.jpg' },
+      { originalUrl: 'https://example.com/hokusai-sketch.jpg' },
+    ])
+    .returning();
+  await db.insert(artistImages).values([
+    { artistId: hokusai.id, imageId: hokusaiSketch.id, position: 1 },
+    { artistId: hokusai.id, imageId: hokusaiPortrait.id, position: 0 },
+  ]);
+
+  const insertPainting = async (
+    slug: string,
+    years: [number, number] | null,
+    imageId: string | null = null,
+  ) =>
+    (
+      await db
+        .insert(paintings)
+        .values({
+          slug,
+          yearFrom: years?.[0] ?? null,
+          yearTo: years?.[1] ?? null,
+          yearCirca: slug === 'girl-with-a-pearl-earring',
+          imageId,
+        })
+        .returning()
+    )[0];
+  const pearl = await insertPainting(
+    'girl-with-a-pearl-earring',
+    [1665, 1665],
+    pearlImage.id,
+  );
+  const milkmaid = await insertPainting('the-milkmaid', [1657, 1658]);
+  const wave = await insertPainting('the-great-wave', [1830, 1832]);
+  const icon = await insertPainting('anonymous-icon', null);
+  await db.insert(paintingTranslations).values([
+    {
+      paintingId: pearl.id,
+      locale: 'en',
+      name: 'Girl with a Pearl Earring',
+      description: 'A girl in a turban.',
+    },
+    {
+      paintingId: pearl.id,
+      locale: 'ru',
+      name: 'Девушка с жемчужной серёжкой',
+    },
+    { paintingId: milkmaid.id, locale: 'en', name: 'The Milkmaid' },
+    {
+      paintingId: wave.id,
+      locale: 'en',
+      name: 'The Great Wave off Kanagawa',
+    },
+  ]);
+  await db.insert(paintingArtists).values([
+    { paintingId: pearl.id, artistId: vermeer.id },
+    { paintingId: milkmaid.id, artistId: vermeer.id },
+    { paintingId: wave.id, artistId: hokusai.id },
+  ]);
+  await db.insert(paintingStyles).values([
+    { ownerId: pearl.id, targetId: baroque.id },
+    { ownerId: milkmaid.id, targetId: baroque.id },
+    { ownerId: wave.id, targetId: ukiyoE.id },
+  ]);
+  await db.insert(paintingKeywords).values([
+    { ownerId: pearl.id, targetId: portrait.id },
+    { ownerId: wave.id, targetId: sea.id },
+  ]);
+
+  return {
+    artists: { vermeer, hokusai, tolstoy },
+    paintings: { pearl, milkmaid, wave, icon },
+    images: { pearlImage, hokusaiPortrait, hokusaiSketch },
+  };
+}

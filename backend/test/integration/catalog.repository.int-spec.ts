@@ -1,0 +1,224 @@
+import type { INestApplicationContext } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+import { CatalogModule } from '../../src/catalog/catalog.module.js';
+import { CatalogRepository } from '../../src/catalog/catalog.repository.js';
+import { CoreModule } from '../../src/core.module.js';
+import { ImagesModule } from '../../src/images/images.module.js';
+import { seedCatalog } from '../helpers/catalog.js';
+import { getDb, resetState } from '../helpers/services.js';
+
+describe('CatalogRepository (Postgres)', () => {
+  let app: INestApplicationContext;
+  let repo: CatalogRepository;
+  let data: Awaited<ReturnType<typeof seedCatalog>>;
+
+  beforeAll(async () => {
+    const moduleRef = await Test.createTestingModule({
+      imports: [CoreModule, ImagesModule, CatalogModule],
+    }).compile();
+    app = await moduleRef.init();
+    repo = app.get(CatalogRepository);
+    await resetState(app);
+    data = await seedCatalog(getDb(app));
+  });
+
+  afterAll(async () => {
+    await app?.close();
+  });
+
+  const slugs = (items: { slug: string }[]) => items.map((i) => i.slug);
+
+  describe('translations', () => {
+    it('returns the requested locale', async () => {
+      const artist = await repo.findArtistBySlug('johannes-vermeer', 'ru');
+      expect(artist).toMatchObject({
+        name: 'Ян Вермеер',
+        birthYear: 1632,
+        deathYear: 1675,
+      });
+    });
+
+    it('falls back to English, field by field', async () => {
+      // ru has a name but no biography: the biography comes from en.
+      expect(
+        await repo.findArtistBySlug('johannes-vermeer', 'ru'),
+      ).toMatchObject({ biography: 'Painter from Delft.' });
+      // No de translation at all: everything from en.
+      expect(
+        await repo.findArtistBySlug('katsushika-hokusai', 'de'),
+      ).toMatchObject({ name: 'Katsushika Hokusai', biography: null });
+    });
+
+    it('falls back to the slug when there is neither the locale nor English', async () => {
+      expect(await repo.findArtistBySlug('leo-tolstoy', 'en')).toMatchObject({
+        name: 'leo-tolstoy',
+      });
+      expect(
+        await repo.findPaintingBySlug('anonymous-icon', 'ru'),
+      ).toMatchObject({
+        name: 'anonymous-icon',
+        description: null,
+        yearFrom: null,
+      });
+    });
+
+    it('localizes paintings the same way', async () => {
+      expect(
+        await repo.findPaintingBySlug('girl-with-a-pearl-earring', 'ru'),
+      ).toMatchObject({
+        name: 'Девушка с жемчужной серёжкой',
+        description: 'A girl in a turban.',
+        yearFrom: 1665,
+        yearTo: 1665,
+        yearCirca: true,
+        imageId: data.images.pearlImage.id,
+      });
+    });
+
+    it('returns undefined for an unknown slug', async () => {
+      expect(await repo.findArtistBySlug('nobody', 'en')).toBeUndefined();
+      expect(await repo.findPaintingBySlug('nothing', 'en')).toBeUndefined();
+    });
+  });
+
+  describe('listArtists', () => {
+    it('lists newest first and pages by id', async () => {
+      const page1 = await repo.listArtists({ first: 2, locale: 'en' });
+      expect(slugs(page1.items)).toEqual(['leo-tolstoy', 'katsushika-hokusai']);
+      expect(page1.hasNextPage).toBe(true);
+
+      const page2 = await repo.listArtists({
+        first: 2,
+        after: page1.items[1].id,
+        locale: 'en',
+      });
+      expect(slugs(page2.items)).toEqual(['johannes-vermeer']);
+      expect(page2.hasNextPage).toBe(false);
+    });
+
+    it.each([
+      [{ style: 'baroque' }, ['johannes-vermeer']],
+      [{ artType: 'painter' }, ['katsushika-hokusai', 'johannes-vermeer']],
+      [{ artType: 'writer' }, ['leo-tolstoy']],
+      [{ country: 'japan' }, ['katsushika-hokusai']],
+      [{ keyword: 'portrait' }, ['johannes-vermeer']],
+      [{ language: 'ru' }, ['leo-tolstoy']],
+      [{ artType: 'painter', style: 'ukiyo-e' }, ['katsushika-hokusai']],
+      [{ style: 'impressionism' }, []],
+    ])('filters by %o', async (filter, expected) => {
+      const page = await repo.listArtists({ first: 10, filter, locale: 'en' });
+      expect(slugs(page.items)).toEqual(expected);
+    });
+  });
+
+  describe('listPaintings', () => {
+    it('lists newest first and pages by id', async () => {
+      const page = await repo.listPaintings({ first: 3, locale: 'en' });
+      expect(slugs(page.items)).toEqual([
+        'anonymous-icon',
+        'the-great-wave',
+        'the-milkmaid',
+      ]);
+      expect(page.hasNextPage).toBe(true);
+    });
+
+    it.each([
+      [
+        { artist: 'johannes-vermeer' },
+        ['the-milkmaid', 'girl-with-a-pearl-earring'],
+      ],
+      [{ style: 'ukiyo-e' }, ['the-great-wave']],
+      [{ keyword: 'sea' }, ['the-great-wave']],
+      // ranges overlap: 1657–1658 touches 1658; undated paintings never match a year filter
+      [
+        { yearFrom: 1658, yearTo: 1700 },
+        ['the-milkmaid', 'girl-with-a-pearl-earring'],
+      ],
+      [{ yearFrom: 1800 }, ['the-great-wave']],
+      [{ yearTo: 1660 }, ['the-milkmaid']],
+      [
+        { artist: 'johannes-vermeer', keyword: 'portrait' },
+        ['girl-with-a-pearl-earring'],
+      ],
+    ])('filters by %o', async (filter, expected) => {
+      const page = await repo.listPaintings({
+        first: 10,
+        filter,
+        locale: 'en',
+      });
+      expect(slugs(page.items)).toEqual(expected);
+    });
+  });
+
+  describe('batched lookups (one query for many owners)', () => {
+    it('termsBy returns each owner’s terms, sorted by English name, and [] for none', async () => {
+      const { vermeer, hokusai, tolstoy } = data.artists;
+      const types = await repo.termsBy('artistArtTypes', [
+        vermeer.id,
+        hokusai.id,
+        tolstoy.id,
+      ]);
+      expect(types.get(hokusai.id)).toEqual([
+        { slug: 'graphic-artist', names: { en: 'Graphic artist' } },
+        { slug: 'painter', names: { en: 'Painter', ru: 'Художник' } },
+      ]);
+      expect(
+        (await repo.termsBy('artistStyles', [tolstoy.id])).get(tolstoy.id),
+      ).toEqual([]);
+      expect(
+        slugs(
+          (
+            await repo.termsBy('paintingKeywords', [data.paintings.wave.id])
+          ).get(data.paintings.wave.id)!,
+        ),
+      ).toEqual(['sea']);
+    });
+
+    it('languagesByArtist', async () => {
+      const { tolstoy, vermeer } = data.artists;
+      const langs = await repo.languagesByArtist([tolstoy.id, vermeer.id]);
+      expect(langs.get(tolstoy.id)).toEqual([
+        { code: 'ru', names: { en: 'Russian', ru: 'Русский' } },
+      ]);
+      expect(langs.get(vermeer.id)).toEqual([]);
+    });
+
+    it('paintingsByArtist: earliest first, localized', async () => {
+      const { vermeer, tolstoy } = data.artists;
+      const byArtist = await repo.paintingsByArtist(
+        [vermeer.id, tolstoy.id],
+        'ru',
+      );
+      expect(byArtist.get(vermeer.id)?.map((p) => p.name)).toEqual([
+        'The Milkmaid',
+        'Девушка с жемчужной серёжкой',
+      ]);
+      expect(byArtist.get(vermeer.id)?.[0]).not.toHaveProperty('artistId');
+      expect(byArtist.get(tolstoy.id)).toEqual([]);
+    });
+
+    it('artistsByPainting: credited artists; none for anonymous works', async () => {
+      const { wave, icon } = data.paintings;
+      const byPainting = await repo.artistsByPainting([wave.id, icon.id], 'en');
+      expect(byPainting.get(wave.id)?.map((a) => a.name)).toEqual([
+        'Katsushika Hokusai',
+      ]);
+      expect(byPainting.get(icon.id)).toEqual([]);
+    });
+
+    it('imagesByArtist in display order, imagesById', async () => {
+      const { hokusai, vermeer } = data.artists;
+      const { hokusaiPortrait, hokusaiSketch, pearlImage } = data.images;
+      const byArtist = await repo.imagesByArtist([hokusai.id, vermeer.id]);
+      expect(byArtist.get(hokusai.id)?.map((i) => i.id)).toEqual([
+        hokusaiPortrait.id,
+        hokusaiSketch.id,
+      ]);
+      expect(byArtist.get(vermeer.id)).toEqual([]);
+      const byId = await repo.imagesById([pearlImage.id]);
+      expect(byId.get(pearlImage.id)?.originalUrl).toBe(
+        'https://example.com/pearl.jpg',
+      );
+    });
+  });
+});

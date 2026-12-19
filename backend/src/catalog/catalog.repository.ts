@@ -1,0 +1,395 @@
+import { Inject, Injectable } from '@nestjs/common';
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  getTableColumns,
+  gte,
+  inArray,
+  lt,
+  lte,
+  sql,
+  type SQL,
+} from 'drizzle-orm';
+import { alias, type PgColumn } from 'drizzle-orm/pg-core';
+import { DRIZZLE, type Database } from '../db/db.module.js';
+import {
+  artistArtTypes,
+  artistCountries,
+  artistImages,
+  artistKeywords,
+  artistLanguages,
+  artists,
+  artistStyles,
+  artistTranslations,
+  artTypes,
+  countries,
+  imageUploads,
+  keywords,
+  languages,
+  paintingArtists,
+  paintingKeywords,
+  paintings,
+  paintingStyles,
+  paintingTranslations,
+  styles,
+  type Artist,
+  type ImageUpload,
+  type Names,
+  type Painting,
+} from '../db/schema.js';
+
+/** The fallback locale: every lookup has an English name, translations fall back to it. */
+export const FALLBACK_LOCALE = 'en';
+
+/** An artist with its name and biography in the requested locale (or the fallback). */
+export interface LocalizedArtist extends Artist {
+  name: string;
+  biography: string | null;
+}
+
+export interface LocalizedPainting extends Painting {
+  name: string;
+  description: string | null;
+}
+
+/** A lookup row (style, country, keyword, art type); its label is picked per locale later. */
+export interface Term {
+  slug: string;
+  names: Names;
+}
+
+export interface CatalogLanguage {
+  code: string;
+  names: Names;
+}
+
+export interface Page<T> {
+  items: T[];
+  hasNextPage: boolean;
+}
+
+/** Each field narrows the list to artists linked to the lookup row with that slug. */
+export interface ArtistFilter {
+  style?: string;
+  artType?: string;
+  country?: string;
+  keyword?: string;
+  /** ISO 639-1 code: writers writing in this language. */
+  language?: string;
+}
+
+export interface PaintingFilter {
+  /** Artist slug. */
+  artist?: string;
+  style?: string;
+  keyword?: string;
+  /** Paintings whose year range overlaps [yearFrom, yearTo]; either end may be open. */
+  yearFrom?: number;
+  yearTo?: number;
+}
+
+export interface ListArgs<F> {
+  first: number;
+  /** The id of the last item of the previous page. */
+  after?: string;
+  filter?: F;
+  locale: string;
+}
+
+/** The lookups linked to artists and paintings, by name (the keys of GraphQL fields). */
+const TERM_LINKS = {
+  artistStyles: { link: artistStyles, lookup: styles },
+  artistCountries: { link: artistCountries, lookup: countries },
+  artistKeywords: { link: artistKeywords, lookup: keywords },
+  artistArtTypes: { link: artistArtTypes, lookup: artTypes },
+  paintingStyles: { link: paintingStyles, lookup: styles },
+  paintingKeywords: { link: paintingKeywords, lookup: keywords },
+} as const;
+export type TermLink = keyof typeof TERM_LINKS;
+
+/** All links share one shape; TypeScript can't call query methods on a union of tables. */
+function termLink(kind: TermLink) {
+  return TERM_LINKS[kind] as (typeof TERM_LINKS)['artistStyles'];
+}
+
+/** Groups rows by owner id, keeping the query's order; every requested id gets a list. */
+function groupBy<T, R>(
+  ids: readonly string[],
+  rows: T[],
+  ownerOf: (row: T) => string,
+  toItem: (row: T) => R,
+): Map<string, R[]> {
+  const groups = new Map(ids.map((id) => [id, [] as R[]]));
+  for (const row of rows) groups.get(ownerOf(row))?.push(toItem(row));
+  return groups;
+}
+
+/** Drops the owner-id column a batched query added to each row. */
+function strip<K extends string>(key: K) {
+  return <T extends Record<K, unknown>>(row: T): Omit<T, K> => {
+    const { [key]: _owner, ...rest } = row;
+    return rest;
+  };
+}
+
+/**
+ * Read side of the catalog.
+ *
+ * - Names and texts come in the requested locale, else English, else (names only) the slug,
+ *   through two LEFT JOINs on the translation table: one per locale, no subqueries.
+ * - Lists are newest first and page by id: ids are UUIDv7, so time-ordered and unique, and the
+ *   primary key is the index. `WHERE id < after` costs the same on every page.
+ * - The *By* methods take many owner ids and run one query: the GraphQL layer batches the
+ *   nested fields of a whole page through them (no N+1 queries).
+ */
+@Injectable()
+export class CatalogRepository {
+  constructor(@Inject(DRIZZLE) private readonly db: Database) {}
+
+  /** Ids of the artists or paintings linked to the lookup row with this slug (a subquery). */
+  private ownersOf(kind: TermLink, slug: string) {
+    const { link, lookup } = termLink(kind);
+    return this.db
+      .select({ id: link.ownerId })
+      .from(link)
+      .innerJoin(lookup, eq(lookup.id, link.targetId))
+      .where(eq(lookup.slug, slug));
+  }
+
+  // ─── Artists ───────────────────────────────────────────────────────────────
+
+  /** `extra`: columns of a table joined later (the owner id of a batched query). */
+  private selectArtists<
+    E extends Record<string, PgColumn> = Record<never, never>,
+  >(locale: string, extra = {} as E) {
+    const t = alias(artistTranslations, 't');
+    const en = alias(artistTranslations, 'en');
+    return this.db
+      .select({
+        ...extra,
+        ...getTableColumns(artists),
+        name: sql<string>`coalesce(${t.name}, ${en.name}, ${artists.slug})`,
+        biography: sql<
+          string | null
+        >`coalesce(${t.biography}, ${en.biography})`,
+      })
+      .from(artists)
+      .leftJoin(t, and(eq(t.artistId, artists.id), eq(t.locale, locale)))
+      .leftJoin(
+        en,
+        and(eq(en.artistId, artists.id), eq(en.locale, FALLBACK_LOCALE)),
+      )
+      .$dynamic();
+  }
+
+  async findArtistBySlug(
+    slug: string,
+    locale: string,
+  ): Promise<LocalizedArtist | undefined> {
+    const [row] = await this.selectArtists(locale).where(
+      eq(artists.slug, slug),
+    );
+    return row;
+  }
+
+  async listArtists({
+    first,
+    after,
+    filter = {},
+    locale,
+  }: ListArgs<ArtistFilter>): Promise<Page<LocalizedArtist>> {
+    const linked = (kind: TermLink, slug: string | undefined) =>
+      slug === undefined
+        ? undefined
+        : inArray(artists.id, this.ownersOf(kind, slug));
+    const conditions: (SQL | undefined)[] = [
+      after ? lt(artists.id, after) : undefined,
+      linked('artistStyles', filter.style),
+      linked('artistArtTypes', filter.artType),
+      linked('artistCountries', filter.country),
+      linked('artistKeywords', filter.keyword),
+      filter.language === undefined
+        ? undefined
+        : inArray(
+            artists.id,
+            this.db
+              .select({ id: artistLanguages.artistId })
+              .from(artistLanguages)
+              .where(eq(artistLanguages.languageCode, filter.language)),
+          ),
+    ];
+    const rows = await this.selectArtists(locale)
+      .where(and(...conditions))
+      .orderBy(desc(artists.id))
+      .limit(first + 1);
+    return { items: rows.slice(0, first), hasNextPage: rows.length > first };
+  }
+
+  /** The artists of each painting, in credit order. */
+  async artistsByPainting(
+    paintingIds: readonly string[],
+    locale: string,
+  ): Promise<Map<string, LocalizedArtist[]>> {
+    const rows = await this.selectArtists(locale, {
+      paintingId: paintingArtists.paintingId,
+    })
+      .innerJoin(paintingArtists, eq(paintingArtists.artistId, artists.id))
+      .where(inArray(paintingArtists.paintingId, [...paintingIds]))
+      .orderBy(asc(paintingArtists.position), asc(artists.id));
+    return groupBy(
+      paintingIds,
+      rows,
+      (row) => row.paintingId,
+      strip('paintingId'),
+    );
+  }
+
+  // ─── Paintings ─────────────────────────────────────────────────────────────
+
+  private selectPaintings<
+    E extends Record<string, PgColumn> = Record<never, never>,
+  >(locale: string, extra = {} as E) {
+    const t = alias(paintingTranslations, 't');
+    const en = alias(paintingTranslations, 'en');
+    return this.db
+      .select({
+        ...extra,
+        ...getTableColumns(paintings),
+        name: sql<string>`coalesce(${t.name}, ${en.name}, ${paintings.slug})`,
+        description: sql<
+          string | null
+        >`coalesce(${t.description}, ${en.description})`,
+      })
+      .from(paintings)
+      .leftJoin(t, and(eq(t.paintingId, paintings.id), eq(t.locale, locale)))
+      .leftJoin(
+        en,
+        and(eq(en.paintingId, paintings.id), eq(en.locale, FALLBACK_LOCALE)),
+      )
+      .$dynamic();
+  }
+
+  async findPaintingBySlug(
+    slug: string,
+    locale: string,
+  ): Promise<LocalizedPainting | undefined> {
+    const [row] = await this.selectPaintings(locale).where(
+      eq(paintings.slug, slug),
+    );
+    return row;
+  }
+
+  async listPaintings({
+    first,
+    after,
+    filter = {},
+    locale,
+  }: ListArgs<PaintingFilter>): Promise<Page<LocalizedPainting>> {
+    const linked = (kind: TermLink, slug: string | undefined) =>
+      slug === undefined
+        ? undefined
+        : inArray(paintings.id, this.ownersOf(kind, slug));
+    const conditions: (SQL | undefined)[] = [
+      after ? lt(paintings.id, after) : undefined,
+      linked('paintingStyles', filter.style),
+      linked('paintingKeywords', filter.keyword),
+      filter.artist === undefined
+        ? undefined
+        : inArray(
+            paintings.id,
+            this.db
+              .select({ id: paintingArtists.paintingId })
+              .from(paintingArtists)
+              .innerJoin(artists, eq(artists.id, paintingArtists.artistId))
+              .where(eq(artists.slug, filter.artist)),
+          ),
+      // Ranges overlap when each starts before the other ends; undated paintings drop out.
+      filter.yearFrom === undefined
+        ? undefined
+        : gte(paintings.yearTo, filter.yearFrom),
+      filter.yearTo === undefined
+        ? undefined
+        : lte(paintings.yearFrom, filter.yearTo),
+    ];
+    const rows = await this.selectPaintings(locale)
+      .where(and(...conditions))
+      .orderBy(desc(paintings.id))
+      .limit(first + 1);
+    return { items: rows.slice(0, first), hasNextPage: rows.length > first };
+  }
+
+  /** Each artist's paintings, earliest first (undated last). */
+  async paintingsByArtist(
+    artistIds: readonly string[],
+    locale: string,
+  ): Promise<Map<string, LocalizedPainting[]>> {
+    const rows = await this.selectPaintings(locale, {
+      artistId: paintingArtists.artistId,
+    })
+      .innerJoin(paintingArtists, eq(paintingArtists.paintingId, paintings.id))
+      .where(inArray(paintingArtists.artistId, [...artistIds]))
+      .orderBy(sql`${paintings.yearFrom} ASC NULLS LAST`, asc(paintings.id));
+    return groupBy(artistIds, rows, (row) => row.artistId, strip('artistId'));
+  }
+
+  // ─── Lookups and images ────────────────────────────────────────────────────
+
+  /** The lookup rows linked to each owner (artist or painting), by English name. */
+  async termsBy(
+    kind: TermLink,
+    ownerIds: readonly string[],
+  ): Promise<Map<string, Term[]>> {
+    const { link, lookup } = termLink(kind);
+    const rows = await this.db
+      .select({ ownerId: link.ownerId, slug: lookup.slug, names: lookup.names })
+      .from(link)
+      .innerJoin(lookup, eq(lookup.id, link.targetId))
+      .where(inArray(link.ownerId, [...ownerIds]))
+      .orderBy(sql`${lookup.names}->>'en'`);
+    return groupBy(ownerIds, rows, (row) => row.ownerId, strip('ownerId'));
+  }
+
+  async languagesByArtist(
+    artistIds: readonly string[],
+  ): Promise<Map<string, CatalogLanguage[]>> {
+    const rows = await this.db
+      .select({
+        artistId: artistLanguages.artistId,
+        code: languages.code,
+        names: languages.names,
+      })
+      .from(artistLanguages)
+      .innerJoin(languages, eq(languages.code, artistLanguages.languageCode))
+      .where(inArray(artistLanguages.artistId, [...artistIds]))
+      .orderBy(asc(languages.code));
+    return groupBy(artistIds, rows, (row) => row.artistId, strip('artistId'));
+  }
+
+  /** Each artist's images, in display order. */
+  async imagesByArtist(
+    artistIds: readonly string[],
+  ): Promise<Map<string, ImageUpload[]>> {
+    const rows = await this.db
+      .select({ artistId: artistImages.artistId, image: imageUploads })
+      .from(artistImages)
+      .innerJoin(imageUploads, eq(imageUploads.id, artistImages.imageId))
+      .where(inArray(artistImages.artistId, [...artistIds]))
+      .orderBy(asc(artistImages.position), asc(imageUploads.id));
+    return groupBy(
+      artistIds,
+      rows,
+      (row) => row.artistId,
+      (row) => row.image,
+    );
+  }
+
+  async imagesById(ids: readonly string[]): Promise<Map<string, ImageUpload>> {
+    const rows = await this.db
+      .select()
+      .from(imageUploads)
+      .where(inArray(imageUploads.id, [...ids]));
+    return new Map(rows.map((row) => [row.id, row]));
+  }
+}
