@@ -28,7 +28,7 @@ const ARTIST = /* GraphQL */ `
         slug
         name
       }
-      artTypes {
+      professions {
         slug
         name
       }
@@ -129,7 +129,7 @@ describe('Catalog GraphQL API (e2e)', () => {
       deathYear: 1675,
       styles: [{ slug: 'baroque', name: 'Барокко' }],
       countries: [{ slug: 'dutch-republic', name: 'Dutch Republic' }],
-      artTypes: [{ slug: 'painter', name: 'Художник' }],
+      professions: [{ slug: 'painter', name: 'Художник' }],
       keywords: [{ slug: 'portrait' }],
       languages: [],
       images: [],
@@ -159,12 +159,12 @@ describe('Catalog GraphQL API (e2e)', () => {
 
   it('serves a writer with languages and an artist with images', async () => {
     const tolstoy = await gql<{
-      artist: { name: string; languages: unknown[]; artTypes: unknown[] };
+      artist: { name: string; languages: unknown[]; professions: unknown[] };
     }>(ARTIST, { slug: 'leo-tolstoy', locale: 'ru' });
     expect(tolstoy.data!.artist).toMatchObject({
       name: 'Лев Толстой',
       languages: [{ code: 'ru', name: 'Русский' }],
-      artTypes: [{ slug: 'writer', name: 'Writer' }],
+      professions: [{ slug: 'writer', name: 'Writer' }],
     });
 
     const hokusai = await gql<{ artist: { images: { id: string }[] } }>(
@@ -253,11 +253,70 @@ describe('Catalog GraphQL API (e2e)', () => {
     ]);
   });
 
+  it('lists styles with their art types, and the styles of one art type', async () => {
+    const res = await gql<{
+      all: { slug: string; name: string; artTypes: unknown[] }[];
+      music: { slug: string }[];
+      artTypes: { slug: string; name: string }[];
+    }>(
+      `query {
+        all: styles(locale: "ru") { slug name artTypes { slug name } }
+        music: styles(artType: "music") { slug }
+        artTypes(locale: "ru") { slug name }
+      }`,
+    );
+    expect(res.errors).toBeUndefined();
+    expect(res.data!.all).toEqual([
+      {
+        slug: 'baroque',
+        name: 'Барокко',
+        artTypes: [
+          { slug: 'music', name: 'Музыка' },
+          { slug: 'painting', name: 'Живопись' },
+        ],
+      },
+      {
+        slug: 'ukiyo-e',
+        name: 'Укиё-э',
+        artTypes: [
+          { slug: 'graphic-art', name: 'Graphic art' }, // no ru name: English
+          { slug: 'painting', name: 'Живопись' },
+        ],
+      },
+    ]);
+    expect(res.data!.music).toEqual([{ slug: 'baroque' }]);
+    expect(res.data!.artTypes.map((t) => t.slug)).toEqual([
+      'graphic-art',
+      'music',
+      'painting',
+    ]);
+  });
+
+  it('loads the art types of nested styles in one query', async () => {
+    const artTypesByStyle = vi.spyOn(
+      app.get(CatalogRepository),
+      'artTypesByStyle',
+    );
+    const res = await gql<{
+      artists: {
+        edges: { node: { styles: { artTypes: { slug: string }[] }[] } }[];
+      };
+    }>(`query { artists { edges { node { styles { artTypes { slug } } } } } }`);
+    expect(res.errors).toBeUndefined();
+    const vermeer = res.data!.artists.edges.at(-1)!.node;
+    expect(vermeer.styles[0].artTypes.map((t) => t.slug)).toEqual([
+      'music',
+      'painting',
+    ]);
+    expect(artTypesByStyle).toHaveBeenCalledTimes(1);
+    artTypesByStyle.mockRestore();
+  });
+
   it('filters artists', async () => {
     const res = await gql<{
       artists: { edges: { node: { slug: string } }[] };
     }>(
-      `query { artists(filter: { artType: "painter" }) { edges { node { slug } } } }`,
+      `query { artists(filter: { profession: "painter" }) { edges { node { slug } } } }`,
     );
     expect(res.data!.artists.edges.map((e) => e.node.slug)).toEqual([
       'katsushika-hokusai',
@@ -278,6 +337,7 @@ describe('Catalog GraphQL API (e2e)', () => {
 
   it.each([
     [`{ artists(locale: "en-US") { edges { cursor } } }`, /ISO 639/],
+    [`{ styles(locale: "xx-YY") { slug } }`, /ISO 639/],
     [`{ artists(first: 0) { edges { cursor } } }`, /between 1 and 100/],
     [`{ paintings(after: "nope") { edges { cursor } } }`, /Invalid cursor/],
     [

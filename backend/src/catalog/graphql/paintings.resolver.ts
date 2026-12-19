@@ -11,10 +11,11 @@ import { InjectDisk, type StorageDisk } from '@nestjs/storage';
 import { ImageModel } from '../../images/graphql/image.model.js';
 import { toImageModel } from '../../images/graphql/image.mapper.js';
 import { PUBLIC_DISK } from '../../storage/storage.config.js';
-import { CatalogRepository, FALLBACK_LOCALE } from '../catalog.repository.js';
+import { CatalogRepository } from '../catalog.repository.js';
 import {
   badInput,
   checkLocale,
+  LOCALE_ARG,
   pageArgs,
   toConnection,
 } from './catalog.args.js';
@@ -23,7 +24,7 @@ import {
   toArtistModel,
   toKeywordModel,
   toPaintingModel,
-  toTermModel,
+  toStyleModel,
 } from './catalog.mapper.js';
 import {
   ArtistModel,
@@ -31,14 +32,8 @@ import {
   PaintingConnection,
   PaintingFilter,
   PaintingModel,
-  Term,
+  StyleModel,
 } from './catalog.model.js';
-
-const LOCALE_ARG = {
-  type: () => String,
-  defaultValue: FALLBACK_LOCALE,
-  description: 'ISO 639-1 code for names and texts; English is the fallback',
-} as const;
 
 @Resolver(() => PaintingModel)
 export class PaintingsResolver {
@@ -91,12 +86,12 @@ export class PaintingsResolver {
     return this.loaders.for(context, painting.locale);
   }
 
-  @ResolveField(() => [Term])
+  @ResolveField(() => [StyleModel])
   async styles(@Parent() painting: PaintingModel, @Context() ctx: object) {
     const terms = await this.load(ctx, painting).paintingStyles.load(
       painting.id,
     );
-    return terms.map((t) => toTermModel(t, painting.locale));
+    return terms.map((t) => toStyleModel(t, painting.locale));
   }
 
   @ResolveField(() => [Keyword], { description: 'Heaviest first' })

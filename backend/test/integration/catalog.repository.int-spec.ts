@@ -98,12 +98,12 @@ describe('CatalogRepository (Postgres)', () => {
 
     it.each([
       [{ style: 'baroque' }, ['johannes-vermeer']],
-      [{ artType: 'painter' }, ['katsushika-hokusai', 'johannes-vermeer']],
-      [{ artType: 'writer' }, ['leo-tolstoy']],
+      [{ profession: 'painter' }, ['katsushika-hokusai', 'johannes-vermeer']],
+      [{ profession: 'writer' }, ['leo-tolstoy']],
       [{ country: 'japan' }, ['katsushika-hokusai']],
       [{ keyword: 'portrait' }, ['johannes-vermeer']],
       [{ language: 'ru' }, ['leo-tolstoy']],
-      [{ artType: 'painter', style: 'ukiyo-e' }, ['katsushika-hokusai']],
+      [{ profession: 'painter', style: 'ukiyo-e' }, ['katsushika-hokusai']],
       [{ style: 'impressionism' }, []],
     ])('filters by %o', async (filter, expected) => {
       const page = await repo.listArtists({ first: 10, filter, locale: 'en' });
@@ -150,10 +150,36 @@ describe('CatalogRepository (Postgres)', () => {
     });
   });
 
+  describe('styles and art types', () => {
+    it('listStyles: all by English name, or only those of one art type', async () => {
+      expect(slugs(await repo.listStyles())).toEqual(['baroque', 'ukiyo-e']);
+      expect(slugs(await repo.listStyles('music'))).toEqual(['baroque']);
+      expect(slugs(await repo.listStyles('graphic-art'))).toEqual(['ukiyo-e']);
+      expect(await repo.listStyles('film')).toEqual([]); // unknown art type
+    });
+
+    it('listArtTypes: by English name', async () => {
+      expect(slugs(await repo.listArtTypes())).toEqual([
+        'graphic-art',
+        'music',
+        'painting',
+      ]);
+    });
+
+    it('artTypesByStyle: keyed by style slug, [] for none', async () => {
+      const byStyle = await repo.artTypesByStyle(['baroque', 'nope']);
+      expect(byStyle.get('baroque')).toEqual([
+        { slug: 'music', names: { en: 'Music', ru: 'Музыка' } },
+        { slug: 'painting', names: { en: 'Painting', ru: 'Живопись' } },
+      ]);
+      expect(byStyle.get('nope')).toEqual([]);
+    });
+  });
+
   describe('batched lookups (one query for many owners)', () => {
     it('termsBy returns each owner’s terms, sorted by English name, and [] for none', async () => {
       const { vermeer, hokusai, tolstoy } = data.artists;
-      const types = await repo.termsBy('artistArtTypes', [
+      const types = await repo.termsBy('artistProfessions', [
         vermeer.id,
         hokusai.id,
         tolstoy.id,

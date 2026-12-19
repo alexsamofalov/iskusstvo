@@ -1,5 +1,6 @@
-// Reference data for the catalog (languages, countries, art types, styles, keywords) and an
-// optional demo (two artists with one painting each). Idempotent: rows that exist are kept.
+// Reference data for the catalog (languages, countries, professions, art types, styles and the
+// art types they apply to, keywords) and an optional demo (two artists with one painting each).
+// Idempotent: rows that exist are kept.
 // Self-contained like migrate.ts: runs with `node src/db/seed.ts` (`make seed`, `make seed demo=1`).
 import pg from 'pg';
 
@@ -30,7 +31,7 @@ const COUNTRIES: [slug: string, iso: string | null, names: Names][] = [
   ['germany', 'DE', { en: 'Germany', ru: 'Германия' }],
 ];
 
-const ART_TYPES: Term[] = [
+const PROFESSIONS: Term[] = [
   ['painter', { en: 'Painter', ru: 'Художник' }],
   ['graphic-artist', { en: 'Graphic artist', ru: 'График' }],
   ['writer', { en: 'Writer', ru: 'Писатель' }],
@@ -38,6 +39,19 @@ const ART_TYPES: Term[] = [
   ['sculptor', { en: 'Sculptor', ru: 'Скульптор' }],
   ['architect', { en: 'Architect', ru: 'Архитектор' }],
   ['photographer', { en: 'Photographer', ru: 'Фотограф' }],
+];
+
+/** Kinds of art; styles say which of them they apply to (STYLE_ART_TYPES). */
+const ART_TYPES: Term[] = [
+  ['painting', { en: 'Painting', ru: 'Живопись' }],
+  ['graphic-art', { en: 'Graphic art', ru: 'Графика' }],
+  ['sculpture', { en: 'Sculpture', ru: 'Скульптура' }],
+  ['architecture', { en: 'Architecture', ru: 'Архитектура' }],
+  ['photography', { en: 'Photography', ru: 'Фотография' }],
+  ['music', { en: 'Music', ru: 'Музыка' }],
+  ['novel', { en: 'Novel', ru: 'Роман' }],
+  ['poem', { en: 'Poem', ru: 'Стихотворение' }],
+  ['film', { en: 'Film', ru: 'Кино' }],
 ];
 
 const STYLES: Term[] = [
@@ -53,6 +67,25 @@ const STYLES: Term[] = [
   ['impressionism', { en: 'Impressionism', ru: 'Импрессионизм' }],
   ['avant-garde', { en: 'Avant-garde', ru: 'Авангард' }],
 ];
+
+/** Which kinds of art each style applies to. Links are only added: removing one is manual. */
+const STYLE_ART_TYPES: Record<string, string[]> = {
+  renaissance: ['painting', 'sculpture', 'architecture', 'music', 'poem'],
+  baroque: ['painting', 'sculpture', 'architecture', 'music', 'poem'],
+  'dutch-golden-age': ['painting'],
+  'ukiyo-e': ['painting', 'graphic-art'],
+  romanticism: ['painting', 'music', 'novel', 'poem'],
+  realism: ['painting', 'novel', 'film'],
+  impressionism: ['painting', 'music'],
+  'avant-garde': [
+    'painting',
+    'sculpture',
+    'architecture',
+    'music',
+    'poem',
+    'film',
+  ],
+};
 
 const KEYWORDS: Term[] = [
   ['portrait', { en: 'Portrait', ru: 'Портрет' }],
@@ -80,6 +113,7 @@ async function seedReference(db: pg.ClientBase): Promise<void> {
   }
   for (const [table, rows] of [
     ['keywords', KEYWORDS],
+    ['professions', PROFESSIONS],
     ['art_types', ART_TYPES],
     ['styles', STYLES],
   ] as const) {
@@ -90,6 +124,14 @@ async function seedReference(db: pg.ClientBase): Promise<void> {
       );
     }
   }
+  for (const [style, artTypes] of Object.entries(STYLE_ART_TYPES)) {
+    await db.query(
+      `INSERT INTO style_art_types (style_id, art_type_id)
+       SELECT s.id, t.id FROM styles s, art_types t
+       WHERE s.slug = $1 AND t.slug = ANY($2) ON CONFLICT DO NOTHING`,
+      [style, artTypes],
+    );
+  }
 }
 
 interface DemoArtist {
@@ -99,7 +141,7 @@ interface DemoArtist {
   translations: Record<'en' | 'ru', { name: string; biography: string }>;
   styles: string[];
   countries: string[];
-  artTypes: string[];
+  professions: string[];
   keywords: string[];
   painting: {
     slug: string;
@@ -133,7 +175,7 @@ const DEMO: DemoArtist[] = [
     },
     styles: ['baroque', 'dutch-golden-age'],
     countries: ['dutch-republic'],
-    artTypes: ['painter'],
+    professions: ['painter'],
     keywords: ['genre-scene'],
     painting: {
       slug: 'girl-with-a-pearl-earring',
@@ -172,7 +214,7 @@ const DEMO: DemoArtist[] = [
     },
     styles: ['ukiyo-e'],
     countries: ['japan'],
-    artTypes: ['painter', 'graphic-artist'],
+    professions: ['painter', 'graphic-artist'],
     keywords: ['woodblock-print'],
     painting: {
       slug: 'the-great-wave-off-kanagawa',
@@ -267,12 +309,12 @@ async function seedDemo(db: pg.ClientBase): Promise<void> {
     );
     await link(
       db,
-      'artist_art_types',
+      'artist_professions',
       'artist_id',
       artistId,
-      'art_type_id',
-      'art_types',
-      a.artTypes,
+      'profession_id',
+      'professions',
+      a.professions,
     );
     await link(
       db,

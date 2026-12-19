@@ -1,6 +1,7 @@
 import type { Database } from '../../src/db/db.module.js';
 import {
-  artistArtTypes,
+  artTypes,
+  artistProfessions,
   artistCountries,
   artistImages,
   artistKeywords,
@@ -8,7 +9,7 @@ import {
   artists,
   artistStyles,
   artistTranslations,
-  artTypes,
+  professions,
   countries,
   imageUploads,
   keywords,
@@ -18,6 +19,7 @@ import {
   paintings,
   paintingStyles,
   paintingTranslations,
+  styleArtTypes,
   styles,
 } from '../../src/db/schema.js';
 
@@ -28,7 +30,9 @@ import {
  * - Hokusai (en only, Ukiyo-e, Japan, painter + graphic artist) with The Great Wave
  *   (1830–1832; keywords sea, weight 2, and waves, weight 5, in it), and a portrait image;
  * - Tolstoy (ru only, writer, writes in Russian), no paintings;
- * - an anonymous, undated icon with no artist and no translation.
+ * - an anonymous, undated icon with no artist and no translation;
+ * - art types painting, graphic art and music: Baroque applies to painting and music, Ukiyo-e
+ *   to painting and graphic art.
  */
 export async function seedCatalog(db: Database) {
   await db.insert(languages).values([
@@ -42,6 +46,20 @@ export async function seedCatalog(db: Database) {
       { slug: 'ukiyo-e', names: { en: 'Ukiyo-e', ru: 'Укиё-э' } },
     ])
     .returning();
+  const [painting, graphicArt, music] = await db
+    .insert(artTypes)
+    .values([
+      { slug: 'painting', names: { en: 'Painting', ru: 'Живопись' } },
+      { slug: 'graphic-art', names: { en: 'Graphic art' } },
+      { slug: 'music', names: { en: 'Music', ru: 'Музыка' } },
+    ])
+    .returning();
+  await db.insert(styleArtTypes).values([
+    { ownerId: baroque.id, targetId: painting.id },
+    { ownerId: baroque.id, targetId: music.id },
+    { ownerId: ukiyoE.id, targetId: painting.id },
+    { ownerId: ukiyoE.id, targetId: graphicArt.id },
+  ]);
   const [dutchRepublic, japan, russia] = await db
     .insert(countries)
     .values([
@@ -51,7 +69,7 @@ export async function seedCatalog(db: Database) {
     ])
     .returning();
   const [painter, graphic, writer] = await db
-    .insert(artTypes)
+    .insert(professions)
     .values([
       { slug: 'painter', names: { en: 'Painter', ru: 'Художник' } },
       { slug: 'graphic-artist', names: { en: 'Graphic artist' } },
@@ -97,7 +115,7 @@ export async function seedCatalog(db: Database) {
     { ownerId: hokusai.id, targetId: japan.id },
     { ownerId: tolstoy.id, targetId: russia.id },
   ]);
-  await db.insert(artistArtTypes).values([
+  await db.insert(artistProfessions).values([
     { ownerId: vermeer.id, targetId: painter.id },
     { ownerId: hokusai.id, targetId: painter.id },
     { ownerId: hokusai.id, targetId: graphic.id },

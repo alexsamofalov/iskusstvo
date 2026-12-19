@@ -16,6 +16,7 @@ import {
   toArtistModel,
   toLanguageModel,
   toPaintingModel,
+  toStyleModel,
   toTermModel,
 } from './catalog.mapper.js';
 
@@ -39,6 +40,12 @@ const painting = (
 });
 
 describe('catalog mapper', () => {
+  it('keeps the locale on a style for its nested art types', () => {
+    expect(
+      toStyleModel({ slug: 'baroque', names: { en: 'Baroque' } }, 'ru'),
+    ).toEqual({ slug: 'baroque', name: 'Baroque', locale: 'ru' });
+  });
+
   it('picks the label in the locale, else English', () => {
     const names = { en: 'Baroque', ru: 'Барокко' };
     expect(pickName(names, 'ru')).toBe('Барокко');

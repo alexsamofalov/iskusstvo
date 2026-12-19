@@ -23,8 +23,8 @@ import { imageUploads } from './schema.js';
  * Translations:
  * - artists and paintings keep their names and long texts in *_translations tables, one row
  *   per (entity, locale): a new language is new rows, never a new column;
- * - lookup tables (languages, countries, art types, styles, keywords) keep their short labels
- *   in `names` jsonb, e.g. {"en": "Baroque", "ru": "Барокко"}.
+ * - lookup tables (languages, countries, professions, art types, styles, keywords) keep their
+ *   short labels in `names` jsonb, e.g. {"en": "Baroque", "ru": "Барокко"}.
  * English (`en`) is the required fallback in both: every lookup has an `en` name, and the API
  * falls back to the `en` translation when the requested one is missing.
  */
@@ -82,12 +82,12 @@ export const countries = pgTable(
 );
 
 /** What an artist does: painter, writer, sculptor… */
-export const artTypes = pgTable(
-  'art_types',
+export const professions = pgTable(
+  'professions',
   { id: id(), slug: text('slug').notNull(), names: names() },
   (t) => [
-    uniqueIndex('art_types_slug_key').on(t.slug),
-    hasEnglishName('art_types', t.names),
+    uniqueIndex('professions_slug_key').on(t.slug),
+    hasEnglishName('professions', t.names),
   ],
 );
 
@@ -98,6 +98,16 @@ export const styles = pgTable(
   (t) => [
     uniqueIndex('styles_slug_key').on(t.slug),
     hasEnglishName('styles', t.names),
+  ],
+);
+
+/** Kinds of art: painting, sculpture, music, novel, poem, film… */
+export const artTypes = pgTable(
+  'art_types',
+  { id: id(), slug: text('slug').notNull(), names: names() },
+  (t) => [
+    uniqueIndex('art_types_slug_key').on(t.slug),
+    hasEnglishName('art_types', t.names),
   ],
 );
 
@@ -149,7 +159,7 @@ export const artistTranslations = pgTable(
 );
 
 /**
- * A many-to-many link from an artist or a painting to a lookup row. Deleting the owner deletes
+ * A many-to-many link from an owner (artist, painting, style) to a lookup row. Deleting the owner deletes
  * its links; a lookup row still in use can't be deleted. The lookup side is indexed for filters.
  */
 function link<const T extends string>(
@@ -172,6 +182,17 @@ function link<const T extends string>(
   );
 }
 
+/**
+ * The kinds of art a style applies to: Romanticism → painting, music, novel, poem; Ukiyo-e →
+ * painting, graphic art. Deleting a style deletes its links; a kind of art in use can't be
+ * deleted.
+ */
+export const styleArtTypes = link(
+  'style_art_types',
+  { column: 'style_id', ref: () => styles.id },
+  { column: 'art_type_id', ref: () => artTypes.id },
+);
+
 const artist = { column: 'artist_id', ref: () => artists.id };
 export const artistStyles = link('artist_styles', artist, {
   column: 'style_id',
@@ -185,9 +206,9 @@ export const artistKeywords = link('artist_keywords', artist, {
   column: 'keyword_id',
   ref: () => keywords.id,
 });
-export const artistArtTypes = link('artist_art_types', artist, {
-  column: 'art_type_id',
-  ref: () => artTypes.id,
+export const artistProfessions = link('artist_professions', artist, {
+  column: 'profession_id',
+  ref: () => professions.id,
 });
 
 /** The languages a writer writes in (keyed by ISO code, not a uuid). */

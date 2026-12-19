@@ -15,7 +15,7 @@ import {
 import { alias, type PgColumn } from 'drizzle-orm/pg-core';
 import { DRIZZLE, type Database } from '../db/db.module.js';
 import {
-  artistArtTypes,
+  artistProfessions,
   artistCountries,
   artistImages,
   artistKeywords,
@@ -24,6 +24,7 @@ import {
   artistStyles,
   artistTranslations,
   artTypes,
+  professions,
   countries,
   imageUploads,
   keywords,
@@ -33,6 +34,7 @@ import {
   paintings,
   paintingStyles,
   paintingTranslations,
+  styleArtTypes,
   styles,
   type Artist,
   type ImageUpload,
@@ -54,7 +56,7 @@ export interface LocalizedPainting extends Painting {
   description: string | null;
 }
 
-/** A lookup row (style, country, keyword, art type); its label is picked per locale later. */
+/** A lookup row (style, country, keyword, profession); its label is picked per locale later. */
 export interface Term {
   slug: string;
   names: Names;
@@ -78,7 +80,7 @@ export interface Page<T> {
 /** Each field narrows the list to artists linked to the lookup row with that slug. */
 export interface ArtistFilter {
   style?: string;
-  artType?: string;
+  profession?: string;
   country?: string;
   keyword?: string;
   /** ISO 639-1 code: writers writing in this language. */
@@ -108,7 +110,7 @@ const TERM_LINKS = {
   artistStyles: { link: artistStyles, lookup: styles },
   artistCountries: { link: artistCountries, lookup: countries },
   artistKeywords: { link: artistKeywords, lookup: keywords },
-  artistArtTypes: { link: artistArtTypes, lookup: artTypes },
+  artistProfessions: { link: artistProfessions, lookup: professions },
   paintingStyles: { link: paintingStyles, lookup: styles },
   paintingKeywords: { link: paintingKeywords, lookup: keywords },
 } as const;
@@ -212,7 +214,7 @@ export class CatalogRepository {
     const conditions: (SQL | undefined)[] = [
       after ? lt(artists.id, after) : undefined,
       linked('artistStyles', filter.style),
-      linked('artistArtTypes', filter.artType),
+      linked('artistProfessions', filter.profession),
       linked('artistCountries', filter.country),
       linked('artistKeywords', filter.keyword),
       filter.language === undefined
@@ -340,6 +342,51 @@ export class CatalogRepository {
   }
 
   // ─── Lookups and images ────────────────────────────────────────────────────
+
+  /** Every style, by English name; with `artType`, only the styles that apply to it. */
+  async listStyles(artType?: string): Promise<Term[]> {
+    const query = this.db
+      .select({ slug: styles.slug, names: styles.names })
+      .from(styles)
+      .$dynamic();
+    if (artType !== undefined)
+      query
+        .innerJoin(styleArtTypes, eq(styleArtTypes.ownerId, styles.id))
+        .innerJoin(artTypes, eq(artTypes.id, styleArtTypes.targetId))
+        .where(eq(artTypes.slug, artType));
+    return query.orderBy(sql`${styles.names}->>'en'`);
+  }
+
+  /** Every kind of art, by English name. */
+  async listArtTypes(): Promise<Term[]> {
+    return this.db
+      .select({ slug: artTypes.slug, names: artTypes.names })
+      .from(artTypes)
+      .orderBy(sql`${artTypes.names}->>'en'`);
+  }
+
+  /** The kinds of art each style applies to, by English name; keyed by style slug. */
+  async artTypesByStyle(
+    styleSlugs: readonly string[],
+  ): Promise<Map<string, Term[]>> {
+    const rows = await this.db
+      .select({
+        styleSlug: styles.slug,
+        slug: artTypes.slug,
+        names: artTypes.names,
+      })
+      .from(styleArtTypes)
+      .innerJoin(styles, eq(styles.id, styleArtTypes.ownerId))
+      .innerJoin(artTypes, eq(artTypes.id, styleArtTypes.targetId))
+      .where(inArray(styles.slug, [...styleSlugs]))
+      .orderBy(sql`${artTypes.names}->>'en'`);
+    return groupBy(
+      styleSlugs,
+      rows,
+      (row) => row.styleSlug,
+      strip('styleSlug'),
+    );
+  }
 
   /** The lookup rows linked to each owner (artist or painting), by English name. */
   async termsBy(

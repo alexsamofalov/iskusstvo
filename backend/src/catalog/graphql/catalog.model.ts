@@ -3,7 +3,7 @@ import { PageInfo } from '../../images/graphql/image.model.js';
 
 @ObjectType({
   description:
-    'A lookup value (style, country, keyword, art type), named in the requested locale',
+    'A lookup value (country, keyword, profession, art type), named in the requested locale',
 })
 export class Term {
   @Field()
@@ -11,6 +11,21 @@ export class Term {
 
   @Field({ description: 'In the requested locale, else English' })
   name: string;
+}
+
+@ObjectType('Style', {
+  description: 'An artistic style or movement, named in the requested locale',
+})
+export class StyleModel {
+  @Field()
+  slug: string;
+
+  @Field({ description: 'In the requested locale, else English' })
+  name: string;
+
+  // artTypes: field resolver.
+  /** The locale the nested fields are resolved in (not exposed). */
+  locale: string;
 }
 
 @ObjectType({
@@ -76,7 +91,7 @@ export class ArtistModel {
   @Field(() => Int, { nullable: true })
   deathYear: number | null;
 
-  // styles, countries, languages, keywords, artTypes, images, paintings: field resolvers.
+  // styles, countries, languages, keywords, professions, images, paintings: field resolvers.
 
   /** The locale the nested fields are resolved in (not exposed). */
   locale: string;
@@ -151,7 +166,7 @@ export class ArtistFilter {
   style?: string;
 
   @Field({ nullable: true })
-  artType?: string;
+  profession?: string;
 
   @Field({ nullable: true })
   country?: string;

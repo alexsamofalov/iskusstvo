@@ -11,6 +11,7 @@ import type {
   Keyword,
   Language,
   PaintingModel,
+  StyleModel,
   Term as TermModel,
 } from './catalog.model.js';
 
@@ -21,6 +22,10 @@ export function pickName(names: Names, locale: string): string {
 
 export function toTermModel(term: Term, locale: string): TermModel {
   return { slug: term.slug, name: pickName(term.names, locale) };
+}
+
+export function toStyleModel(term: Term, locale: string): StyleModel {
+  return { slug: term.slug, name: pickName(term.names, locale), locale };
 }
 
 export function toKeywordModel(term: WeightedTerm, locale: string): Keyword {
