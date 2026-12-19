@@ -1,6 +1,6 @@
 import { GraphQLError } from 'graphql';
-import { FALLBACK_LOCALE } from '../shared/catalog.types.js';
-import { decodeIdCursor, encodeIdCursor, LOCALE_RE } from './catalog.mapper.js';
+import { FALLBACK_LOCALE } from '../catalog.types.js';
+import { decodeIdCursor, encodeIdCursor, LOCALE_RE } from './common.mapper.js';
 
 export const MAX_PAGE_SIZE = 100;
 
@@ -45,4 +45,18 @@ export function toConnection<T extends { id: string }>(
     edges,
     pageInfo: { hasNextPage, endCursor: edges.at(-1)?.cursor ?? null },
   };
+}
+
+/** The year filter of a list: both ends optional, but `yearFrom` not after `yearTo`. */
+export function checkYears(
+  filter: {
+    yearFrom?: number | null;
+    yearTo?: number | null;
+  } | null,
+): { yearFrom?: number; yearTo?: number } {
+  const yearFrom = filter?.yearFrom ?? undefined;
+  const yearTo = filter?.yearTo ?? undefined;
+  if (yearFrom !== undefined && yearTo !== undefined && yearFrom > yearTo)
+    badInput('yearFrom must not be after yearTo');
+  return { yearFrom, yearTo };
 }

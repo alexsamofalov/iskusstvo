@@ -15,31 +15,27 @@ import { toImageModel } from '../../images/graphql/image.mapper.js';
 import { PUBLIC_DISK } from '../../storage/storage.config.js';
 import { MusicRepository } from '../music.repository.js';
 import {
-  badInput,
   checkLocale,
   LOCALE_ARG,
   pageArgs,
   toConnection,
-} from './catalog.args.js';
+  checkYears,
+} from '../shared/graphql/catalog.args.js';
 import { CatalogLoaders } from './catalog.loaders.js';
+import { toArtistModel, toStyleModel, toTrackModel } from './catalog.mapper.js';
 import {
-  toArtistModel,
   toKeywordModel,
   toLanguageModel,
-  toStyleModel,
   toTermModel,
-  toTrackModel,
-} from './catalog.mapper.js';
+} from '../shared/graphql/common.mapper.js';
 import {
   ArtistModel,
-  Keyword,
-  Language,
   MusicTrackConnection,
   MusicTrackFilter,
   MusicTrackModel,
   StyleModel,
-  Term,
 } from './catalog.model.js';
+import { Keyword, Language, Term } from '../shared/graphql/common.model.js';
 
 @Resolver(() => MusicTrackModel)
 export class MusicTracksResolver {
@@ -67,9 +63,7 @@ export class MusicTracksResolver {
     filter: MusicTrackFilter | null,
     @Args('locale', LOCALE_ARG) locale: string,
   ): Promise<MusicTrackConnection> {
-    const { yearFrom, yearTo } = filter ?? {};
-    if (yearFrom != null && yearTo != null && yearFrom > yearTo)
-      badInput('yearFrom must not be after yearTo');
+    const years = checkYears(filter);
     const page = await this.music.listTracks({
       first,
       after: pageArgs(first, after),
@@ -79,8 +73,7 @@ export class MusicTracksResolver {
         genre: filter?.genre ?? undefined,
         keyword: filter?.keyword ?? undefined,
         language: filter?.language ?? undefined,
-        yearFrom: yearFrom ?? undefined,
-        yearTo: yearTo ?? undefined,
+        ...years,
       },
       locale: checkLocale(locale),
     });

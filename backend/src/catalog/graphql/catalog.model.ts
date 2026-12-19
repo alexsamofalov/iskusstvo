@@ -1,17 +1,6 @@
 import { Field, ID, InputType, Int, ObjectType } from '@nestjs/graphql';
-import { PageInfo } from '../../images/graphql/image.model.js';
-
-@ObjectType({
-  description:
-    'A lookup value (country, keyword, profession, art type, music genre), named in the requested locale',
-})
-export class Term {
-  @Field()
-  slug: string;
-
-  @Field({ description: 'In the requested locale, else English' })
-  name: string;
-}
+import { YearRange } from '../shared/graphql/common.model.js';
+import { Connection, NEWEST_FIRST } from '../shared/graphql/connection.js';
 
 @ObjectType('Style', {
   description: 'An artistic style or movement, named in the requested locale',
@@ -26,47 +15,6 @@ export class StyleModel {
   // artTypes: field resolver.
   /** The locale the nested fields are resolved in (not exposed). */
   locale: string;
-}
-
-@ObjectType({
-  description: "A painting's keyword, named in the requested locale",
-})
-export class Keyword {
-  @Field()
-  slug: string;
-
-  @Field({ description: 'In the requested locale, else English' })
-  name: string;
-
-  @Field(() => Int, {
-    description:
-      'How much the keyword says about this painting, 1 (ordinary) to 10',
-  })
-  weight: number;
-}
-
-@ObjectType()
-export class Language {
-  @Field({ description: 'ISO 639-1 code' })
-  code: string;
-
-  @Field({ description: 'In the requested locale, else English' })
-  name: string;
-}
-
-@ObjectType({
-  description:
-    'A year or a range: 1665 has from = to = 1665. Negative years are BCE.',
-})
-export class YearRange {
-  @Field(() => Int)
-  from: number;
-
-  @Field(() => Int)
-  to: number;
-
-  @Field({ description: 'Approximate ("c. 1665")' })
-  circa: boolean;
 }
 
 @ObjectType('Artist')
@@ -156,59 +104,17 @@ export class MusicTrackModel {
   locale: string;
 }
 
-@ObjectType()
-export class ArtistEdge {
-  @Field()
-  cursor: string;
+@ObjectType({ description: NEWEST_FIRST })
+export class ArtistConnection extends Connection(ArtistModel, 'Artist') {}
 
-  @Field(() => ArtistModel)
-  node: ArtistModel;
-}
+@ObjectType({ description: NEWEST_FIRST })
+export class PaintingConnection extends Connection(PaintingModel, 'Painting') {}
 
-@ObjectType({ description: 'Newest first, cursor-based (Relay connection)' })
-export class ArtistConnection {
-  @Field(() => [ArtistEdge])
-  edges: ArtistEdge[];
-
-  @Field(() => PageInfo)
-  pageInfo: PageInfo;
-}
-
-@ObjectType()
-export class PaintingEdge {
-  @Field()
-  cursor: string;
-
-  @Field(() => PaintingModel)
-  node: PaintingModel;
-}
-
-@ObjectType({ description: 'Newest first, cursor-based (Relay connection)' })
-export class PaintingConnection {
-  @Field(() => [PaintingEdge])
-  edges: PaintingEdge[];
-
-  @Field(() => PageInfo)
-  pageInfo: PageInfo;
-}
-
-@ObjectType()
-export class MusicTrackEdge {
-  @Field()
-  cursor: string;
-
-  @Field(() => MusicTrackModel)
-  node: MusicTrackModel;
-}
-
-@ObjectType({ description: 'Newest first, cursor-based (Relay connection)' })
-export class MusicTrackConnection {
-  @Field(() => [MusicTrackEdge])
-  edges: MusicTrackEdge[];
-
-  @Field(() => PageInfo)
-  pageInfo: PageInfo;
-}
+@ObjectType({ description: NEWEST_FIRST })
+export class MusicTrackConnection extends Connection(
+  MusicTrackModel,
+  'MusicTrack',
+) {}
 
 @InputType({
   description: 'Every field narrows the list (AND); values are slugs',

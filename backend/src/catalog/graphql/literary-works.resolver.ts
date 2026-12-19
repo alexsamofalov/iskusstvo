@@ -13,22 +13,25 @@ import {
   type LiteraryKind,
 } from '../literature.repository.js';
 import {
-  badInput,
   checkLocale,
   LOCALE_ARG,
   pageArgs,
   toConnection,
-} from './catalog.args.js';
+  checkYears,
+} from '../shared/graphql/catalog.args.js';
 import { CatalogLoaders } from './catalog.loaders.js';
 import {
   toArtistModel,
   toBookEditionModel,
-  toKeywordModel,
-  toLanguageModel,
   toStyleModel,
   toWorkModel,
 } from './catalog.mapper.js';
-import { ArtistModel, Keyword, Language, StyleModel } from './catalog.model.js';
+import {
+  toKeywordModel,
+  toLanguageModel,
+} from '../shared/graphql/common.mapper.js';
+import { ArtistModel, StyleModel } from './catalog.model.js';
+import { Keyword, Language } from '../shared/graphql/common.model.js';
 import { BookEditionModel } from './books.model.js';
 import {
   LiteraryWorkFilter,
@@ -78,9 +81,7 @@ function LiteraryWorkResolver(
       filter: LiteraryWorkFilter | null,
       @Args('locale', LOCALE_ARG) locale: string,
     ) {
-      const { yearFrom, yearTo } = filter ?? {};
-      if (yearFrom != null && yearTo != null && yearFrom > yearTo)
-        badInput('yearFrom must not be after yearTo');
+      const years = checkYears(filter);
       const page = await this.literature.list(kind, {
         first,
         after: pageArgs(first, after),
@@ -89,8 +90,7 @@ function LiteraryWorkResolver(
           style: filter?.style ?? undefined,
           keyword: filter?.keyword ?? undefined,
           language: filter?.language ?? undefined,
-          yearFrom: yearFrom ?? undefined,
-          yearTo: yearTo ?? undefined,
+          ...years,
         },
         locale: checkLocale(locale),
       });

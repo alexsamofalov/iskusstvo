@@ -1,24 +1,18 @@
-import type { Book, Names } from '../../db/schema/index.js';
+import type { Book } from '../../db/schema/index.js';
 import type {
   LocalizedArtist,
   LocalizedPainting,
 } from '../catalog.repository.js';
-import type {
-  CatalogLanguage,
-  Term,
-  WeightedTerm,
-} from '../shared/catalog.types.js';
+import type { Term } from '../shared/catalog.types.js';
+import { pickName, yearRange } from '../shared/graphql/common.mapper.js';
 import type { BookEntryRow, EditionRow } from '../books.repository.js';
 import type { LocalizedWork } from '../literature.repository.js';
 import type { LocalizedTrack } from '../music.repository.js';
 import type {
   ArtistModel,
-  Keyword,
-  Language,
   MusicTrackModel,
   PaintingModel,
   StyleModel,
-  Term as TermModel,
 } from './catalog.model.js';
 import type {
   BookEditionModel,
@@ -27,32 +21,8 @@ import type {
 } from './books.model.js';
 import type { LiteraryWorkModel } from './literature.model.js';
 
-/** A label in the locale, else English (always present). */
-export function pickName(names: Names, locale: string): string {
-  return names[locale] ?? names.en;
-}
-
-export function toTermModel(term: Term, locale: string): TermModel {
-  return { slug: term.slug, name: pickName(term.names, locale) };
-}
-
 export function toStyleModel(term: Term, locale: string): StyleModel {
   return { slug: term.slug, name: pickName(term.names, locale), locale };
-}
-
-export function toKeywordModel(term: WeightedTerm, locale: string): Keyword {
-  return {
-    slug: term.slug,
-    name: pickName(term.names, locale),
-    weight: term.weight,
-  };
-}
-
-export function toLanguageModel(
-  language: CatalogLanguage,
-  locale: string,
-): Language {
-  return { code: language.code, name: pickName(language.names, locale) };
 }
 
 export function toArtistModel(
@@ -68,17 +38,6 @@ export function toArtistModel(
     deathYear: row.deathYear,
     locale,
   };
-}
-
-/** Both ends set or both null (checked by the database). */
-function yearRange(row: {
-  yearFrom: number | null;
-  yearTo: number | null;
-  yearCirca: boolean;
-}) {
-  return row.yearFrom === null || row.yearTo === null
-    ? null
-    : { from: row.yearFrom, to: row.yearTo, circa: row.yearCirca };
 }
 
 export function toTrackModel(
@@ -176,20 +135,3 @@ export function toPaintingModel(
     locale,
   };
 }
-
-const UUID_RE =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-/** Cursor = base64url(id): opaque to clients; ids are time-ordered, so it is the position. */
-export function encodeIdCursor(id: string): string {
-  return Buffer.from(id).toString('base64url');
-}
-
-/** @returns undefined for anything that is not a cursor we issued */
-export function decodeIdCursor(cursor: string): string | undefined {
-  const id = Buffer.from(cursor, 'base64url').toString('utf8');
-  return UUID_RE.test(id) ? id : undefined;
-}
-
-/** Locales are ISO 639 codes; anything else is a client mistake. */
-export const LOCALE_RE = /^[a-z]{2,3}$/;

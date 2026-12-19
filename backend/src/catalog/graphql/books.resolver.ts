@@ -20,15 +20,15 @@ import {
   LOCALE_ARG,
   pageArgs,
   toConnection,
-} from './catalog.args.js';
+} from '../shared/graphql/catalog.args.js';
 import { CatalogLoaders } from './catalog.loaders.js';
 import {
   toBookEntryModel,
   toBookModel,
-  toLanguageModel,
   toWorkModel,
 } from './catalog.mapper.js';
-import { Language } from './catalog.model.js';
+import { toLanguageModel } from '../shared/graphql/common.mapper.js';
+import { Language } from '../shared/graphql/common.model.js';
 import {
   BookConnection,
   BookEntryModel,

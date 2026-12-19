@@ -13,27 +13,27 @@ import { toImageModel } from '../../images/graphql/image.mapper.js';
 import { PUBLIC_DISK } from '../../storage/storage.config.js';
 import { CatalogRepository } from '../catalog.repository.js';
 import {
-  badInput,
   checkLocale,
   LOCALE_ARG,
   pageArgs,
   toConnection,
-} from './catalog.args.js';
+  checkYears,
+} from '../shared/graphql/catalog.args.js';
 import { CatalogLoaders } from './catalog.loaders.js';
 import {
   toArtistModel,
-  toKeywordModel,
   toPaintingModel,
   toStyleModel,
 } from './catalog.mapper.js';
+import { toKeywordModel } from '../shared/graphql/common.mapper.js';
 import {
   ArtistModel,
-  Keyword,
   PaintingConnection,
   PaintingFilter,
   PaintingModel,
   StyleModel,
 } from './catalog.model.js';
+import { Keyword } from '../shared/graphql/common.model.js';
 
 @Resolver(() => PaintingModel)
 export class PaintingsResolver {
@@ -61,9 +61,7 @@ export class PaintingsResolver {
     filter: PaintingFilter | null,
     @Args('locale', LOCALE_ARG) locale: string,
   ): Promise<PaintingConnection> {
-    const { yearFrom, yearTo } = filter ?? {};
-    if (yearFrom != null && yearTo != null && yearFrom > yearTo)
-      badInput('yearFrom must not be after yearTo');
+    const years = checkYears(filter);
     const page = await this.repo.listPaintings({
       first,
       after: pageArgs(first, after),
@@ -71,8 +69,7 @@ export class PaintingsResolver {
         artist: filter?.artist ?? undefined,
         style: filter?.style ?? undefined,
         keyword: filter?.keyword ?? undefined,
-        yearFrom: yearFrom ?? undefined,
-        yearTo: yearTo ?? undefined,
+        ...years,
       },
       locale: checkLocale(locale),
     });

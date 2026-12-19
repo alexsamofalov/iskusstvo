@@ -1,7 +1,7 @@
 import { Field, ID, InputType, Int, ObjectType } from '@nestjs/graphql';
-import { PageInfo } from '../../images/graphql/image.model.js';
+import { Connection, NEWEST_FIRST } from '../shared/graphql/connection.js';
 import type { LiteraryKind } from '../literature.repository.js';
-import { YearRange } from './catalog.model.js';
+import { YearRange } from '../shared/graphql/common.model.js';
 
 @ObjectType('Book', {
   description:
@@ -93,23 +93,8 @@ export class BookEditionModel {
   isTranslation: boolean;
 }
 
-@ObjectType()
-export class BookEdge {
-  @Field()
-  cursor: string;
-
-  @Field(() => BookModel)
-  node: BookModel;
-}
-
-@ObjectType({ description: 'Newest first, cursor-based (Relay connection)' })
-export class BookConnection {
-  @Field(() => [BookEdge])
-  edges: BookEdge[];
-
-  @Field(() => PageInfo)
-  pageInfo: PageInfo;
-}
+@ObjectType({ description: NEWEST_FIRST })
+export class BookConnection extends Connection(BookModel, 'Book') {}
 
 @InputType({
   description: 'Every field narrows the list (AND); values are slugs',

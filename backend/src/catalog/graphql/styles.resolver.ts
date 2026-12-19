@@ -7,10 +7,12 @@ import {
   Resolver,
 } from '@nestjs/graphql';
 import { CatalogRepository } from '../catalog.repository.js';
-import { checkLocale, LOCALE_ARG } from './catalog.args.js';
+import { checkLocale, LOCALE_ARG } from '../shared/graphql/catalog.args.js';
 import { CatalogLoaders } from './catalog.loaders.js';
-import { toStyleModel, toTermModel } from './catalog.mapper.js';
-import { StyleModel, Term } from './catalog.model.js';
+import { toStyleModel } from './catalog.mapper.js';
+import { toTermModel } from '../shared/graphql/common.mapper.js';
+import { StyleModel } from './catalog.model.js';
+import { Term } from '../shared/graphql/common.model.js';
 
 /** Styles and the kinds of art (painting, music, novel…) they apply to. */
 @Resolver(() => StyleModel)

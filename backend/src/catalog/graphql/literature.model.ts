@@ -1,6 +1,6 @@
 import { Field, ID, InputType, Int, ObjectType } from '@nestjs/graphql';
-import { PageInfo } from '../../images/graphql/image.model.js';
-import { YearRange } from './catalog.model.js';
+import { Connection, NEWEST_FIRST } from '../shared/graphql/connection.js';
+import { YearRange } from '../shared/graphql/common.model.js';
 
 /**
  * What novels and poems share. Their text is not here: it is in the book files, and a work
@@ -42,41 +42,11 @@ export class NovelModel extends LiteraryWorkModel {}
 @ObjectType('Poem', { description: 'A poem (the work, not an edition)' })
 export class PoemModel extends LiteraryWorkModel {}
 
-@ObjectType()
-export class NovelEdge {
-  @Field()
-  cursor: string;
+@ObjectType({ description: NEWEST_FIRST })
+export class NovelConnection extends Connection(NovelModel, 'Novel') {}
 
-  @Field(() => NovelModel)
-  node: NovelModel;
-}
-
-@ObjectType({ description: 'Newest first, cursor-based (Relay connection)' })
-export class NovelConnection {
-  @Field(() => [NovelEdge])
-  edges: NovelEdge[];
-
-  @Field(() => PageInfo)
-  pageInfo: PageInfo;
-}
-
-@ObjectType()
-export class PoemEdge {
-  @Field()
-  cursor: string;
-
-  @Field(() => PoemModel)
-  node: PoemModel;
-}
-
-@ObjectType({ description: 'Newest first, cursor-based (Relay connection)' })
-export class PoemConnection {
-  @Field(() => [PoemEdge])
-  edges: PoemEdge[];
-
-  @Field(() => PageInfo)
-  pageInfo: PageInfo;
-}
+@ObjectType({ description: NEWEST_FIRST })
+export class PoemConnection extends Connection(PoemModel, 'Poem') {}
 
 @InputType({
   description: 'Every field narrows the list (AND); values are slugs',

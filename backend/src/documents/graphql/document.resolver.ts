@@ -3,7 +3,7 @@ import { Args, ID, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { InjectDisk, type StorageDisk } from '@nestjs/storage';
 import { AdminKeyGuard } from '../../common/admin-key.guard.js';
 import { GqlThrottlerGuard } from '../../common/gql-throttler.guard.js';
-import { badInput } from '../../catalog/graphql/catalog.args.js';
+import { badInput } from '../../catalog/shared/graphql/catalog.args.js';
 import { InvalidSourceUrlError } from '../../uploads/url-normalize.js';
 import { PUBLIC_DISK } from '../../storage/storage.config.js';
 import { DocumentService } from '../document.definition.js';

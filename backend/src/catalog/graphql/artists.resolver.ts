@@ -17,27 +17,28 @@ import {
   LOCALE_ARG,
   pageArgs,
   toConnection,
-} from './catalog.args.js';
+} from '../shared/graphql/catalog.args.js';
 import { CatalogLoaders } from './catalog.loaders.js';
 import {
   toArtistModel,
-  toLanguageModel,
   toPaintingModel,
   toStyleModel,
-  toTermModel,
   toTrackModel,
   toWorkModel,
 } from './catalog.mapper.js';
 import {
+  toLanguageModel,
+  toTermModel,
+} from '../shared/graphql/common.mapper.js';
+import {
   ArtistConnection,
   ArtistFilter,
   ArtistModel,
-  Language,
   MusicTrackModel,
   PaintingModel,
   StyleModel,
-  Term,
 } from './catalog.model.js';
+import { Language, Term } from '../shared/graphql/common.model.js';
 import { NovelModel, PoemModel } from './literature.model.js';
 
 @Resolver(() => ArtistModel)

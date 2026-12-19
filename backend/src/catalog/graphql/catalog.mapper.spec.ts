@@ -7,18 +7,20 @@ import {
   checkLocale,
   pageArgs,
   toConnection,
-} from './catalog.args.js';
+} from '../shared/graphql/catalog.args.js';
+import {
+  toArtistModel,
+  toPaintingModel,
+  toStyleModel,
+} from './catalog.mapper.js';
 import {
   decodeIdCursor,
   encodeIdCursor,
   pickName,
   toKeywordModel,
-  toArtistModel,
   toLanguageModel,
-  toPaintingModel,
-  toStyleModel,
   toTermModel,
-} from './catalog.mapper.js';
+} from '../shared/graphql/common.mapper.js';
 
 const ID = '0193f000-0000-7000-8000-000000000001';
 const date = new Date('2026-12-18T10:00:00Z');
