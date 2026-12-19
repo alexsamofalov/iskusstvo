@@ -1,8 +1,9 @@
 import { getDocumentProxy } from 'unpdf';
 import type { DocumentFormat } from '../db/schema/index.js';
+import { InvalidMediaError } from '../uploads/media-import.js';
 
 /** Not a pdf or an epub, or one we can't read: another attempt can't help. */
-export class InvalidDocumentError extends Error {
+export class InvalidDocumentError extends InvalidMediaError {
   constructor(message: string) {
     super(message);
     this.name = 'InvalidDocumentError';

@@ -1,4 +1,4 @@
-import { UseGuards } from '@nestjs/common';
+import { Inject, UseGuards } from '@nestjs/common';
 import { Args, ID, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { InjectDisk, type StorageDisk } from '@nestjs/storage';
 import { AdminKeyGuard } from '../../common/admin-key.guard.js';
@@ -6,7 +6,7 @@ import { GqlThrottlerGuard } from '../../common/gql-throttler.guard.js';
 import { badInput } from '../../catalog/graphql/catalog.args.js';
 import { InvalidSourceUrlError } from '../../uploads/url-normalize.js';
 import { PUBLIC_DISK } from '../../storage/storage.config.js';
-import { DocumentService } from '../document.service.js';
+import { DocumentService } from '../document.definition.js';
 import { toDocumentModel } from './document.mapper.js';
 import { DocumentModel, ImportDocumentResult } from './document.model.js';
 
@@ -16,7 +16,7 @@ const UUID_RE =
 @Resolver(() => DocumentModel)
 export class DocumentResolver {
   constructor(
-    private readonly service: DocumentService,
+    @Inject(DocumentService) private readonly service: DocumentService,
     @InjectDisk(PUBLIC_DISK) private readonly publicDisk: StorageDisk,
   ) {}
 
@@ -42,8 +42,9 @@ export class DocumentResolver {
     try {
       const result = await this.service.enqueueImport(url, { retryFailed });
       return {
-        ...result,
-        document: toDocumentModel(result.document, this.publicDisk),
+        created: result.created,
+        queued: result.queued,
+        document: toDocumentModel(result.item, this.publicDisk),
       };
     } catch (error) {
       if (error instanceof InvalidSourceUrlError) badInput(error.message);

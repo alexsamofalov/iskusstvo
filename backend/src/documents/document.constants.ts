@@ -2,16 +2,9 @@ import { createHash } from 'node:crypto';
 import type { DocumentFormat } from '../db/schema/index.js';
 
 export const DOCUMENT_IMPORT_QUEUE = 'document-import';
-export const DOCUMENT_IMPORT_JOB = 'import';
 
 /** Outbox topic: "queue the import of this book file", committed together with the row. */
 export const DOCUMENT_IMPORT_REQUESTED = 'document.import-requested';
-
-export interface DocumentImportJobData {
-  documentId: string;
-  /** Set while the job waits for its reserved per-host download slot. */
-  hostSlotAt?: number;
-}
 
 /** BullMQ deduplication id: one unfinished job per book file. */
 export const documentDedupId = (documentId: string) => `document-${documentId}`;

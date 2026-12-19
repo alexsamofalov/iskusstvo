@@ -1,7 +1,8 @@
 import { parseBuffer } from 'music-metadata';
+import { InvalidMediaError } from '../uploads/media-import.js';
 
 /** Not an mp3, or one we can't read: another attempt can't help. */
-export class InvalidAudioError extends Error {
+export class InvalidAudioError extends InvalidMediaError {
   constructor(message: string) {
     super(message);
     this.name = 'InvalidAudioError';
