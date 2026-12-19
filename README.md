@@ -107,7 +107,7 @@ erDiagram
   artists }o--o{ styles : artist_styles
   artists }o--o{ countries : artist_countries
   artists }o--o{ keywords : artist_keywords
-  artists }o--o{ art_types : artist_art_types
+  artists }o--o{ professions : artist_professions
   artists }o--o{ languages : "artist_languages (writers)"
   paintings ||--o{ painting_translations : "name, description per locale"
   paintings }o--o{ artists : "painting_artists (none = anonymous)"
@@ -121,13 +121,13 @@ erDiagram
 - **Years:** artists have `birth_year`/`death_year`. A painting has `year_from`/`year_to` (1665 is 1665–1665) and `year_circa`. Years are signed (negative = BCE) and null when unknown; the database checks their order.
 - **Translations:**
   - Names and long texts of artists and paintings are rows in `*_translations`, one per locale.
-  - Short labels of lookups (styles, countries, keywords, art types, languages) are a `names` jsonb, e.g. `{"en": "Baroque", "ru": "Барокко"}`.
+  - Short labels of lookups (styles, countries, keywords, professions, languages) are a `names` jsonb, e.g. `{"en": "Baroque", "ru": "Барокко"}`.
   - English is the required fallback.
 - **Adding a language** is data, not a migration:
   - Add it to `LANGUAGES` in `backend/src/db/seed.ts` (or insert into `languages`).
   - Add translation rows, and add its key to the lookup `names`.
   - Anything not translated falls back to English.
-- **Seed:** `make seed` loads reference data (languages, countries, art types, styles, keywords). `make seed demo=1` adds Vermeer and Hokusai with one painting each, linking images already imported.
+- **Seed:** `make seed` loads reference data (languages, countries, professions, styles, keywords). `make seed demo=1` adds Vermeer and Hokusai with one painting each, linking images already imported.
 
 The GraphQL API is read-only and public. Every query takes an optional `locale` (ISO 639, default `en`), and nested fields use the same one:
 
@@ -135,7 +135,7 @@ The GraphQL API is read-only and public. Every query takes an optional `locale` 
 {
   artist(slug: "katsushika-hokusai", locale: "ru") {
     name birthYear deathYear
-    styles { name } countries { name } artTypes { name }
+    styles { name } countries { name } professions { name }
     paintings { name year { from to circa } image { urls { image } } }
   }
   paintings(first: 10, filter: { style: "baroque", yearFrom: 1650, yearTo: 1700 }) {
@@ -145,7 +145,7 @@ The GraphQL API is read-only and public. Every query takes an optional `locale` 
 }
 ```
 
-Lists are newest first and paged by cursor (`first`, `after`). Artists can be filtered by `style`, `artType`, `country`, `keyword` and `language`; paintings by `artist`, `style`, `keyword` and an overlapping `yearFrom`/`yearTo` range. Nested fields are batched per request with DataLoader, so a page costs a fixed number of queries whatever its size.
+Lists are newest first and paged by cursor (`first`, `after`). Artists can be filtered by `style`, `profession`, `country`, `keyword` and `language`; paintings by `artist`, `style`, `keyword` and an overlapping `yearFrom`/`yearTo` range. Nested fields are batched per request with DataLoader, so a page costs a fixed number of queries whatever its size.
 
 ## Operations
 

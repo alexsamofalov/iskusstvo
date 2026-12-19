@@ -15,7 +15,7 @@ import {
 import { alias, type PgColumn } from 'drizzle-orm/pg-core';
 import { DRIZZLE, type Database } from '../db/db.module.js';
 import {
-  artistArtTypes,
+  artistProfessions,
   artistCountries,
   artistImages,
   artistKeywords,
@@ -23,7 +23,7 @@ import {
   artists,
   artistStyles,
   artistTranslations,
-  artTypes,
+  professions,
   countries,
   imageUploads,
   keywords,
@@ -54,7 +54,7 @@ export interface LocalizedPainting extends Painting {
   description: string | null;
 }
 
-/** A lookup row (style, country, keyword, art type); its label is picked per locale later. */
+/** A lookup row (style, country, keyword, profession); its label is picked per locale later. */
 export interface Term {
   slug: string;
   names: Names;
@@ -78,7 +78,7 @@ export interface Page<T> {
 /** Each field narrows the list to artists linked to the lookup row with that slug. */
 export interface ArtistFilter {
   style?: string;
-  artType?: string;
+  profession?: string;
   country?: string;
   keyword?: string;
   /** ISO 639-1 code: writers writing in this language. */
@@ -108,7 +108,7 @@ const TERM_LINKS = {
   artistStyles: { link: artistStyles, lookup: styles },
   artistCountries: { link: artistCountries, lookup: countries },
   artistKeywords: { link: artistKeywords, lookup: keywords },
-  artistArtTypes: { link: artistArtTypes, lookup: artTypes },
+  artistProfessions: { link: artistProfessions, lookup: professions },
   paintingStyles: { link: paintingStyles, lookup: styles },
   paintingKeywords: { link: paintingKeywords, lookup: keywords },
 } as const;
@@ -212,7 +212,7 @@ export class CatalogRepository {
     const conditions: (SQL | undefined)[] = [
       after ? lt(artists.id, after) : undefined,
       linked('artistStyles', filter.style),
-      linked('artistArtTypes', filter.artType),
+      linked('artistProfessions', filter.profession),
       linked('artistCountries', filter.country),
       linked('artistKeywords', filter.keyword),
       filter.language === undefined

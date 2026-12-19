@@ -29,7 +29,7 @@ function createLoaders(repo: CatalogRepository, locale: string) {
     artistStyles: terms('artistStyles'),
     artistCountries: terms('artistCountries'),
     artistKeywords: terms('artistKeywords'),
-    artistArtTypes: terms('artistArtTypes'),
+    artistProfessions: terms('artistProfessions'),
     paintingStyles: terms('paintingStyles'),
     paintingKeywords: batch<WeightedTerm[]>(
       (ids) => repo.keywordsByPainting(ids),

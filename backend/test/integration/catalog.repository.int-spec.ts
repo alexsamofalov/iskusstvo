@@ -98,12 +98,12 @@ describe('CatalogRepository (Postgres)', () => {
 
     it.each([
       [{ style: 'baroque' }, ['johannes-vermeer']],
-      [{ artType: 'painter' }, ['katsushika-hokusai', 'johannes-vermeer']],
-      [{ artType: 'writer' }, ['leo-tolstoy']],
+      [{ profession: 'painter' }, ['katsushika-hokusai', 'johannes-vermeer']],
+      [{ profession: 'writer' }, ['leo-tolstoy']],
       [{ country: 'japan' }, ['katsushika-hokusai']],
       [{ keyword: 'portrait' }, ['johannes-vermeer']],
       [{ language: 'ru' }, ['leo-tolstoy']],
-      [{ artType: 'painter', style: 'ukiyo-e' }, ['katsushika-hokusai']],
+      [{ profession: 'painter', style: 'ukiyo-e' }, ['katsushika-hokusai']],
       [{ style: 'impressionism' }, []],
     ])('filters by %o', async (filter, expected) => {
       const page = await repo.listArtists({ first: 10, filter, locale: 'en' });
@@ -153,7 +153,7 @@ describe('CatalogRepository (Postgres)', () => {
   describe('batched lookups (one query for many owners)', () => {
     it('termsBy returns each owner’s terms, sorted by English name, and [] for none', async () => {
       const { vermeer, hokusai, tolstoy } = data.artists;
-      const types = await repo.termsBy('artistArtTypes', [
+      const types = await repo.termsBy('artistProfessions', [
         vermeer.id,
         hokusai.id,
         tolstoy.id,

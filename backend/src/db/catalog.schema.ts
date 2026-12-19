@@ -23,7 +23,7 @@ import { imageUploads } from './schema.js';
  * Translations:
  * - artists and paintings keep their names and long texts in *_translations tables, one row
  *   per (entity, locale): a new language is new rows, never a new column;
- * - lookup tables (languages, countries, art types, styles, keywords) keep their short labels
+ * - lookup tables (languages, countries, professions, styles, keywords) keep their short labels
  *   in `names` jsonb, e.g. {"en": "Baroque", "ru": "Барокко"}.
  * English (`en`) is the required fallback in both: every lookup has an `en` name, and the API
  * falls back to the `en` translation when the requested one is missing.
@@ -82,12 +82,12 @@ export const countries = pgTable(
 );
 
 /** What an artist does: painter, writer, sculptor… */
-export const artTypes = pgTable(
-  'art_types',
+export const professions = pgTable(
+  'professions',
   { id: id(), slug: text('slug').notNull(), names: names() },
   (t) => [
-    uniqueIndex('art_types_slug_key').on(t.slug),
-    hasEnglishName('art_types', t.names),
+    uniqueIndex('professions_slug_key').on(t.slug),
+    hasEnglishName('professions', t.names),
   ],
 );
 
@@ -185,9 +185,9 @@ export const artistKeywords = link('artist_keywords', artist, {
   column: 'keyword_id',
   ref: () => keywords.id,
 });
-export const artistArtTypes = link('artist_art_types', artist, {
-  column: 'art_type_id',
-  ref: () => artTypes.id,
+export const artistProfessions = link('artist_professions', artist, {
+  column: 'profession_id',
+  ref: () => professions.id,
 });
 
 /** The languages a writer writes in (keyed by ISO code, not a uuid). */

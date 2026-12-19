@@ -3,8 +3,6 @@
 # ------------------------------------------------------
 
 type Artist {
-  """Painter, writer, sculptor…"""
-  artTypes: [Term!]!
   biography: String
   birthYear: Int
   countries: [Term!]!
@@ -26,6 +24,9 @@ type Artist {
   """Earliest first, undated last"""
   paintings: [Painting!]!
 
+  """Painter, writer, sculptor…"""
+  professions: [Term!]!
+
   """Stable, language-neutral, for URLs"""
   slug: String!
   styles: [Term!]!
@@ -44,12 +45,12 @@ type ArtistEdge {
 
 """Every field narrows the list (AND); values are slugs"""
 input ArtistFilter {
-  artType: String
   country: String
   keyword: String
 
   """ISO 639-1 code: writers in this language"""
   language: String
+  profession: String
   style: String
 }
 
@@ -247,7 +248,7 @@ type Query {
 }
 
 """
-A lookup value (style, country, keyword, art type), named in the requested locale
+A lookup value (style, country, keyword, profession), named in the requested locale
 """
 type Term {
   """In the requested locale, else English"""

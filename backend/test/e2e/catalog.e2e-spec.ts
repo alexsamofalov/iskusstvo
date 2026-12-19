@@ -28,7 +28,7 @@ const ARTIST = /* GraphQL */ `
         slug
         name
       }
-      artTypes {
+      professions {
         slug
         name
       }
@@ -129,7 +129,7 @@ describe('Catalog GraphQL API (e2e)', () => {
       deathYear: 1675,
       styles: [{ slug: 'baroque', name: 'Барокко' }],
       countries: [{ slug: 'dutch-republic', name: 'Dutch Republic' }],
-      artTypes: [{ slug: 'painter', name: 'Художник' }],
+      professions: [{ slug: 'painter', name: 'Художник' }],
       keywords: [{ slug: 'portrait' }],
       languages: [],
       images: [],
@@ -159,12 +159,12 @@ describe('Catalog GraphQL API (e2e)', () => {
 
   it('serves a writer with languages and an artist with images', async () => {
     const tolstoy = await gql<{
-      artist: { name: string; languages: unknown[]; artTypes: unknown[] };
+      artist: { name: string; languages: unknown[]; professions: unknown[] };
     }>(ARTIST, { slug: 'leo-tolstoy', locale: 'ru' });
     expect(tolstoy.data!.artist).toMatchObject({
       name: 'Лев Толстой',
       languages: [{ code: 'ru', name: 'Русский' }],
-      artTypes: [{ slug: 'writer', name: 'Writer' }],
+      professions: [{ slug: 'writer', name: 'Writer' }],
     });
 
     const hokusai = await gql<{ artist: { images: { id: string }[] } }>(
@@ -257,7 +257,7 @@ describe('Catalog GraphQL API (e2e)', () => {
     const res = await gql<{
       artists: { edges: { node: { slug: string } }[] };
     }>(
-      `query { artists(filter: { artType: "painter" }) { edges { node { slug } } } }`,
+      `query { artists(filter: { profession: "painter" }) { edges { node { slug } } } }`,
     );
     expect(res.data!.artists.edges.map((e) => e.node.slug)).toEqual([
       'katsushika-hokusai',

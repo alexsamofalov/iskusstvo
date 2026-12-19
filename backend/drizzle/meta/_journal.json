@@ -43,6 +43,13 @@
       "when": 1797661770853,
       "tag": "0005_painting_keyword_weight",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797673099406,
+      "tag": "0006_professions",
+      "breakpoints": true
     }
   ]
 }

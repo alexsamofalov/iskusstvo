@@ -66,7 +66,7 @@ export class ArtistsResolver {
       after: pageArgs(first, after),
       filter: {
         style: filter?.style ?? undefined,
-        artType: filter?.artType ?? undefined,
+        profession: filter?.profession ?? undefined,
         country: filter?.country ?? undefined,
         keyword: filter?.keyword ?? undefined,
         language: filter?.language ?? undefined,
@@ -106,8 +106,10 @@ export class ArtistsResolver {
   @ResolveField(() => [Term], {
     description: 'Painter, writer, sculptor…',
   })
-  async artTypes(@Parent() artist: ArtistModel, @Context() ctx: object) {
-    const terms = await this.load(ctx, artist).artistArtTypes.load(artist.id);
+  async professions(@Parent() artist: ArtistModel, @Context() ctx: object) {
+    const terms = await this.load(ctx, artist).artistProfessions.load(
+      artist.id,
+    );
     return terms.map((t) => toTermModel(t, artist.locale));
   }
 

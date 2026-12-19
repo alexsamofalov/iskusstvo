@@ -1,4 +1,4 @@
-// Reference data for the catalog (languages, countries, art types, styles, keywords) and an
+// Reference data for the catalog (languages, countries, professions, styles, keywords) and an
 // optional demo (two artists with one painting each). Idempotent: rows that exist are kept.
 // Self-contained like migrate.ts: runs with `node src/db/seed.ts` (`make seed`, `make seed demo=1`).
 import pg from 'pg';
@@ -30,7 +30,7 @@ const COUNTRIES: [slug: string, iso: string | null, names: Names][] = [
   ['germany', 'DE', { en: 'Germany', ru: 'Германия' }],
 ];
 
-const ART_TYPES: Term[] = [
+const PROFESSIONS: Term[] = [
   ['painter', { en: 'Painter', ru: 'Художник' }],
   ['graphic-artist', { en: 'Graphic artist', ru: 'График' }],
   ['writer', { en: 'Writer', ru: 'Писатель' }],
@@ -80,7 +80,7 @@ async function seedReference(db: pg.ClientBase): Promise<void> {
   }
   for (const [table, rows] of [
     ['keywords', KEYWORDS],
-    ['art_types', ART_TYPES],
+    ['professions', PROFESSIONS],
     ['styles', STYLES],
   ] as const) {
     for (const [slug, names] of rows) {
@@ -99,7 +99,7 @@ interface DemoArtist {
   translations: Record<'en' | 'ru', { name: string; biography: string }>;
   styles: string[];
   countries: string[];
-  artTypes: string[];
+  professions: string[];
   keywords: string[];
   painting: {
     slug: string;
@@ -133,7 +133,7 @@ const DEMO: DemoArtist[] = [
     },
     styles: ['baroque', 'dutch-golden-age'],
     countries: ['dutch-republic'],
-    artTypes: ['painter'],
+    professions: ['painter'],
     keywords: ['genre-scene'],
     painting: {
       slug: 'girl-with-a-pearl-earring',
@@ -172,7 +172,7 @@ const DEMO: DemoArtist[] = [
     },
     styles: ['ukiyo-e'],
     countries: ['japan'],
-    artTypes: ['painter', 'graphic-artist'],
+    professions: ['painter', 'graphic-artist'],
     keywords: ['woodblock-print'],
     painting: {
       slug: 'the-great-wave-off-kanagawa',
@@ -267,12 +267,12 @@ async function seedDemo(db: pg.ClientBase): Promise<void> {
     );
     await link(
       db,
-      'artist_art_types',
+      'artist_professions',
       'artist_id',
       artistId,
-      'art_type_id',
-      'art_types',
-      a.artTypes,
+      'profession_id',
+      'professions',
+      a.professions,
     );
     await link(
       db,

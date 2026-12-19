@@ -1,6 +1,6 @@
 import type { Database } from '../../src/db/db.module.js';
 import {
-  artistArtTypes,
+  artistProfessions,
   artistCountries,
   artistImages,
   artistKeywords,
@@ -8,7 +8,7 @@ import {
   artists,
   artistStyles,
   artistTranslations,
-  artTypes,
+  professions,
   countries,
   imageUploads,
   keywords,
@@ -51,7 +51,7 @@ export async function seedCatalog(db: Database) {
     ])
     .returning();
   const [painter, graphic, writer] = await db
-    .insert(artTypes)
+    .insert(professions)
     .values([
       { slug: 'painter', names: { en: 'Painter', ru: 'Художник' } },
       { slug: 'graphic-artist', names: { en: 'Graphic artist' } },
@@ -97,7 +97,7 @@ export async function seedCatalog(db: Database) {
     { ownerId: hokusai.id, targetId: japan.id },
     { ownerId: tolstoy.id, targetId: russia.id },
   ]);
-  await db.insert(artistArtTypes).values([
+  await db.insert(artistProfessions).values([
     { ownerId: vermeer.id, targetId: painter.id },
     { ownerId: hokusai.id, targetId: painter.id },
     { ownerId: hokusai.id, targetId: graphic.id },
