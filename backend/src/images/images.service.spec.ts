@@ -11,8 +11,8 @@ import {
 } from './images.constants.js';
 import type { ImagesRepository } from './images.repository.js';
 import { ImagesService } from './images.service.js';
-import { StorageSource } from './storage-source.js';
-import { InvalidImageUrlError } from './url-normalize.js';
+import { StorageSource } from '../uploads/storage-source.js';
+import { InvalidSourceUrlError } from '../uploads/url-normalize.js';
 
 const TX = Symbol('tx');
 
@@ -174,7 +174,7 @@ describe('ImagesService.enqueueImport', () => {
     const { repo, service } = setup();
     await expect(
       service.enqueueImport('ftp://example.com/a.jpg'),
-    ).rejects.toBeInstanceOf(InvalidImageUrlError);
+    ).rejects.toBeInstanceOf(InvalidSourceUrlError);
     expect(repo.insertIfAbsent).not.toHaveBeenCalled();
   });
 });
@@ -312,7 +312,7 @@ describe('ImagesService.enqueueImport with a file already in our bucket', () => 
       service.enqueueImport(
         'https://s3.iskusstvo.test/media/public/images/x/image.avif',
       ),
-    ).rejects.toBeInstanceOf(InvalidImageUrlError);
+    ).rejects.toBeInstanceOf(InvalidSourceUrlError);
     expect(repo.insertIfAbsent).not.toHaveBeenCalled();
   });
 });

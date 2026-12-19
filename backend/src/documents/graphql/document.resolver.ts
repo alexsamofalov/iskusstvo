@@ -4,7 +4,7 @@ import { InjectDisk, type StorageDisk } from '@nestjs/storage';
 import { AdminKeyGuard } from '../../common/admin-key.guard.js';
 import { GqlThrottlerGuard } from '../../common/gql-throttler.guard.js';
 import { badInput } from '../../catalog/graphql/catalog.args.js';
-import { InvalidImageUrlError } from '../../images/url-normalize.js';
+import { InvalidSourceUrlError } from '../../uploads/url-normalize.js';
 import { PUBLIC_DISK } from '../../storage/storage.config.js';
 import { DocumentService } from '../document.service.js';
 import { toDocumentModel } from './document.mapper.js';
@@ -46,7 +46,7 @@ export class DocumentResolver {
         document: toDocumentModel(result.document, this.publicDisk),
       };
     } catch (error) {
-      if (error instanceof InvalidImageUrlError) badInput(error.message);
+      if (error instanceof InvalidSourceUrlError) badInput(error.message);
       throw error;
     }
   }

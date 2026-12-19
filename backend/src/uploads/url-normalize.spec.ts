@@ -1,10 +1,10 @@
 import {
-  InvalidImageUrlError,
+  InvalidSourceUrlError,
   MAX_URL_LENGTH,
-  normalizeImageUrl,
+  normalizeSourceUrl,
 } from './url-normalize.js';
 
-describe('normalizeImageUrl', () => {
+describe('normalizeSourceUrl', () => {
   it.each([
     [
       'lowercases scheme and host',
@@ -63,7 +63,7 @@ describe('normalizeImageUrl', () => {
       'https://example.com/b/c.jpg',
     ],
   ])('%s', (_name, input, expected) => {
-    expect(normalizeImageUrl(input)).toBe(expected);
+    expect(normalizeSourceUrl(input)).toBe(expected);
   });
 
   it('maps equivalent spellings to the same key (dedup)', () => {
@@ -73,7 +73,7 @@ describe('normalizeImageUrl', () => {
       'https://example.com/a.jpg#x',
       ' https://example.com./a.jpg',
     ];
-    expect(new Set(variants.map(normalizeImageUrl))).toEqual(
+    expect(new Set(variants.map(normalizeSourceUrl))).toEqual(
       new Set(['https://example.com/a.jpg']),
     );
   });
@@ -89,24 +89,24 @@ describe('normalizeImageUrl', () => {
     ['credentials', 'https://user:pass@example.com/a.jpg', /credentials/],
     ['username only', 'https://user@example.com/a.jpg', /credentials/],
   ])('rejects %s', (_name, input, message) => {
-    expect(() => normalizeImageUrl(input)).toThrow(InvalidImageUrlError);
-    expect(() => normalizeImageUrl(input)).toThrow(message);
+    expect(() => normalizeSourceUrl(input)).toThrow(InvalidSourceUrlError);
+    expect(() => normalizeSourceUrl(input)).toThrow(message);
   });
 
   it('rejects URLs longer than the limit', () => {
     const long = `https://example.com/${'a'.repeat(MAX_URL_LENGTH)}`;
-    expect(() => normalizeImageUrl(long)).toThrow(/longer than/);
+    expect(() => normalizeSourceUrl(long)).toThrow(/longer than/);
   });
 
   it('rejects URLs that become too long after percent-encoding', () => {
     const almost = `https://example.com/${'я'.repeat(1000)}`; // 1000 chars → 6000 encoded
     expect(almost.length).toBeLessThan(MAX_URL_LENGTH);
-    expect(() => normalizeImageUrl(almost)).toThrow(/longer than/);
+    expect(() => normalizeSourceUrl(almost)).toThrow(/longer than/);
   });
 
   it('accepts a URL exactly at the limit', () => {
     const base = 'https://example.com/';
     const url = base + 'a'.repeat(MAX_URL_LENGTH - base.length);
-    expect(normalizeImageUrl(url)).toHaveLength(MAX_URL_LENGTH);
+    expect(normalizeSourceUrl(url)).toHaveLength(MAX_URL_LENGTH);
   });
 });

@@ -1,9 +1,9 @@
 export const MAX_URL_LENGTH = 2048;
 
-export class InvalidImageUrlError extends Error {
+export class InvalidSourceUrlError extends Error {
   constructor(message: string) {
     super(message);
-    this.name = 'InvalidImageUrlError';
+    this.name = 'InvalidSourceUrlError';
   }
 }
 
@@ -14,11 +14,11 @@ export class InvalidImageUrlError extends Error {
  * to the server) and credentials (never stored).
  * The query string is kept: it often identifies the image (e.g. CDN resizing params).
  */
-export function normalizeImageUrl(input: string): string {
+export function normalizeSourceUrl(input: string): string {
   const trimmed = input.trim();
-  if (trimmed.length === 0) throw new InvalidImageUrlError('URL is empty');
+  if (trimmed.length === 0) throw new InvalidSourceUrlError('URL is empty');
   if (trimmed.length > MAX_URL_LENGTH) {
-    throw new InvalidImageUrlError(
+    throw new InvalidSourceUrlError(
       `URL is longer than ${MAX_URL_LENGTH} characters`,
     );
   }
@@ -27,16 +27,16 @@ export function normalizeImageUrl(input: string): string {
   try {
     url = new URL(trimmed);
   } catch {
-    throw new InvalidImageUrlError('URL is not valid');
+    throw new InvalidSourceUrlError('URL is not valid');
   }
 
   if (url.protocol !== 'http:' && url.protocol !== 'https:') {
-    throw new InvalidImageUrlError('Only http and https URLs are allowed');
+    throw new InvalidSourceUrlError('Only http and https URLs are allowed');
   }
   if (url.username || url.password) {
-    throw new InvalidImageUrlError('URLs with credentials are not allowed');
+    throw new InvalidSourceUrlError('URLs with credentials are not allowed');
   }
-  if (!url.hostname) throw new InvalidImageUrlError('URL has no host');
+  if (!url.hostname) throw new InvalidSourceUrlError('URL has no host');
 
   url.hash = '';
   // A trailing dot is the same DNS name ("example.com." === "example.com").
@@ -44,7 +44,7 @@ export function normalizeImageUrl(input: string): string {
 
   const normalized = url.toString();
   if (normalized.length > MAX_URL_LENGTH) {
-    throw new InvalidImageUrlError(
+    throw new InvalidSourceUrlError(
       `URL is longer than ${MAX_URL_LENGTH} characters`,
     );
   }

@@ -6,7 +6,7 @@ import {
   type DownloadOptions,
   type DownloadResult,
   type MediaRule,
-} from '../images/safe-download.js';
+} from '../uploads/safe-download.js';
 
 /**
  * mp3 under the names servers use for it. octet-stream too: plenty of file hosts send it,

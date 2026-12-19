@@ -2,7 +2,10 @@ import { BullModule } from '@nestjs/bullmq';
 import { Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { Env } from '../config/env.js';
-import { ImagesModule, ImagesWorkerModule } from '../images/images.module.js';
+import {
+  UploadsModule,
+  UploadsWorkerModule,
+} from '../uploads/uploads.module.js';
 import { AudioDownloader } from './audio-downloader.js';
 import { AudioImportProcessor } from './audio-import.processor.js';
 import { AudioImportRequestedHandler } from './audio-import-requested.handler.js';
@@ -16,7 +19,7 @@ const DAY_S = 24 * 60 * 60;
 /** Producer side: the queue entry point. Used by the API, the CLI and the worker. */
 @Module({
   imports: [
-    ImagesModule, // StorageSource: recognizes files in our bucket's raw/ area
+    UploadsModule, // StorageSource: recognizes files in our bucket's raw/ area
     BullModule.registerQueueAsync({
       name: AUDIO_IMPORT_QUEUE,
       inject: [ConfigService],
@@ -47,8 +50,8 @@ export class AudioGraphqlModule {}
 
 /** Consumer: only loaded by the worker process. */
 @Module({
-  // ImagesWorkerModule shares its HostRateLimiter: one politeness budget per source host.
-  imports: [AudioModule, ImagesModule, ImagesWorkerModule],
+  // UploadsWorkerModule: one politeness budget per source host, shared with images.
+  imports: [AudioModule, UploadsModule, UploadsWorkerModule],
   providers: [AudioDownloader, AudioImportProcessor],
 })
 export class AudioWorkerModule {}

@@ -6,8 +6,8 @@ import { context, propagation } from '@opentelemetry/api';
 import type { Queue } from 'bullmq';
 import type { Transaction } from '../db/db.module.js';
 import type { DocumentUpload } from '../db/schema.js';
-import { StorageSource } from '../images/storage-source.js';
-import { normalizeImageUrl } from '../images/url-normalize.js';
+import { StorageSource } from '../uploads/storage-source.js';
+import { normalizeSourceUrl } from '../uploads/url-normalize.js';
 import {
   DOCUMENT_IMPORT_JOB,
   DOCUMENT_IMPORT_QUEUE,
@@ -43,13 +43,13 @@ export class DocumentService {
    * Registers a source URL and queues its import. Idempotent: the same (normalized) URL never
    * creates a second row or download. A `failed` file is retried only with `retryFailed`.
    * A URL of a file in our bucket's raw/ area is stored in one canonical form.
-   * @throws InvalidImageUrlError for malformed / non-http(s) URLs
+   * @throws InvalidSourceUrlError for malformed / non-http(s) URLs
    */
   async enqueueImport(
     url: string,
     options: { retryFailed?: boolean } = {},
   ): Promise<DocumentEnqueueResult> {
-    const normalized = normalizeImageUrl(url);
+    const normalized = normalizeSourceUrl(url);
     const storedKey = this.storageSource.rawKeyOf(normalized);
     const originalUrl =
       storedKey === undefined

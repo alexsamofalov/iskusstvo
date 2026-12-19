@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { Env } from '../config/env.js';
 import { RAW_PREFIX } from '../storage/storage.config.js';
-import { InvalidImageUrlError } from './url-normalize.js';
+import { InvalidSourceUrlError } from './url-normalize.js';
 
 /**
  * Recognizes URLs of files already in our own bucket, under `raw/`: originals someone put into
@@ -32,7 +32,7 @@ export class StorageSource {
   /**
    * @returns the key on the raw disk for a URL in our bucket's `raw/` area, or undefined for
    *          any other URL (downloaded as usual)
-   * @throws InvalidImageUrlError for other places in our bucket (public/ holds generated files)
+   * @throws InvalidSourceUrlError for other places in our bucket (public/ holds generated files)
    */
   rawKeyOf(url: string): string | undefined {
     const parsed = new URL(url);
@@ -45,7 +45,7 @@ export class StorageSource {
 
     const path = parsed.pathname.slice(this.bucketPath.length);
     if (!path.startsWith(RAW_PREFIX)) {
-      throw new InvalidImageUrlError(
+      throw new InvalidSourceUrlError(
         `Only files under ${RAW_PREFIX} of the bucket can be imported from storage`,
       );
     }
@@ -55,7 +55,7 @@ export class StorageSource {
       .map((segment) => decodeURIComponent(segment))
       .join('/');
     if (key === '' || key.endsWith('/')) {
-      throw new InvalidImageUrlError('The URL names a folder, not a file');
+      throw new InvalidSourceUrlError('The URL names a folder, not a file');
     }
     return key;
   }

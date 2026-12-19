@@ -12,8 +12,6 @@ export const STALE_PENDING_MS = 5 * 60 * 1000;
 /** A `processing` row this old is assumed abandoned (worker crashed mid-job). */
 export const STALE_PROCESSING_MS = 30 * 60 * 1000;
 
-export const PUBLIC_CACHE_CONTROL = 'public, max-age=31536000, immutable';
-
 export interface ImageImportJobData {
   imageId: string;
   /** Re-run the pipeline for an image that is already ready (e.g. after tuning quality). */

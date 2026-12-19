@@ -3,13 +3,18 @@ import { ConfigService } from '@nestjs/config';
 import { Redis } from 'ioredis';
 import type { Env } from '../config/env.js';
 import { redisConnectionFromUrl } from '../config/redis.js';
-import { IMAGE_IMPORT_QUEUE } from './images.constants.js';
 
 /**
  * Reserves the next free slot for a host and returns how long to wait for it (ms).
  * GCRA ("generic cell rate algorithm"): the key holds the time the host is free again.
  * Runs atomically inside Redis and uses Redis's clock, so every worker agrees.
  */
+/**
+ * Redis key prefix of the per-host slots. Named after the image queue for history only: it is
+ * shared by every import (images, audio, book files), and renaming it would reset the slots.
+ */
+const KEY_PREFIX = 'image-import:host-rate';
+
 const RESERVE_SLOT = `
 local t = redis.call('TIME')
 local now = tonumber(t[1]) * 1000 + math.floor(tonumber(t[2]) / 1000)
@@ -42,7 +47,7 @@ export class HostRateLimiter implements OnApplicationShutdown {
   /** @returns milliseconds until the reserved slot (0 = download now) */
   async reserve(host: string): Promise<number> {
     if (this.intervalMs === 0) return 0;
-    const key = `${IMAGE_IMPORT_QUEUE}:host-rate:${host.toLowerCase()}`;
+    const key = `${KEY_PREFIX}:${host.toLowerCase()}`;
     return Number(await this.redis.eval(RESERVE_SLOT, 1, key, this.intervalMs));
   }
 

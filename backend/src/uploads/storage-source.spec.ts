@@ -1,6 +1,6 @@
 import { configService } from '../../test/helpers/env.js';
 import { StorageSource } from './storage-source.js';
-import { InvalidImageUrlError } from './url-normalize.js';
+import { InvalidSourceUrlError } from './url-normalize.js';
 
 // configService(): S3_PUBLIC_ENDPOINT https://s3.iskusstvo.test, S3_ENDPOINT http://s3:9000, bucket media
 const source = new StorageSource(configService());
@@ -34,7 +34,7 @@ describe('StorageSource.rawKeyOf', () => {
       source.rawKeyOf(
         'https://s3.iskusstvo.test/media/public/images/x/image.avif',
       ),
-    ).toThrow(InvalidImageUrlError);
+    ).toThrow(InvalidSourceUrlError);
     expect(() =>
       source.rawKeyOf('https://s3.iskusstvo.test/media/a.jpg'),
     ).toThrow(/Only files under raw\//);

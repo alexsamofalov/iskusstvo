@@ -4,11 +4,14 @@ import { DelayedError, UnrecoverableError, type Job } from 'bullmq';
 import { configService } from '../../test/helpers/env.js';
 import { silentMp3, silentMp3DurationMs } from '../../test/helpers/mp3.js';
 import { audioRow } from '../../test/helpers/rows.js';
-import type { HostRateLimiter } from '../images/host-rate-limiter.js';
-import { StoredFileNotFoundError } from '../images/image-import.processor.js';
-import { PUBLIC_CACHE_CONTROL } from '../images/images.constants.js';
-import { DownloadError, type DownloadResult } from '../images/safe-download.js';
-import { StorageSource } from '../images/storage-source.js';
+import type { HostRateLimiter } from '../uploads/host-rate-limiter.js';
+import { StoredFileNotFoundError } from '../uploads/import-worker.js';
+import { PUBLIC_CACHE_CONTROL } from '../uploads/uploads.constants.js';
+import {
+  DownloadError,
+  type DownloadResult,
+} from '../uploads/safe-download.js';
+import { StorageSource } from '../uploads/storage-source.js';
 import type { AudioDownloader } from './audio-downloader.js';
 import {
   AudioImportProcessor,

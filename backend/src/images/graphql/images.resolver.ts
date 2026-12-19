@@ -15,7 +15,7 @@ import { AdminKeyGuard } from '../../common/admin-key.guard.js';
 import { GqlThrottlerGuard } from '../../common/gql-throttler.guard.js';
 import { PUBLIC_DISK } from '../../storage/storage.config.js';
 import { ImagesService } from '../images.service.js';
-import { InvalidImageUrlError } from '../url-normalize.js';
+import { InvalidSourceUrlError } from '../../uploads/url-normalize.js';
 import { decodeCursor, encodeCursor, toImageModel } from './image.mapper.js';
 import {
   ImageConnection,
@@ -90,7 +90,7 @@ export class ImagesResolver {
       const result = await this.service.enqueueImport(url, { retryFailed });
       return { ...result, image: toImageModel(result.image, this.publicDisk) };
     } catch (error) {
-      if (error instanceof InvalidImageUrlError) badInput(error.message);
+      if (error instanceof InvalidSourceUrlError) badInput(error.message);
       throw error;
     }
   }

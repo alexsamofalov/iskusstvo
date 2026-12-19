@@ -1,5 +1,5 @@
 import { configService } from '../helpers/env.js';
-import { HostRateLimiter } from '../../src/images/host-rate-limiter.js';
+import { HostRateLimiter } from '../../src/uploads/host-rate-limiter.js';
 
 describe('HostRateLimiter (Redis)', () => {
   // 10/s → one slot every 100 ms per host.

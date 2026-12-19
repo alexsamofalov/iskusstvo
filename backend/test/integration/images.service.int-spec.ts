@@ -15,7 +15,7 @@ import {
 import { ImagesModule } from '../../src/images/images.module.js';
 import { ImagesRepository } from '../../src/images/images.repository.js';
 import { ImagesService } from '../../src/images/images.service.js';
-import { InvalidImageUrlError } from '../../src/images/url-normalize.js';
+import { InvalidSourceUrlError } from '../../src/uploads/url-normalize.js';
 import { OutboxRelay } from '@nestjs/outbox';
 import {
   drainOutbox,
@@ -159,7 +159,7 @@ describe('ImagesService (Postgres + Redis)', () => {
   it('rejects invalid URLs without writing anything', async () => {
     await expect(
       service.enqueueImport('javascript:alert(1)'),
-    ).rejects.toBeInstanceOf(InvalidImageUrlError);
+    ).rejects.toBeInstanceOf(InvalidSourceUrlError);
     expect(await rows()).toHaveLength(0);
   });
 

@@ -1,12 +1,19 @@
 import type { Logger } from '@nestjs/common';
 import { StorageFileNotFoundError, type StorageDisk } from '@nestjs/storage';
 import { DelayedError, UnrecoverableError, type Job } from 'bullmq';
-import type { HostRateLimiter } from '../images/host-rate-limiter.js';
-import { StoredFileNotFoundError } from '../images/image-import.processor.js';
+import type { HostRateLimiter } from './host-rate-limiter.js';
 
 /** The job data every file import carries while it waits for a download slot. */
 export interface HostSlotData {
   hostSlotAt?: number;
+}
+
+/** The file to import is not in storage (any more): another attempt can't help. */
+export class StoredFileNotFoundError extends Error {
+  constructor(key: string) {
+    super(`File not found in storage: raw/${key}`);
+    this.name = 'StoredFileNotFoundError';
+  }
 }
 
 /**

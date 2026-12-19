@@ -6,7 +6,7 @@ import {
   type DownloadOptions,
   type DownloadResult,
   type MediaRule,
-} from '../images/safe-download.js';
+} from '../uploads/safe-download.js';
 
 /**
  * pdf and epub under the names servers use for them. octet-stream and zip too: plenty of file

@@ -2,7 +2,7 @@ import type { INestApplicationContext } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { Storage, type StorageDisk } from '@nestjs/storage';
 import { CoreModule } from '../../src/core.module.js';
-import { PUBLIC_CACHE_CONTROL } from '../../src/images/images.constants.js';
+import { PUBLIC_CACHE_CONTROL } from '../../src/uploads/uploads.constants.js';
 import { PUBLIC_DISK, RAW_DISK } from '../../src/storage/storage.config.js';
 import { toInternalS3Url } from '../helpers/services.js';
 

@@ -2,8 +2,8 @@ import type { Outbox } from '@nestjs/outbox';
 import type { Queue } from 'bullmq';
 import { configService } from '../../test/helpers/env.js';
 import { audioRow } from '../../test/helpers/rows.js';
-import { StorageSource } from '../images/storage-source.js';
-import { InvalidImageUrlError } from '../images/url-normalize.js';
+import { StorageSource } from '../uploads/storage-source.js';
+import { InvalidSourceUrlError } from '../uploads/url-normalize.js';
 import { AudioImportRequestedHandler } from './audio-import-requested.handler.js';
 import {
   AUDIO_IMPORT_JOB,
@@ -110,7 +110,7 @@ describe('AudioService', () => {
   it('refuses invalid URLs and a row that vanished', async () => {
     const { repo, service } = setup();
     await expect(service.enqueueImport('ftp://x/a.mp3')).rejects.toBeInstanceOf(
-      InvalidImageUrlError,
+      InvalidSourceUrlError,
     );
     repo.insertIfAbsent.mockResolvedValue(undefined);
     repo.findByUrl.mockResolvedValue(undefined);

@@ -11,7 +11,7 @@ import { PUBLIC_DISK, RAW_DISK } from '../../src/storage/storage.config.js';
 import { ADMIN_KEY_HEADER } from '../../src/common/admin-key.guard.js';
 import { ImageDownloader } from '../../src/images/image-downloader.js';
 import { ImagesWorkerModule } from '../../src/images/images.module.js';
-import { safeDownload } from '../../src/images/safe-download.js';
+import { safeDownload } from '../../src/uploads/safe-download.js';
 import { makeImage } from '../helpers/fixtures.js';
 import {
   sendImage,

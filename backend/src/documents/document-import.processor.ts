@@ -6,12 +6,12 @@ import { InjectDisk, type StorageDisk } from '@nestjs/storage';
 import type { Job } from 'bullmq';
 import type { Env } from '../config/env.js';
 import type { DocumentFormat } from '../db/schema.js';
-import { HostRateLimiter } from '../images/host-rate-limiter.js';
-import { StoredFileNotFoundError } from '../images/image-import.processor.js';
-import { PUBLIC_CACHE_CONTROL } from '../images/images.constants.js';
-import { DownloadError } from '../images/safe-download.js';
-import { StorageSource } from '../images/storage-source.js';
+import { HostRateLimiter } from '../uploads/host-rate-limiter.js';
+import { PUBLIC_CACHE_CONTROL } from '../uploads/uploads.constants.js';
+import { DownloadError } from '../uploads/safe-download.js';
+import { StorageSource } from '../uploads/storage-source.js';
 import {
+  StoredFileNotFoundError,
   failJob,
   readRawFile,
   waitForHostSlot,
