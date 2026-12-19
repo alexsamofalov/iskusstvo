@@ -13,7 +13,9 @@ type Artist {
 
   """In display order"""
   images: [Image!]!
-  keywords: [Term!]!
+
+  """Heaviest first"""
+  keywords: [Keyword!]!
 
   """The languages a writer writes in"""
   languages: [Language!]!
@@ -134,6 +136,18 @@ type ImportImageResult {
   queued: Boolean!
 }
 
+"""A keyword, named in the requested locale"""
+type Keyword {
+  """In the requested locale, else English"""
+  name: String!
+  slug: String!
+
+  """
+  How much the keyword says about a work, 1 (ordinary) to 10, the same everywhere
+  """
+  weight: Int!
+}
+
 type Language {
   """ISO 639-1 code"""
   code: String!
@@ -165,7 +179,9 @@ type Painting {
   description: String
   id: ID!
   image: Image
-  keywords: [Term!]!
+
+  """Heaviest first"""
+  keywords: [Keyword!]!
 
   """In the requested locale, else English, else the slug"""
   name: String!

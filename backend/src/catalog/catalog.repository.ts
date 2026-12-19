@@ -60,6 +60,10 @@ export interface Term {
   names: Names;
 }
 
+export interface WeightedTerm extends Term {
+  weight: number;
+}
+
 export interface CatalogLanguage {
   code: string;
   names: Names;
@@ -348,6 +352,28 @@ export class CatalogRepository {
       .innerJoin(lookup, eq(lookup.id, link.targetId))
       .where(inArray(link.ownerId, [...ownerIds]))
       .orderBy(sql`${lookup.names}->>'en'`);
+    return groupBy(ownerIds, rows, (row) => row.ownerId, strip('ownerId'));
+  }
+
+  /** The keywords of each artist or painting: heaviest first, then by English name. */
+  async keywordsBy(
+    owner: 'artist' | 'painting',
+    ownerIds: readonly string[],
+  ): Promise<Map<string, WeightedTerm[]>> {
+    const { link } = termLink(
+      owner === 'artist' ? 'artistKeywords' : 'paintingKeywords',
+    );
+    const rows = await this.db
+      .select({
+        ownerId: link.ownerId,
+        slug: keywords.slug,
+        names: keywords.names,
+        weight: keywords.weight,
+      })
+      .from(link)
+      .innerJoin(keywords, eq(keywords.id, link.targetId))
+      .where(inArray(link.ownerId, [...ownerIds]))
+      .orderBy(desc(keywords.weight), sql`${keywords.names}->>'en'`);
     return groupBy(ownerIds, rows, (row) => row.ownerId, strip('ownerId'));
   }
 

@@ -13,6 +13,21 @@ export class Term {
   name: string;
 }
 
+@ObjectType({ description: 'A keyword, named in the requested locale' })
+export class Keyword {
+  @Field()
+  slug: string;
+
+  @Field({ description: 'In the requested locale, else English' })
+  name: string;
+
+  @Field(() => Int, {
+    description:
+      'How much the keyword says about a work, 1 (ordinary) to 10, the same everywhere',
+  })
+  weight: number;
+}
+
 @ObjectType()
 export class Language {
   @Field({ description: 'ISO 639-1 code' })

@@ -1,0 +1,2 @@
+ALTER TABLE "keywords" ADD COLUMN "weight" smallint DEFAULT 1 NOT NULL;--> statement-breakpoint
+ALTER TABLE "keywords" ADD CONSTRAINT "keywords_weight_check" CHECK ("keywords"."weight" BETWEEN 1 AND 10);

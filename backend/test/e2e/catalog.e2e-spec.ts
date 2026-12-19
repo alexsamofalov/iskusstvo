@@ -182,7 +182,7 @@ describe('Catalog GraphQL API (e2e)', () => {
       `query ($slug: String!) {
         painting(slug: $slug, locale: "de") {
           name description year { from to circa }
-          keywords { slug name } artists { slug } image { width height }
+          keywords { slug name weight } artists { slug } image { width height }
         }
       }`,
       { slug: 'the-great-wave' },
@@ -191,7 +191,10 @@ describe('Catalog GraphQL API (e2e)', () => {
       name: 'The Great Wave off Kanagawa', // no de translation: English
       description: null,
       year: { from: 1830, to: 1832, circa: false },
-      keywords: [{ slug: 'sea', name: 'Sea' }],
+      keywords: [
+        { slug: 'waves', name: 'Waves', weight: 5 },
+        { slug: 'sea', name: 'Sea', weight: 2 },
+      ],
       artists: [{ slug: 'katsushika-hokusai' }],
       image: null,
     });

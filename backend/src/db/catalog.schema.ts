@@ -101,13 +101,29 @@ export const styles = pgTable(
   ],
 );
 
+/** Keyword weights: 1 is an ordinary tag, 10 the most telling one. */
+export const KEYWORD_WEIGHT = { min: 1, max: 10, default: 1 } as const;
+
 /** Free tags for artists and paintings. */
 export const keywords = pgTable(
   'keywords',
-  { id: id(), slug: text('slug').notNull(), names: names() },
+  {
+    id: id(),
+    slug: text('slug').notNull(),
+    names: names(),
+    /**
+     * How much the keyword says about a work, the same everywhere: "christmas" (3) tells more
+     * than "village" (1). Shown first, and meant for ranking related works.
+     */
+    weight: smallint('weight').notNull().default(KEYWORD_WEIGHT.default),
+  },
   (t) => [
     uniqueIndex('keywords_slug_key').on(t.slug),
     hasEnglishName('keywords', t.names),
+    check(
+      'keywords_weight_check',
+      sql`${t.weight} BETWEEN ${sql.raw(String(KEYWORD_WEIGHT.min))} AND ${sql.raw(String(KEYWORD_WEIGHT.max))}`,
+    ),
   ],
 );
 

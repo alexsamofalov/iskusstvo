@@ -12,6 +12,7 @@ import {
   decodeIdCursor,
   encodeIdCursor,
   pickName,
+  toKeywordModel,
   toArtistModel,
   toLanguageModel,
   toPaintingModel,
@@ -46,6 +47,16 @@ describe('catalog mapper', () => {
       slug: 'baroque',
       name: 'Барокко',
     });
+    expect(
+      toKeywordModel(
+        {
+          slug: 'christmas',
+          names: { en: 'Christmas', ru: 'Рождество' },
+          weight: 3,
+        },
+        'ru',
+      ),
+    ).toEqual({ slug: 'christmas', name: 'Рождество', weight: 3 });
     expect(
       toLanguageModel({ code: 'nl', names: { en: 'Dutch' } }, 'ru'),
     ).toEqual({ code: 'nl', name: 'Dutch' });

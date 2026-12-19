@@ -4,9 +4,11 @@ import type {
   LocalizedArtist,
   LocalizedPainting,
   Term,
+  WeightedTerm,
 } from '../catalog.repository.js';
 import type {
   ArtistModel,
+  Keyword,
   Language,
   PaintingModel,
   Term as TermModel,
@@ -19,6 +21,14 @@ export function pickName(names: Names, locale: string): string {
 
 export function toTermModel(term: Term, locale: string): TermModel {
   return { slug: term.slug, name: pickName(term.names, locale) };
+}
+
+export function toKeywordModel(term: WeightedTerm, locale: string): Keyword {
+  return {
+    slug: term.slug,
+    name: pickName(term.names, locale),
+    weight: term.weight,
+  };
 }
 
 export function toLanguageModel(

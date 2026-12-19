@@ -54,12 +54,16 @@ const STYLES: Term[] = [
   ['avant-garde', { en: 'Avant-garde', ru: 'Авангард' }],
 ];
 
-const KEYWORDS: Term[] = [
-  ['portrait', { en: 'Portrait', ru: 'Портрет' }],
-  ['landscape', { en: 'Landscape', ru: 'Пейзаж' }],
-  ['sea', { en: 'Sea', ru: 'Море' }],
-  ['genre-scene', { en: 'Genre scene', ru: 'Жанровая сцена' }],
-  ['woodblock-print', { en: 'Woodblock print', ru: 'Ксилография' }],
+/** Weight 1–10: how much the keyword tells about a work (christmas says more than village). */
+const KEYWORDS: [...Term, weight: number][] = [
+  ['portrait', { en: 'Portrait', ru: 'Портрет' }, 1],
+  ['landscape', { en: 'Landscape', ru: 'Пейзаж' }, 1],
+  ['village', { en: 'Village', ru: 'Деревня' }, 1],
+  ['genre-scene', { en: 'Genre scene', ru: 'Жанровая сцена' }, 1],
+  ['sea', { en: 'Sea', ru: 'Море' }, 2],
+  ['woodblock-print', { en: 'Woodblock print', ru: 'Ксилография' }, 2],
+  ['christmas', { en: 'Christmas', ru: 'Рождество' }, 3],
+  ['mount-fuji', { en: 'Mount Fuji', ru: 'Гора Фудзи' }, 3],
 ];
 
 async function seedReference(db: pg.ClientBase): Promise<void> {
@@ -75,10 +79,16 @@ async function seedReference(db: pg.ClientBase): Promise<void> {
       [slug, iso, names],
     );
   }
+  // A keyword that exists keeps its weight: someone may have tuned it.
+  for (const [slug, names, weight] of KEYWORDS) {
+    await db.query(
+      'INSERT INTO keywords (slug, names, weight) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING',
+      [slug, names, weight],
+    );
+  }
   for (const [table, rows] of [
     ['art_types', ART_TYPES],
     ['styles', STYLES],
-    ['keywords', KEYWORDS],
   ] as const) {
     for (const [slug, names] of rows) {
       await db.query(
@@ -189,7 +199,7 @@ const DEMO: DemoArtist[] = [
         },
       },
       styles: ['ukiyo-e'],
-      keywords: ['sea', 'landscape', 'woodblock-print'],
+      keywords: ['sea', 'landscape', 'woodblock-print', 'mount-fuji'],
     },
   },
 ];
