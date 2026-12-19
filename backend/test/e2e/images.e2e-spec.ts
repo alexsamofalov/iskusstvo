@@ -7,7 +7,7 @@ import { Storage } from '@nestjs/storage';
 import { eq } from 'drizzle-orm';
 import { AppModule } from '../../src/app.module.js';
 import { imageUploads } from '../../src/db/schema.js';
-import { PUBLIC_DISK } from '../../src/storage/storage.config.js';
+import { PUBLIC_DISK, RAW_DISK } from '../../src/storage/storage.config.js';
 import { ADMIN_KEY_HEADER } from '../../src/common/admin-key.guard.js';
 import { ImageDownloader } from '../../src/images/image-downloader.js';
 import { ImagesWorkerModule } from '../../src/images/images.module.js';
@@ -20,6 +20,7 @@ import {
 } from '../helpers/http-server.js';
 import {
   getDb,
+  jobsFor,
   resetState,
   toInternalS3Url,
   waitFor,
@@ -372,6 +373,60 @@ describe('Image import (GraphQL API + worker, real services)', () => {
       width: 500,
       height: 400,
       placeholder: first.placeholder,
+    });
+  });
+
+  it('imports a file already in our bucket: no download, the file itself is the original', async () => {
+    const raw = app.get(Storage).disk(RAW_DISK);
+    const key = 'uploads/e2e wave.jpg';
+    await raw.put(key, await makeImage({ width: 700, height: 450 }), {
+      contentType: 'image/jpeg',
+    });
+    const base = `${process.env.S3_PUBLIC_ENDPOINT}/${process.env.S3_BUCKET}`;
+
+    const res = await gql<
+      ImportData & {
+        importImage: { image: { originalUrl: string } };
+      }
+    >(app, IMPORT, {
+      url: `${base}/raw/uploads/e2e%20wave.jpg?X-Amz-Signature=ignored`,
+    });
+    const { id, originalUrl } = res.data!.importImage.image as {
+      id: string;
+      originalUrl: string;
+    };
+    expect(originalUrl).toBe(`${base}/raw/uploads/e2e%20wave.jpg`); // canonical
+    const ready = await waitForStatus(app, id, 'READY');
+    expect(ready).toMatchObject({ width: 700, height: 450 });
+    expect(source.requests).toEqual([]);
+
+    const [row] = await getDb(app)
+      .select({ rawImage: imageUploads.rawImage })
+      .from(imageUploads)
+      .where(eq(imageUploads.id, id));
+    expect(row.rawImage).toBe(key); // used where it is, not copied
+    expect(await raw.exists(`images/${id}/original.jpg`)).toBe(false);
+
+    // A reprocess reads the same file and leaves it in place.
+    await gql(app, `mutation($id: ID!) { reprocessImage(id: $id) { id } }`, {
+      id,
+    });
+    const job = await waitFor(
+      async () =>
+        (await jobsFor(app, id)).find((j) => j.data.force && j.finishedOn),
+      { what: 'reprocess to finish' },
+    );
+    expect(job.returnvalue).toMatchObject({ status: 'ready' });
+    expect(await raw.exists(key)).toBe(true);
+  });
+
+  it('refuses URLs of generated files in our bucket', async () => {
+    const res = await gql(app, IMPORT, {
+      url: `${process.env.S3_PUBLIC_ENDPOINT}/${process.env.S3_BUCKET}/public/images/x/image.avif`,
+    });
+    expect(res.errors?.[0]).toMatchObject({
+      message: expect.stringMatching(/Only files under raw\//),
+      extensions: { code: 'BAD_USER_INPUT' },
     });
   });
 

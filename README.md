@@ -83,6 +83,19 @@ cron / CronJob   ─┘   .enqueueImport        │ + outbox message image.impor
 make import url="https://upload.wikimedia.org/…/painting.jpg"   # or file=urls.txt, retry=1
 ```
 
+### Importing a file you put into S3
+
+To import a file from your computer, put it into the bucket's private `raw/` area first (S3 console at `https://s3-console.iskusstvo.test`, `aws s3 cp`, or your own client), then import its S3 URL like any other:
+
+```bash
+aws --endpoint-url https://s3.iskusstvo.test s3 cp painting.jpg s3://media/raw/uploads/painting.jpg
+make import url="https://s3.iskusstvo.test/media/raw/uploads/painting.jpg"
+```
+
+- For a URL in our own bucket (public or internal endpoint, query string ignored), the worker **reads the file from storage** instead of downloading it, and **that file becomes the image's original as it is**: no copy under `images/<id>/original.*`. The pipeline never deletes it; reprocessing reads it again.
+- `original_url` is stored in one canonical form (`https://s3.<domain>/<bucket>/raw/<key>`), so the same file is one image.
+- Only `raw/` is accepted: `public/` holds generated files. The same size limit as downloads applies (`IMAGE_IMPORT_MAX_BYTES`).
+
 ## Operations
 
 | What | Where |
