@@ -31,7 +31,7 @@ audio/  documents/  mp3 and book file import: a probe + a definition for media-i
                     and their GraphQL type
 catalog/            the read-only catalog, one folder per feature:
   shared/           types, kind-keyed link tables, query helpers, GraphQL helpers, loaders base
-  lookups/  media/  styles, keywords, languages… / imported files by id
+  lookups/  media/  styles, moods, keywords, languages… / imported files by id
   artists/  paintings/  music/  literature/  books/
 cli.ts              `cli images:import | audio:import | documents:import`
 ```
@@ -170,6 +170,7 @@ erDiagram
   paintings }o--o{ artists : "painting_artists (none = anonymous)"
   paintings }o--o{ styles : painting_styles
   paintings }o--o{ keywords : painting_keywords
+  paintings }o--o{ moods : painting_moods
   paintings |o--o| image_uploads : "one image"
   languages ||--o{ artist_translations : locale
   languages ||--o{ painting_translations : locale
@@ -196,14 +197,15 @@ erDiagram
   books }o--o| image_uploads : cover
 ```
 
-Poems have the same translations, styles and keywords tables as novels (`poem_translations`, `poem_styles`, `poem_keywords`); the diagram leaves them out.
+Poems have the same translations, styles, keywords and moods tables as novels (`poem_translations`, `poem_styles`, `poem_keywords`, `poem_moods`); the diagram leaves them out, and shows moods for paintings only (tracks and novels have `music_track_moods` and `novel_moods`).
 
 - **Years:** artists have `birth_year`/`death_year`. A painting, a music track, a novel, a poem or a book has `year_from`/`year_to` (1665 is 1665–1665) and `year_circa`. Years are signed (negative = BCE) and null when unknown; the database checks their order.
 - **Translations:**
   - Names and long texts of artists, paintings and tracks (including lyrics) are rows in `*_translations`, one per locale.
-  - Short labels of lookups (styles, countries, keywords, professions, art types, music genres, languages) are a `names` jsonb, e.g. `{"en": "Baroque", "ru": "Барокко"}`.
+  - Short labels of lookups (styles, moods, countries, keywords, professions, art types, music genres, languages) are a `names` jsonb, e.g. `{"en": "Baroque", "ru": "Барокко"}`.
   - English is the required fallback.
 - **Professions and art types:** `professions` is what an artist does (painter, writer, poet…); `art_types` are kinds of art (painting, music, novel, poem, film…). `style_art_types` says which kinds of art a style applies to: Romanticism → painting, music, novel, poem; Ukiyo-e → painting, graphic art.
+- **Moods:** `moods` (calm, joyful, melancholic…) are shared by every kind of work, so one mood finds paintings, music, novels and poems alike. A work can have several (`painting_moods`, `music_track_moods`, `novel_moods`, `poem_moods`).
 - **Music:** tracks reuse artists, styles, keywords (weighted per track, like paintings) and languages (what a track is sung in; none means instrumental), and add `music_genres` (classical, opera, jazz…). A track's mp3 is an `audio_uploads` row (see Audio import); one file belongs to one track. Albums come later.
 - **Literature:**
   - A novel or a poem is the work, not an edition. It has its slug, years, authors, styles and keywords, and `language_code`: the language it was written in. Its text is not in the database, only in book files.
@@ -214,7 +216,7 @@ Poems have the same translations, styles and keywords tables as novels (`poem_tr
   - Add it to `LANGUAGES` in `backend/src/db/seed.ts` (or insert into `languages`).
   - Add translation rows, and add its key to the lookup `names`.
   - Anything not translated falls back to English.
-- **Seed:** `make seed` loads reference data (languages, countries, professions, art types, styles and their art types, music genres, keywords). `make seed demo=1` adds Vermeer and Hokusai with one painting each, linking images already imported.
+- **Seed:** `make seed` loads reference data (languages, countries, professions, art types, styles and their art types, music genres, moods, keywords). `make seed demo=1` adds Vermeer and Hokusai with one painting each, linking images already imported.
 
 The GraphQL API is read-only and public. Every query takes an optional `locale` (ISO 639, default `en`), and nested fields use the same one:
 
@@ -235,6 +237,12 @@ The GraphQL API is read-only and public. Every query takes an optional `locale` 
     edges { node { title lyrics genres { name } artists { name } audio { url durationMs } } }
   }
   musicGenres(locale: "ru") { slug name }
+  moods(locale: "ru") { slug name }
+  # Everything with one mood, every kind of work in one request:
+  calmPaintings: paintings(filter: { mood: "calm" }) { edges { node { name moods { name } } } }
+  calmMusic: musicTracks(filter: { mood: "calm" }) { edges { node { title } } }
+  calmNovels: novels(filter: { mood: "calm" }) { edges { node { title } } }
+  calmPoems: poems(filter: { mood: "calm" }) { edges { node { title } } }
   novel(slug: "war-and-peace", locale: "ru") {
     title originalLanguage { name } artists { name }
     books(language: "fr") { book { title isbn file { url format pageCount } } pageStart pageEnd isTranslation }
@@ -246,7 +254,7 @@ The GraphQL API is read-only and public. Every query takes an optional `locale` 
 }
 ```
 
-Lists are newest first and paged by cursor (`first`, `after`). Artists can be filtered by `style`, `profession`, `country`, `keyword` and `language`; paintings by `artist`, `style`, `keyword` and an overlapping `yearFrom`/`yearTo` range; music tracks by `artist`, `style`, `genre`, `keyword`, `language` and years; novels and poems by `artist`, `style`, `keyword`, original `language` and years; books by `language` and the `novel` or `poem` they contain. `styles` lists every style, or with `artType` only the styles of that kind of art; `Style.artTypes` is also available on the styles of artists and paintings. Lookup lists are sorted by English name. Nested fields are batched per request with DataLoader, so a page costs a fixed number of queries whatever its size.
+Lists are newest first and paged by cursor (`first`, `after`). Artists can be filtered by `style`, `profession`, `country`, `keyword` and `language`; paintings by `artist`, `style`, `keyword`, `mood` and an overlapping `yearFrom`/`yearTo` range; music tracks by `artist`, `style`, `genre`, `keyword`, `mood`, `language` and years; novels and poems by `artist`, `style`, `keyword`, `mood`, original `language` and years; books by `language` and the `novel` or `poem` they contain. `styles` lists every style, or with `artType` only the styles of that kind of art; `Style.artTypes` is also available on the styles of artists and paintings. Lookup lists are sorted by English name. Nested fields are batched per request with DataLoader, so a page costs a fixed number of queries whatever its size.
 
 ## Operations
 

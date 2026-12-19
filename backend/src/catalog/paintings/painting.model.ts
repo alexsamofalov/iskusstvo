@@ -43,6 +43,9 @@ export class PaintingFilter {
   @Field({ nullable: true })
   keyword?: string;
 
+  @Field({ nullable: true, description: 'Mood slug, e.g. "calm"' })
+  mood?: string;
+
   @Field(() => Int, {
     nullable: true,
     description:

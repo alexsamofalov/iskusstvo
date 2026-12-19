@@ -17,6 +17,7 @@ import type {
   Page,
   Term,
 } from '../shared/catalog.types.js';
+import { MOODS } from '../shared/links.js';
 import {
   creditedTo,
   groupBy,
@@ -40,6 +41,8 @@ export interface TrackFilter {
   style?: string;
   genre?: string;
   keyword?: string;
+  /** Mood slug. */
+  mood?: string;
   /** ISO 639-1 code: tracks sung in this language. */
   language?: string;
   /** Tracks whose year range overlaps [yearFrom, yearTo]; either end may be open. */
@@ -98,6 +101,7 @@ export class MusicRepository {
           linkedTo(this.db, musicTracks.id, 'musicTrackStyles', filter.style),
           linkedTo(this.db, musicTracks.id, 'musicTrackGenres', filter.genre),
           hasKeyword(this.db, musicTracks.id, 'musicTrack', filter.keyword),
+          linkedTo(this.db, musicTracks.id, MOODS.musicTrack, filter.mood),
           filter.language === undefined
             ? undefined
             : inArray(

@@ -24,8 +24,10 @@ import {
 import {
   toKeywordModel,
   toLanguageModel,
+  toTermModel,
 } from '../shared/graphql/common.mapper.js';
-import { Keyword, Language } from '../shared/graphql/common.model.js';
+import { Keyword, Language, Term } from '../shared/graphql/common.model.js';
+import { MOODS } from '../shared/links.js';
 import { toWorkModel } from './literature.mapper.js';
 import {
   LiteraryWorkFilter,
@@ -90,6 +92,7 @@ function LiteraryWorkResolver(
           artist: filter?.artist ?? undefined,
           style: filter?.style ?? undefined,
           keyword: filter?.keyword ?? undefined,
+          mood: filter?.mood ?? undefined,
           language: filter?.language ?? undefined,
           ...years,
         },
@@ -133,6 +136,17 @@ function LiteraryWorkResolver(
         .keywords(kind)
         .load(work.id);
       return terms.map((t) => toKeywordModel(t, work.locale));
+    }
+
+    @ResolveField(() => [Term], {
+      description: 'The moods it conveys, by English name',
+    })
+    async moods(@Parent() work: LiteraryWorkModel, @Context() ctx: object) {
+      const terms = await this.lookups
+        .for(ctx, work.locale)
+        .terms(MOODS[kind])
+        .load(work.id);
+      return terms.map((t) => toTermModel(t, work.locale));
     }
 
     @ResolveField(() => [ArtistModel], {

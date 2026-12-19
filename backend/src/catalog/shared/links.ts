@@ -6,19 +6,24 @@ import {
   artTypes,
   countries,
   keywords,
+  moods,
   musicGenres,
   musicTrackArtists,
   musicTrackGenres,
   musicTrackKeywords,
+  musicTrackMoods,
   musicTrackStyles,
   novelArtists,
   novelKeywords,
+  novelMoods,
   novelStyles,
   paintingArtists,
   paintingKeywords,
+  paintingMoods,
   paintingStyles,
   poemArtists,
   poemKeywords,
+  poemMoods,
   poemStyles,
   professions,
   styleArtTypes,
@@ -44,6 +49,10 @@ const TERM_LINKS = {
   novelStyles: { link: novelStyles, lookup: styles },
   poemStyles: { link: poemStyles, lookup: styles },
   styleArtTypes: { link: styleArtTypes, lookup: artTypes },
+  paintingMoods: { link: paintingMoods, lookup: moods },
+  musicTrackMoods: { link: musicTrackMoods, lookup: moods },
+  novelMoods: { link: novelMoods, lookup: moods },
+  poemMoods: { link: poemMoods, lookup: moods },
 } as const;
 export type TermLink = keyof typeof TERM_LINKS;
 
@@ -51,7 +60,7 @@ export function termLink(kind: TermLink) {
   return TERM_LINKS[kind] as (typeof TERM_LINKS)['artistStyles'];
 }
 
-/** The kinds of work: each has credits (who made it) and weighted keywords. */
+/** The kinds of work: each has credits (who made it), weighted keywords and moods. */
 export type WorkKind = 'painting' | 'musicTrack' | 'novel' | 'poem';
 
 const CREDITS = {
@@ -77,3 +86,11 @@ const KEYWORDS = {
 export function keywordsOf(kind: WorkKind) {
   return KEYWORDS[kind] as typeof paintingKeywords;
 }
+
+/** The mood link of each kind of work: one mood filter and one moods field for all of them. */
+export const MOODS = {
+  painting: 'paintingMoods',
+  musicTrack: 'musicTrackMoods',
+  novel: 'novelMoods',
+  poem: 'poemMoods',
+} as const satisfies Record<WorkKind, TermLink>;

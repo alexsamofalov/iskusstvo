@@ -14,8 +14,10 @@ import {
   imageUploads,
   keywords,
   languages,
+  moods,
   paintingArtists,
   paintingKeywords,
+  paintingMoods,
   paintings,
   paintingStyles,
   paintingTranslations,
@@ -44,6 +46,14 @@ export async function seedCatalog(db: Database) {
     .values([
       { slug: 'baroque', names: { en: 'Baroque', ru: 'Барокко' } },
       { slug: 'ukiyo-e', names: { en: 'Ukiyo-e', ru: 'Укиё-э' } },
+    ])
+    .returning();
+  const [calm, dramatic] = await db
+    .insert(moods)
+    .values([
+      { slug: 'calm', names: { en: 'Calm', ru: 'Спокойствие' } },
+      { slug: 'dramatic', names: { en: 'Dramatic' } },
+      { slug: 'joyful', names: { en: 'Joyful' } }, // linked to nothing
     ])
     .returning();
   const [painting, graphicArt, music] = await db
@@ -202,6 +212,11 @@ export async function seedCatalog(db: Database) {
     { ownerId: milkmaid.id, targetId: baroque.id },
     { ownerId: wave.id, targetId: ukiyoE.id },
   ]);
+  await db.insert(paintingMoods).values([
+    { ownerId: pearl.id, targetId: calm.id },
+    { ownerId: wave.id, targetId: dramatic.id },
+    { ownerId: wave.id, targetId: calm.id },
+  ]);
   await db.insert(paintingKeywords).values([
     { ownerId: pearl.id, targetId: portrait.id },
     { ownerId: wave.id, targetId: sea.id, weight: 2 },
@@ -213,5 +228,6 @@ export async function seedCatalog(db: Database) {
     artists: { vermeer, hokusai, tolstoy },
     paintings: { pearl, milkmaid, wave, icon },
     images: { pearlImage, hokusaiPortrait, hokusaiSketch },
+    moods: { calm, dramatic },
   };
 }

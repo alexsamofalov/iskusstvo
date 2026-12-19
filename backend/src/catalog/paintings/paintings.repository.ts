@@ -9,6 +9,7 @@ import {
   type Painting,
 } from '../../db/schema/index.js';
 import type { ListArgs, Page } from '../shared/catalog.types.js';
+import { MOODS } from '../shared/links.js';
 import {
   creditedTo,
   groupBy,
@@ -30,6 +31,8 @@ export interface PaintingFilter {
   artist?: string;
   style?: string;
   keyword?: string;
+  /** Mood slug. */
+  mood?: string;
   /** Paintings whose year range overlaps [yearFrom, yearTo]; either end may be open. */
   yearFrom?: number;
   yearTo?: number;
@@ -79,6 +82,7 @@ export class PaintingsRepository {
           after ? lt(paintings.id, after) : undefined,
           linkedTo(this.db, paintings.id, 'paintingStyles', filter.style),
           hasKeyword(this.db, paintings.id, 'painting', filter.keyword),
+          linkedTo(this.db, paintings.id, MOODS.painting, filter.mood),
           creditedTo(this.db, paintings.id, 'painting', filter.artist),
           yearsOverlap(paintings, filter.yearFrom, filter.yearTo),
         ),

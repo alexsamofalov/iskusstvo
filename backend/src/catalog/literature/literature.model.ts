@@ -61,6 +61,9 @@ export class LiteraryWorkFilter {
   @Field({ nullable: true })
   keyword?: string;
 
+  @Field({ nullable: true, description: 'Mood slug, e.g. "calm"' })
+  mood?: string;
+
   @Field({
     nullable: true,
     description: 'ISO 639-1 code: works written in this language',

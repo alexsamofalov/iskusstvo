@@ -25,8 +25,12 @@ import {
   pageArgs,
   toConnection,
 } from '../shared/graphql/catalog.args.js';
-import { toKeywordModel } from '../shared/graphql/common.mapper.js';
-import { Keyword } from '../shared/graphql/common.model.js';
+import {
+  toKeywordModel,
+  toTermModel,
+} from '../shared/graphql/common.mapper.js';
+import { Keyword, Term } from '../shared/graphql/common.model.js';
+import { MOODS } from '../shared/links.js';
 import { toPaintingModel } from './painting.mapper.js';
 import {
   PaintingConnection,
@@ -72,6 +76,7 @@ export class PaintingsResolver {
         artist: filter?.artist ?? undefined,
         style: filter?.style ?? undefined,
         keyword: filter?.keyword ?? undefined,
+        mood: filter?.mood ?? undefined,
         ...years,
       },
       locale: checkLocale(locale),
@@ -98,6 +103,17 @@ export class PaintingsResolver {
       .keywords('painting')
       .load(painting.id);
     return terms.map((t) => toKeywordModel(t, painting.locale));
+  }
+
+  @ResolveField(() => [Term], {
+    description: 'The moods it conveys, by English name',
+  })
+  async moods(@Parent() painting: PaintingModel, @Context() ctx: object) {
+    const terms = await this.lookups
+      .for(ctx, painting.locale)
+      .terms(MOODS.painting)
+      .load(painting.id);
+    return terms.map((t) => toTermModel(t, painting.locale));
   }
 
   @ResolveField(() => [ArtistModel], {

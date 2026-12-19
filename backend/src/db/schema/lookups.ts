@@ -85,6 +85,19 @@ export const keywords = pgTable(
   ],
 );
 
+/**
+ * Moods a work conveys: calm, joyful, melancholic… Shared by every kind of work, so one mood
+ * finds paintings, music, novels and poems; a work can have several.
+ */
+export const moods = pgTable(
+  'moods',
+  { id: id(), slug: text('slug').notNull(), names: names() },
+  (t) => [
+    uniqueIndex('moods_slug_key').on(t.slug),
+    hasEnglishName('moods', t.names),
+  ],
+);
+
 /** Music genres: classical, opera, jazz, rock… Styles (Baroque, Romanticism) are shared. */
 export const musicGenres = pgTable(
   'music_genres',

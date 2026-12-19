@@ -33,6 +33,7 @@ import {
   toTermModel,
 } from '../shared/graphql/common.mapper.js';
 import { Keyword, Language, Term } from '../shared/graphql/common.model.js';
+import { MOODS } from '../shared/links.js';
 import { toTrackModel } from './music-track.mapper.js';
 import {
   MusicTrackConnection,
@@ -80,6 +81,7 @@ export class MusicTracksResolver {
         style: filter?.style ?? undefined,
         genre: filter?.genre ?? undefined,
         keyword: filter?.keyword ?? undefined,
+        mood: filter?.mood ?? undefined,
         language: filter?.language ?? undefined,
         ...years,
       },
@@ -125,6 +127,17 @@ export class MusicTracksResolver {
       .keywords('musicTrack')
       .load(track.id);
     return terms.map((t) => toKeywordModel(t, track.locale));
+  }
+
+  @ResolveField(() => [Term], {
+    description: 'The moods it conveys, by English name',
+  })
+  async moods(@Parent() track: MusicTrackModel, @Context() ctx: object) {
+    const terms = await this.lookups
+      .for(ctx, track.locale)
+      .terms(MOODS.musicTrack)
+      .load(track.id);
+    return terms.map((t) => toTermModel(t, track.locale));
   }
 
   @ResolveField(() => [Language], {

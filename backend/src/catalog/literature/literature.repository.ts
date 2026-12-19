@@ -12,6 +12,7 @@ import {
   type Novel,
 } from '../../db/schema/index.js';
 import type { ListArgs, Page } from '../shared/catalog.types.js';
+import { MOODS } from '../shared/links.js';
 import {
   creditedTo,
   groupBy,
@@ -57,6 +58,8 @@ export interface LiteraryWorkFilter {
   artist?: string;
   style?: string;
   keyword?: string;
+  /** Mood slug. */
+  mood?: string;
   /** ISO 639-1 code: works written in this language. */
   language?: string;
   /** Works whose year range overlaps [yearFrom, yearTo]; either end may be open. */
@@ -109,6 +112,7 @@ export class LiteratureRepository {
           after ? lt(work.id, after) : undefined,
           linkedTo(this.db, work.id, styles, filter.style),
           hasKeyword(this.db, work.id, kind, filter.keyword),
+          linkedTo(this.db, work.id, MOODS[kind], filter.mood),
           creditedTo(this.db, work.id, kind, filter.artist),
           filter.language === undefined
             ? undefined
