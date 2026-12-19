@@ -96,6 +96,56 @@ make import url="https://s3.iskusstvo.test/media/raw/uploads/painting.jpg"
 - `original_url` is stored in one canonical form (`https://s3.<domain>/<bucket>/raw/<key>`), so the same file is one image.
 - Only `raw/` is accepted: `public/` holds generated files. The same size limit as downloads applies (`IMAGE_IMPORT_MAX_BYTES`).
 
+## Catalog: artists and paintings
+
+```mermaid
+erDiagram
+  artists ||--o{ artist_translations : "name, biography per locale"
+  artists ||--o{ artist_images : ""
+  image_uploads ||--o| artist_images : "one artist per image"
+  artists }o--o{ styles : artist_styles
+  artists }o--o{ countries : artist_countries
+  artists }o--o{ keywords : artist_keywords
+  artists }o--o{ art_types : artist_art_types
+  artists }o--o{ languages : "artist_languages (writers)"
+  paintings ||--o{ painting_translations : "name, description per locale"
+  paintings }o--o{ artists : "painting_artists (none = anonymous)"
+  paintings }o--o{ styles : painting_styles
+  paintings }o--o{ keywords : painting_keywords
+  paintings |o--o| image_uploads : "one image"
+  languages ||--o{ artist_translations : locale
+  languages ||--o{ painting_translations : locale
+```
+
+- **Years:** artists have `birth_year`/`death_year`. A painting has `year_from`/`year_to` (1665 is 1665–1665) and `year_circa`. Years are signed (negative = BCE) and null when unknown; the database checks their order.
+- **Translations:**
+  - Names and long texts of artists and paintings are rows in `*_translations`, one per locale.
+  - Short labels of lookups (styles, countries, keywords, art types, languages) are a `names` jsonb, e.g. `{"en": "Baroque", "ru": "Барокко"}`.
+  - English is the required fallback.
+- **Adding a language** is data, not a migration:
+  - Add it to `LANGUAGES` in `backend/src/db/seed.ts` (or insert into `languages`).
+  - Add translation rows, and add its key to the lookup `names`.
+  - Anything not translated falls back to English.
+- **Seed:** `make seed` loads reference data (languages, countries, art types, styles, keywords). `make seed demo=1` adds Vermeer and Hokusai with one painting each, linking images already imported.
+
+The GraphQL API is read-only and public. Every query takes an optional `locale` (ISO 639, default `en`), and nested fields use the same one:
+
+```graphql
+{
+  artist(slug: "katsushika-hokusai", locale: "ru") {
+    name birthYear deathYear
+    styles { name } countries { name } artTypes { name }
+    paintings { name year { from to circa } image { urls { image } } }
+  }
+  paintings(first: 10, filter: { style: "baroque", yearFrom: 1650, yearTo: 1700 }) {
+    edges { node { slug name artists { name } } }
+    pageInfo { hasNextPage endCursor }
+  }
+}
+```
+
+Lists are newest first and paged by cursor (`first`, `after`). Artists can be filtered by `style`, `artType`, `country`, `keyword` and `language`; paintings by `artist`, `style`, `keyword` and an overlapping `yearFrom`/`yearTo` range. Nested fields are batched per request with DataLoader, so a page costs a fixed number of queries whatever its size.
+
 ## Operations
 
 | What | Where |
