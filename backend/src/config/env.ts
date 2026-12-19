@@ -64,6 +64,26 @@ export const envSchema = z.object({
   /** First retry delay; doubles on every further attempt. */
   AUDIO_IMPORT_BACKOFF_MS: z.coerce.number().int().min(0).default(10_000),
 
+  DOCUMENT_WORKER_CONCURRENCY: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(32)
+    .default(2),
+  DOCUMENT_IMPORT_MAX_BYTES: z.coerce
+    .number()
+    .int()
+    .positive()
+    .default(200 * 1024 * 1024),
+  DOCUMENT_IMPORT_TIMEOUT_MS: z.coerce
+    .number()
+    .int()
+    .positive()
+    .default(180_000),
+  DOCUMENT_IMPORT_ATTEMPTS: z.coerce.number().int().min(1).max(10).default(3),
+  /** First retry delay; doubles on every further attempt. */
+  DOCUMENT_IMPORT_BACKOFF_MS: z.coerce.number().int().min(0).default(10_000),
+
   /** Run the outbox relay in this process (off for one-shot processes like the CLI). */
   OUTBOX_RELAY_ENABLED: booleanFromString.default(true),
   OUTBOX_POLL_MS: z.coerce.number().int().positive().default(1000),

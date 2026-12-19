@@ -11,6 +11,7 @@ import type { Env } from './config/env.js';
 import { CoreModule } from './core.module.js';
 import { HealthModule } from './health/health.module.js';
 import { AudioGraphqlModule } from './audio/audio.module.js';
+import { DocumentGraphqlModule } from './documents/document.module.js';
 import { CatalogGraphqlModule } from './catalog/catalog.module.js';
 import { ImagesGraphqlModule } from './images/images.module.js';
 
@@ -49,6 +50,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     }),
     ImagesGraphqlModule,
     AudioGraphqlModule,
+    DocumentGraphqlModule,
     CatalogGraphqlModule,
     HealthModule,
     QueuesDashboardModule,

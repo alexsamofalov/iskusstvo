@@ -129,5 +129,50 @@ export const audioUploads = pgTable(
 
 export type AudioUpload = typeof audioUploads.$inferSelect;
 
+export const documentUploadStatus = pgEnum('document_upload_status', [
+  'pending',
+  'processing',
+  'ready',
+  'failed',
+]);
+export const documentFormat = pgEnum('document_format', ['pdf', 'epub']);
+
+/**
+ * One row per imported book file (pdf or epub), served as it is from a public,
+ * content-versioned key; `file` holds that S3 key, not a URL.
+ */
+export const documentUploads = pgTable(
+  'document_uploads',
+  {
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`uuidv7()`),
+    /** Normalized source URL; unique → the same file is never downloaded twice. */
+    originalUrl: text('original_url').notNull(),
+    dateAdd: timestamp('date_add', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    status: documentUploadStatus('status').notNull().default('pending'),
+    error: text('error'),
+    /** SHA-256 (hex) of the file. */
+    contentSha256: text('content_sha256'),
+    sizeBytes: integer('size_bytes'),
+    /** Detected from the bytes, not from the name or the Content-Type. */
+    format: documentFormat('format'),
+    /** PDF only: an epub reflows, so it has no fixed pages. */
+    pageCount: integer('page_count'),
+    /** The public file: `books/{id}/book.{version}.pdf|epub`. */
+    file: text('file'),
+    updatedAt: timestamp('updated_at', { withTimezone: true })
+      .notNull()
+      .defaultNow()
+      .$onUpdate(() => new Date()),
+  },
+  (t) => [uniqueIndex('document_uploads_original_url_key').on(t.originalUrl)],
+);
+
+export type DocumentUpload = typeof documentUploads.$inferSelect;
+export type DocumentFormat = (typeof documentFormat.enumValues)[number];
+
 // The catalog lives in its own file; re-exported so drizzle-kit and the db client see one schema.
 export * from './catalog.schema.js';

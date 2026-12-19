@@ -94,6 +94,41 @@ A date-time string at UTC, such as 2019-12-03T09:54:33Z, compliant with the date
 """
 scalar DateTime
 
+"""An imported book file (pdf or epub)"""
+type Document {
+  dateAdd: DateTime!
+
+  """Last processing error"""
+  error: String
+  format: DocumentFormat
+  id: ID!
+
+  """Normalized source URL (unique)"""
+  originalUrl: String!
+
+  """Pages of a pdf; null for an epub (it reflows)"""
+  pageCount: Int
+  sizeBytes: Int
+  status: DocumentStatus!
+
+  """Public file URL (null until ready); cached for a year"""
+  url: String
+}
+
+"""File format of a book, detected from its bytes"""
+enum DocumentFormat {
+  EPUB
+  PDF
+}
+
+"""Processing state of an imported book file"""
+enum DocumentStatus {
+  FAILED
+  PENDING
+  PROCESSING
+  READY
+}
+
 type Image {
   dateAdd: DateTime!
 
@@ -168,6 +203,15 @@ type ImportAudioResult {
 
   """True if the URL was new"""
   created: Boolean!
+
+  """True if this call put an import job on the queue"""
+  queued: Boolean!
+}
+
+type ImportDocumentResult {
+  """True if the URL was new"""
+  created: Boolean!
+  document: Document!
 
   """True if this call put an import job on the queue"""
   queued: Boolean!
@@ -274,6 +318,11 @@ type Mutation {
   importAudio(retryFailed: Boolean = false, url: String!): ImportAudioResult!
 
   """
+  Queue a book file (pdf or epub) for import from its URL, or from the bucket’s raw/ area (admin only, x-admin-key header)
+  """
+  importDocument(retryFailed: Boolean = false, url: String!): ImportDocumentResult!
+
+  """
   Queue an image for import from its original URL (admin only, x-admin-key header)
   """
   importImage(retryFailed: Boolean = false, url: String!): ImportImageResult!
@@ -353,6 +402,7 @@ type Query {
     locale: String! = "en"
   ): ArtistConnection!
   audio(id: ID!): Audio
+  document(id: ID!): Document
   image(id: ID!): Image
   images(after: String, first: Int! = 20): ImageConnection!
 

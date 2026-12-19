@@ -2,8 +2,11 @@ import { Module } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { AudioModule } from './audio/audio.module.js';
 import { AudioService } from './audio/audio.service.js';
+import { DocumentModule } from './documents/document.module.js';
+import { DocumentService } from './documents/document.service.js';
 import {
   AUDIO_USAGE,
+  DOCUMENT_USAGE,
   runImportCommand,
   USAGE,
   type ImportCommandDeps,
@@ -12,15 +15,15 @@ import { CoreModule } from './core.module.js';
 import { ImagesModule } from './images/images.module.js';
 import { ImagesService } from './images/images.service.js';
 
-@Module({ imports: [CoreModule, ImagesModule, AudioModule] })
+@Module({ imports: [CoreModule, ImagesModule, AudioModule, DocumentModule] })
 class CliModule {}
 
-const COMMANDS = ['images:import', 'audio:import'];
+const COMMANDS = ['images:import', 'audio:import', 'documents:import'];
 const [command, ...args] = process.argv.slice(2);
 
 if (!command || !COMMANDS.includes(command)) {
   console.error(command ? `Unknown command "${command}"\n` : '');
-  console.error(`${USAGE}\n\n${AUDIO_USAGE}`);
+  console.error(`${USAGE}\n\n${AUDIO_USAGE}\n\n${DOCUMENT_USAGE}`);
   process.exit(2);
 }
 
@@ -39,6 +42,15 @@ try {
       enqueueImport: async (url, options) => {
         const result = await audio.enqueueImport(url, options);
         return { ...result, item: result.audio };
+      },
+    };
+  } else if (command === 'documents:import') {
+    const documents = app.get(DocumentService);
+    deps = {
+      usage: DOCUMENT_USAGE,
+      enqueueImport: async (url, options) => {
+        const result = await documents.enqueueImport(url, options);
+        return { ...result, item: result.document };
       },
     };
   } else {

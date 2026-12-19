@@ -5,6 +5,7 @@ import { OutboxRelay } from '@nestjs/outbox';
 import { sql } from 'drizzle-orm';
 import { DRIZZLE, type Database } from '../../src/db/db.module.js';
 import { AUDIO_IMPORT_QUEUE } from '../../src/audio/audio.constants.js';
+import { DOCUMENT_IMPORT_QUEUE } from '../../src/documents/document.constants.js';
 import { IMAGE_IMPORT_QUEUE } from '../../src/images/images.constants.js';
 
 export function getDb(app: INestApplicationContext): Database {
@@ -30,10 +31,13 @@ export async function jobsFor(
   return jobs.filter((job) => job?.data?.imageId === imageId);
 }
 
-/** The audio import queue, when the app under test registers it. */
-function audioQueueOf(app: INestApplicationContext): Queue | undefined {
+/** A queue, when the app under test registers it. */
+function queueOf(
+  app: INestApplicationContext,
+  name: string,
+): Queue | undefined {
   try {
-    return app.get<Queue>(getQueueToken(AUDIO_IMPORT_QUEUE), { strict: false });
+    return app.get<Queue>(getQueueToken(name), { strict: false });
   } catch {
     return undefined;
   }
@@ -50,15 +54,16 @@ export async function resetState(app: INestApplicationContext): Promise<void> {
     what: 'active import jobs to finish',
   });
   await queue.obliterate({ force: true });
-  const audioQueue = audioQueueOf(app);
-  if (audioQueue) {
-    await waitFor(async () => (await audioQueue.getActiveCount()) === 0, {
-      what: 'active audio import jobs to finish',
+  for (const name of [AUDIO_IMPORT_QUEUE, DOCUMENT_IMPORT_QUEUE]) {
+    const other = queueOf(app, name);
+    if (!other) continue;
+    await waitFor(async () => (await other.getActiveCount()) === 0, {
+      what: `active ${name} jobs to finish`,
     });
-    await audioQueue.obliterate({ force: true });
+    await other.obliterate({ force: true });
   }
   await getDb(app).execute(
-    sql`TRUNCATE image_uploads, audio_uploads, nest_outbox.messages, nest_outbox.dead_letters, nest_outbox.inbox,
+    sql`TRUNCATE image_uploads, audio_uploads, document_uploads, nest_outbox.messages, nest_outbox.dead_letters, nest_outbox.inbox,
       artists, paintings, music_tracks, countries, professions, art_types, styles, keywords,
       music_genres CASCADE`,
   );
