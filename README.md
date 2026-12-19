@@ -31,6 +31,7 @@ Makefile            shortcuts (`make help`)
 | https://s3.iskusstvo.test | S3 API |
 | https://s3-console.iskusstvo.test | RustFS console |
 | https://grafana.iskusstvo.test | Grafana: traces and metrics (`make obs` only) |
+| https://pgadmin.iskusstvo.test | pgAdmin: log in as `admin@iskusstvo.test` with `POSTGRES_PASSWORD` from `.env`; the dev server is already registered |
 | `localhost:5432` / `localhost:6379` | Postgres / Redis |
 
 ## First-time setup
