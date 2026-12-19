@@ -12,13 +12,15 @@ import {
 } from '../books.repository.js';
 import {
   CatalogRepository,
-  type CatalogLanguage,
   type LocalizedArtist,
   type LocalizedPainting,
-  type Term,
-  type TermLink,
-  type WeightedTerm,
 } from '../catalog.repository.js';
+import type {
+  CatalogLanguage,
+  Term,
+  WeightedTerm,
+} from '../shared/catalog.types.js';
+import type { TermLink } from '../shared/links.js';
 import {
   LiteratureRepository,
   worksOf,
@@ -52,10 +54,7 @@ function createLoaders(
     const editions = new Map<string, DataLoader<string, EditionRow[]>>();
     return {
       styles: terms(worksOf(kind).styles),
-      keywords: batch<WeightedTerm[]>(
-        (ids) => literature.keywordsByWork(kind, ids),
-        [],
-      ),
+      keywords: batch<WeightedTerm[]>((ids) => repo.keywordsBy(kind, ids), []),
       artists: batch<LocalizedArtist[]>(
         (ids) => repo.artistsByWork(kind, ids, locale),
         [],
@@ -91,7 +90,7 @@ function createLoaders(
     artistProfessions: terms('artistProfessions'),
     paintingStyles: terms('paintingStyles'),
     paintingKeywords: batch<WeightedTerm[]>(
-      (ids) => repo.keywordsByPainting(ids),
+      (ids) => repo.keywordsBy('painting', ids),
       [],
     ),
     artistLanguages: batch<CatalogLanguage[]>(
@@ -104,7 +103,7 @@ function createLoaders(
       [],
     ),
     paintingArtists: batch<LocalizedArtist[]>(
-      (ids) => repo.artistsByPainting(ids, locale),
+      (ids) => repo.artistsByWork('painting', ids, locale),
       [],
     ),
     images: batch<ImageUpload | null>((ids) => repo.imagesById(ids), null),
@@ -117,7 +116,7 @@ function createLoaders(
     trackStyles: terms('musicTrackStyles'),
     trackGenres: terms('musicTrackGenres'),
     trackKeywords: batch<WeightedTerm[]>(
-      (ids) => music.keywordsByTrack(ids),
+      (ids) => repo.keywordsBy('musicTrack', ids),
       [],
     ),
     trackLanguages: batch<CatalogLanguage[]>(
@@ -125,7 +124,7 @@ function createLoaders(
       [],
     ),
     trackArtists: batch<LocalizedArtist[]>(
-      (ids) => repo.artistsByTrack(ids, locale),
+      (ids) => repo.artistsByWork('musicTrack', ids, locale),
       [],
     ),
     audios: batch<AudioUpload | null>((ids) => music.audiosById(ids), null),

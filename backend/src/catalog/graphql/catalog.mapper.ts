@@ -1,11 +1,13 @@
 import type { Book, Names } from '../../db/schema/index.js';
 import type {
-  CatalogLanguage,
   LocalizedArtist,
   LocalizedPainting,
+} from '../catalog.repository.js';
+import type {
+  CatalogLanguage,
   Term,
   WeightedTerm,
-} from '../catalog.repository.js';
+} from '../shared/catalog.types.js';
 import type { BookEntryRow, EditionRow } from '../books.repository.js';
 import type { LocalizedWork } from '../literature.repository.js';
 import type { LocalizedTrack } from '../music.repository.js';

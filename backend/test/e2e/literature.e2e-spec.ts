@@ -3,6 +3,7 @@ import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { AppModule } from '../../src/app.module.js';
+import { CatalogRepository } from '../../src/catalog/catalog.repository.js';
 import { LiteratureRepository } from '../../src/catalog/literature.repository.js';
 import { seedCatalog } from '../helpers/catalog.js';
 import { seedBooks, seedLiterature } from '../helpers/literature.js';
@@ -115,7 +116,7 @@ describe('Novels, poems and books GraphQL API (real Postgres)', () => {
 
   it('loads the keywords and languages of a whole page with one query each', async () => {
     const repo = app.get(LiteratureRepository);
-    const keywords = vi.spyOn(repo, 'keywordsByWork');
+    const keywords = vi.spyOn(app.get(CatalogRepository), 'keywordsBy');
     const languages = vi.spyOn(repo, 'languagesByCode');
     const res = await gql<{ novels: { edges: unknown[] } }>(
       `{ novels { edges { node { keywords { slug } originalLanguage { code } } } } }`,

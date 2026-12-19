@@ -19,12 +19,8 @@ import {
   type Book,
   type DocumentUpload,
 } from '../db/schema/index.js';
-import {
-  groupBy,
-  strip,
-  type ListArgs,
-  type Page,
-} from './catalog.repository.js';
+import type { ListArgs, Page } from './shared/catalog.types.js';
+import { groupBy, pageOf, strip } from './shared/query-helpers.js';
 import { worksOf, type LiteraryKind } from './literature.repository.js';
 
 /** The contents tables, by kind of work; both have the same columns (bookContents()). */
@@ -117,7 +113,7 @@ export class BooksRepository {
       .where(and(...conditions))
       .orderBy(desc(books.id))
       .limit(first + 1);
-    return { items: rows.slice(0, first), hasNextPage: rows.length > first };
+    return pageOf(rows, first);
   }
 
   /** What each book contains, novels and poems together, in position order. */

@@ -193,9 +193,9 @@ describe('CatalogRepository (Postgres)', () => {
       ).toEqual([]);
     });
 
-    it('keywordsByPainting: heaviest in the painting first, then by name', async () => {
+    it('keywordsBy painting: heaviest in the painting first, then by name', async () => {
       const { wave, pearl, icon } = data.paintings;
-      const byPainting = await repo.keywordsByPainting([
+      const byPainting = await repo.keywordsBy('painting', [
         wave.id,
         pearl.id,
         icon.id,
@@ -241,9 +241,13 @@ describe('CatalogRepository (Postgres)', () => {
       expect(byArtist.get(tolstoy.id)).toEqual([]);
     });
 
-    it('artistsByPainting: credited artists; none for anonymous works', async () => {
+    it('artistsByWork painting: credited artists; none for anonymous works', async () => {
       const { wave, icon } = data.paintings;
-      const byPainting = await repo.artistsByPainting([wave.id, icon.id], 'en');
+      const byPainting = await repo.artistsByWork(
+        'painting',
+        [wave.id, icon.id],
+        'en',
+      );
       expect(byPainting.get(wave.id)?.map((a) => a.name)).toEqual([
         'Katsushika Hokusai',
       ]);

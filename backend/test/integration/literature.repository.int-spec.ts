@@ -135,12 +135,11 @@ describe('LiteratureRepository (Postgres)', () => {
     expect(byPoem.get(folkPoem.id)).toEqual([]);
   });
 
-  it('keywordsByWork, styles through termsBy, languagesByCode', async () => {
+  it('keywordsBy novel, styles through termsBy, languagesByCode', async () => {
     const { warAndPeace, anna, dutch } = data.novels;
-    const kw = await literature.keywordsByWork('novel', [
-      warAndPeace.id,
-      anna.id,
-    ]);
+    const kw = await app
+      .get(CatalogRepository)
+      .keywordsBy('novel', [warAndPeace.id, anna.id]);
     expect(kw.get(warAndPeace.id)).toEqual([
       { slug: 'waves', names: { en: 'Waves', ru: 'Волны' }, weight: 3 },
       { slug: 'sea', names: { en: 'Sea' }, weight: 1 },

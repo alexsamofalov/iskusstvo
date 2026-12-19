@@ -96,11 +96,11 @@ describe('MusicRepository (Postgres)', () => {
     expect(byArtist.get(vermeer.id)).toEqual([]);
   });
 
-  it('artistsByTrack: in credit order', async () => {
+  it('artistsByWork musicTrack: in credit order', async () => {
     const { waveTrack, song } = data.tracks;
     const byTrack = await app
       .get(CatalogRepository)
-      .artistsByTrack([waveTrack.id, song.id], 'ru');
+      .artistsByWork('musicTrack', [waveTrack.id, song.id], 'ru');
     expect(byTrack.get(waveTrack.id)?.map((a) => a.slug)).toEqual([
       'katsushika-hokusai',
       'leo-tolstoy',
@@ -108,9 +108,11 @@ describe('MusicRepository (Postgres)', () => {
     expect(byTrack.get(song.id)).toEqual([]);
   });
 
-  it('keywordsByTrack: heaviest first, with the weight', async () => {
+  it('keywordsBy musicTrack: heaviest first, with the weight', async () => {
     const { waltz, song } = data.tracks;
-    const byTrack = await music.keywordsByTrack([waltz.id, song.id]);
+    const byTrack = await app
+      .get(CatalogRepository)
+      .keywordsBy('musicTrack', [waltz.id, song.id]);
     expect(byTrack.get(waltz.id)).toEqual([
       { slug: 'waves', names: { en: 'Waves', ru: 'Волны' }, weight: 3 },
       { slug: 'sea', names: { en: 'Sea' }, weight: 1 },

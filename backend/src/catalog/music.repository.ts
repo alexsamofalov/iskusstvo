@@ -1,45 +1,34 @@
 import { Inject, Injectable } from '@nestjs/common';
-import {
-  and,
-  asc,
-  desc,
-  eq,
-  getTableColumns,
-  gte,
-  inArray,
-  lt,
-  lte,
-  sql,
-  type SQL,
-} from 'drizzle-orm';
-import { alias, type PgColumn } from 'drizzle-orm/pg-core';
+import { and, asc, desc, eq, inArray, lt, sql } from 'drizzle-orm';
+import type { PgColumn } from 'drizzle-orm/pg-core';
 import { DRIZZLE, type Database } from '../db/db.module.js';
 import {
-  artists,
   audioUploads,
-  keywords,
   languages,
   musicGenres,
   musicTrackArtists,
-  musicTrackKeywords,
   musicTrackLanguages,
   musicTracks,
   musicTrackTranslations,
   type AudioUpload,
   type MusicTrack,
 } from '../db/schema/index.js';
+import type {
+  CatalogLanguage,
+  ListArgs,
+  Page,
+  Term,
+} from './shared/catalog.types.js';
 import {
-  FALLBACK_LOCALE,
+  creditedTo,
   groupBy,
+  hasKeyword,
+  linkedTo,
+  localizedSelect,
+  pageOf,
   strip,
-  termLink,
-  type CatalogLanguage,
-  type ListArgs,
-  type Page,
-  type Term,
-  type TermLink,
-  type WeightedTerm,
-} from './catalog.repository.js';
+  yearsOverlap,
+} from './shared/query-helpers.js';
 
 export interface LocalizedTrack extends MusicTrack {
   title: string;
@@ -62,35 +51,30 @@ export interface TrackFilter {
 
 /**
  * Read side of music tracks, built like the paintings part of CatalogRepository: localized
- * titles and texts with the English fallback, id paging, and batched *By* methods.
+ * titles and texts with the English fallback, id paging, and batched *By* methods. Keywords
+ * and credits come from CatalogRepository's keywordsBy and artistsByWork.
  */
 @Injectable()
 export class MusicRepository {
   constructor(@Inject(DRIZZLE) private readonly db: Database) {}
 
   /** `extra`: columns of a table joined later (the owner id of a batched query). */
-  private selectTracks<
-    E extends Record<string, PgColumn> = Record<never, never>,
-  >(locale: string, extra = {} as E) {
-    const t = alias(musicTrackTranslations, 't');
-    const en = alias(musicTrackTranslations, 'en');
-    return this.db
-      .select({
+  private selectTracks<E extends Record<string, PgColumn>>(
+    locale: string,
+    extra = {} as E,
+  ) {
+    return localizedSelect(
+      this.db,
+      musicTracks,
+      musicTrackTranslations,
+      locale,
+      (l) => ({
         ...extra,
-        ...getTableColumns(musicTracks),
-        title: sql<string>`coalesce(${t.title}, ${en.title}, ${musicTracks.slug})`,
-        description: sql<
-          string | null
-        >`coalesce(${t.description}, ${en.description})`,
-        lyrics: sql<string | null>`coalesce(${t.lyrics}, ${en.lyrics})`,
-      })
-      .from(musicTracks)
-      .leftJoin(t, and(eq(t.ownerId, musicTracks.id), eq(t.locale, locale)))
-      .leftJoin(
-        en,
-        and(eq(en.ownerId, musicTracks.id), eq(en.locale, FALLBACK_LOCALE)),
-      )
-      .$dynamic();
+        title: l.label('title'),
+        description: l.text('description'),
+        lyrics: l.text('lyrics'),
+      }),
+    );
   }
 
   async findTrackBySlug(
@@ -109,64 +93,29 @@ export class MusicRepository {
     filter = {},
     locale,
   }: ListArgs<TrackFilter>): Promise<Page<LocalizedTrack>> {
-    const linked = (kind: TermLink, slug: string | undefined) => {
-      if (slug === undefined) return undefined;
-      const { link, lookup } = termLink(kind);
-      return inArray(
-        musicTracks.id,
-        this.db
-          .select({ id: link.ownerId })
-          .from(link)
-          .innerJoin(lookup, eq(lookup.id, link.targetId))
-          .where(eq(lookup.slug, slug)),
-      );
-    };
-    const conditions: (SQL | undefined)[] = [
-      after ? lt(musicTracks.id, after) : undefined,
-      linked('musicTrackStyles', filter.style),
-      linked('musicTrackGenres', filter.genre),
-      filter.keyword === undefined
-        ? undefined
-        : inArray(
-            musicTracks.id,
-            this.db
-              .select({ id: musicTrackKeywords.ownerId })
-              .from(musicTrackKeywords)
-              .innerJoin(keywords, eq(keywords.id, musicTrackKeywords.targetId))
-              .where(eq(keywords.slug, filter.keyword)),
-          ),
-      filter.language === undefined
-        ? undefined
-        : inArray(
-            musicTracks.id,
-            this.db
-              .select({ id: musicTrackLanguages.trackId })
-              .from(musicTrackLanguages)
-              .where(eq(musicTrackLanguages.languageCode, filter.language)),
-          ),
-      filter.artist === undefined
-        ? undefined
-        : inArray(
-            musicTracks.id,
-            this.db
-              .select({ id: musicTrackArtists.workId })
-              .from(musicTrackArtists)
-              .innerJoin(artists, eq(artists.id, musicTrackArtists.artistId))
-              .where(eq(artists.slug, filter.artist)),
-          ),
-      // Ranges overlap when each starts before the other ends; undated tracks drop out.
-      filter.yearFrom === undefined
-        ? undefined
-        : gte(musicTracks.yearTo, filter.yearFrom),
-      filter.yearTo === undefined
-        ? undefined
-        : lte(musicTracks.yearFrom, filter.yearTo),
-    ];
     const rows = await this.selectTracks(locale)
-      .where(and(...conditions))
+      .where(
+        and(
+          after ? lt(musicTracks.id, after) : undefined,
+          linkedTo(this.db, musicTracks.id, 'musicTrackStyles', filter.style),
+          linkedTo(this.db, musicTracks.id, 'musicTrackGenres', filter.genre),
+          hasKeyword(this.db, musicTracks.id, 'musicTrack', filter.keyword),
+          filter.language === undefined
+            ? undefined
+            : inArray(
+                musicTracks.id,
+                this.db
+                  .select({ id: musicTrackLanguages.trackId })
+                  .from(musicTrackLanguages)
+                  .where(eq(musicTrackLanguages.languageCode, filter.language)),
+              ),
+          creditedTo(this.db, musicTracks.id, 'musicTrack', filter.artist),
+          yearsOverlap(musicTracks, filter.yearFrom, filter.yearTo),
+        ),
+      )
       .orderBy(desc(musicTracks.id))
       .limit(first + 1);
-    return { items: rows.slice(0, first), hasNextPage: rows.length > first };
+    return pageOf(rows, first);
   }
 
   /** Each artist's tracks, earliest first (undated last). */
@@ -187,24 +136,6 @@ export class MusicRepository {
         asc(musicTracks.id),
       );
     return groupBy(artistIds, rows, (row) => row.artistId, strip('artistId'));
-  }
-
-  /** The keywords of each track: heaviest in that track first, then by English name. */
-  async keywordsByTrack(
-    trackIds: readonly string[],
-  ): Promise<Map<string, WeightedTerm[]>> {
-    const rows = await this.db
-      .select({
-        trackId: musicTrackKeywords.ownerId,
-        slug: keywords.slug,
-        names: keywords.names,
-        weight: musicTrackKeywords.weight,
-      })
-      .from(musicTrackKeywords)
-      .innerJoin(keywords, eq(keywords.id, musicTrackKeywords.targetId))
-      .where(inArray(musicTrackKeywords.ownerId, [...trackIds]))
-      .orderBy(desc(musicTrackKeywords.weight), sql`${keywords.names}->>'en'`);
-    return groupBy(trackIds, rows, (row) => row.trackId, strip('trackId'));
   }
 
   async languagesByTrack(

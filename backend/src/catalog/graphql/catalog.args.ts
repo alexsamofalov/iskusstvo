@@ -1,5 +1,5 @@
 import { GraphQLError } from 'graphql';
-import { FALLBACK_LOCALE } from '../catalog.repository.js';
+import { FALLBACK_LOCALE } from '../shared/catalog.types.js';
 import { decodeIdCursor, encodeIdCursor, LOCALE_RE } from './catalog.mapper.js';
 
 export const MAX_PAGE_SIZE = 100;

@@ -1,57 +1,49 @@
 import { Inject, Injectable } from '@nestjs/common';
-import {
-  and,
-  asc,
-  desc,
-  eq,
-  getTableColumns,
-  gte,
-  inArray,
-  lt,
-  lte,
-  sql,
-  type SQL,
-} from 'drizzle-orm';
-import { alias, type PgColumn } from 'drizzle-orm/pg-core';
+import { and, asc, desc, eq, inArray, lt, sql } from 'drizzle-orm';
+import type { PgColumn } from 'drizzle-orm/pg-core';
 import { DRIZZLE, type Database } from '../db/db.module.js';
 import {
-  artistProfessions,
-  artistCountries,
   artistImages,
-  artistKeywords,
   artistLanguages,
   artists,
-  artistStyles,
   artistTranslations,
   artTypes,
-  professions,
-  countries,
   imageUploads,
   keywords,
   languages,
-  musicGenres,
-  musicTrackArtists,
-  musicTrackGenres,
-  musicTrackStyles,
-  novelArtists,
-  novelStyles,
-  poemArtists,
-  poemStyles,
   paintingArtists,
-  paintingKeywords,
   paintings,
-  paintingStyles,
   paintingTranslations,
   styleArtTypes,
   styles,
   type Artist,
   type ImageUpload,
-  type Names,
   type Painting,
 } from '../db/schema/index.js';
-
-/** The fallback locale: every lookup has an English name, translations fall back to it. */
-export const FALLBACK_LOCALE = 'en';
+import type {
+  CatalogLanguage,
+  ListArgs,
+  Page,
+  Term,
+  WeightedTerm,
+} from './shared/catalog.types.js';
+import {
+  creditsOf,
+  keywordsOf,
+  termLink,
+  type TermLink,
+  type WorkKind,
+} from './shared/links.js';
+import {
+  creditedTo,
+  groupBy,
+  hasKeyword,
+  linkedTo,
+  localizedSelect,
+  pageOf,
+  strip,
+  yearsOverlap,
+} from './shared/query-helpers.js';
 
 /** An artist with its name and biography in the requested locale (or the fallback). */
 export interface LocalizedArtist extends Artist {
@@ -62,27 +54,6 @@ export interface LocalizedArtist extends Artist {
 export interface LocalizedPainting extends Painting {
   name: string;
   description: string | null;
-}
-
-/** A lookup row (style, country, keyword, profession); its label is picked per locale later. */
-export interface Term {
-  slug: string;
-  names: Names;
-}
-
-/** A keyword with its weight in one work (painting, track). */
-export interface WeightedTerm extends Term {
-  weight: number;
-}
-
-export interface CatalogLanguage {
-  code: string;
-  names: Names;
-}
-
-export interface Page<T> {
-  items: T[];
-  hasNextPage: boolean;
 }
 
 /** Each field narrows the list to artists linked to the lookup row with that slug. */
@@ -105,63 +76,6 @@ export interface PaintingFilter {
   yearTo?: number;
 }
 
-export interface ListArgs<F> {
-  first: number;
-  /** The id of the last item of the previous page. */
-  after?: string;
-  filter?: F;
-  locale: string;
-}
-
-/** The lookups linked to artists and works, by name (the keys of GraphQL fields). */
-const TERM_LINKS = {
-  artistStyles: { link: artistStyles, lookup: styles },
-  artistCountries: { link: artistCountries, lookup: countries },
-  artistKeywords: { link: artistKeywords, lookup: keywords },
-  artistProfessions: { link: artistProfessions, lookup: professions },
-  paintingStyles: { link: paintingStyles, lookup: styles },
-  paintingKeywords: { link: paintingKeywords, lookup: keywords },
-  musicTrackStyles: { link: musicTrackStyles, lookup: styles },
-  musicTrackGenres: { link: musicTrackGenres, lookup: musicGenres },
-  novelStyles: { link: novelStyles, lookup: styles },
-  poemStyles: { link: poemStyles, lookup: styles },
-} as const;
-export type TermLink = keyof typeof TERM_LINKS;
-
-/** The credits tables (who made a work), by kind of work. */
-const CREDITS = {
-  painting: paintingArtists,
-  musicTrack: musicTrackArtists,
-  novel: novelArtists,
-  poem: poemArtists,
-} as const;
-export type CreditedWork = keyof typeof CREDITS;
-
-/** All links share one shape; TypeScript can't call query methods on a union of tables. */
-export function termLink(kind: TermLink) {
-  return TERM_LINKS[kind] as (typeof TERM_LINKS)['artistStyles'];
-}
-
-/** Groups rows by owner id, keeping the query's order; every requested id gets a list. */
-export function groupBy<T, R>(
-  ids: readonly string[],
-  rows: T[],
-  ownerOf: (row: T) => string,
-  toItem: (row: T) => R,
-): Map<string, R[]> {
-  const groups = new Map(ids.map((id) => [id, [] as R[]]));
-  for (const row of rows) groups.get(ownerOf(row))?.push(toItem(row));
-  return groups;
-}
-
-/** Drops the owner-id column a batched query added to each row. */
-export function strip<K extends string>(key: K) {
-  return <T extends Record<K, unknown>>(row: T): Omit<T, K> => {
-    const { [key]: _owner, ...rest } = row;
-    return rest;
-  };
-}
-
 /**
  * Read side of the catalog.
  *
@@ -176,40 +90,24 @@ export function strip<K extends string>(key: K) {
 export class CatalogRepository {
   constructor(@Inject(DRIZZLE) private readonly db: Database) {}
 
-  /** Ids of the artists or paintings linked to the lookup row with this slug (a subquery). */
-  private ownersOf(kind: TermLink, slug: string) {
-    const { link, lookup } = termLink(kind);
-    return this.db
-      .select({ id: link.ownerId })
-      .from(link)
-      .innerJoin(lookup, eq(lookup.id, link.targetId))
-      .where(eq(lookup.slug, slug));
-  }
-
   // ─── Artists ───────────────────────────────────────────────────────────────
 
   /** `extra`: columns of a table joined later (the owner id of a batched query). */
-  private selectArtists<
-    E extends Record<string, PgColumn> = Record<never, never>,
-  >(locale: string, extra = {} as E) {
-    const t = alias(artistTranslations, 't');
-    const en = alias(artistTranslations, 'en');
-    return this.db
-      .select({
+  private selectArtists<E extends Record<string, PgColumn>>(
+    locale: string,
+    extra = {} as E,
+  ) {
+    return localizedSelect(
+      this.db,
+      artists,
+      artistTranslations,
+      locale,
+      (l) => ({
         ...extra,
-        ...getTableColumns(artists),
-        name: sql<string>`coalesce(${t.name}, ${en.name}, ${artists.slug})`,
-        biography: sql<
-          string | null
-        >`coalesce(${t.biography}, ${en.biography})`,
-      })
-      .from(artists)
-      .leftJoin(t, and(eq(t.ownerId, artists.id), eq(t.locale, locale)))
-      .leftJoin(
-        en,
-        and(eq(en.ownerId, artists.id), eq(en.locale, FALLBACK_LOCALE)),
-      )
-      .$dynamic();
+        name: l.label('name'),
+        biography: l.text('biography'),
+      }),
+    );
   }
 
   async findArtistBySlug(
@@ -228,74 +126,37 @@ export class CatalogRepository {
     filter = {},
     locale,
   }: ListArgs<ArtistFilter>): Promise<Page<LocalizedArtist>> {
-    const linked = (kind: TermLink, slug: string | undefined) =>
-      slug === undefined
-        ? undefined
-        : inArray(artists.id, this.ownersOf(kind, slug));
-    const conditions: (SQL | undefined)[] = [
-      after ? lt(artists.id, after) : undefined,
-      linked('artistStyles', filter.style),
-      linked('artistProfessions', filter.profession),
-      linked('artistCountries', filter.country),
-      linked('artistKeywords', filter.keyword),
-      filter.language === undefined
-        ? undefined
-        : inArray(
-            artists.id,
-            this.db
-              .select({ id: artistLanguages.artistId })
-              .from(artistLanguages)
-              .where(eq(artistLanguages.languageCode, filter.language)),
-          ),
-    ];
     const rows = await this.selectArtists(locale)
-      .where(and(...conditions))
+      .where(
+        and(
+          after ? lt(artists.id, after) : undefined,
+          linkedTo(this.db, artists.id, 'artistStyles', filter.style),
+          linkedTo(this.db, artists.id, 'artistProfessions', filter.profession),
+          linkedTo(this.db, artists.id, 'artistCountries', filter.country),
+          linkedTo(this.db, artists.id, 'artistKeywords', filter.keyword),
+          filter.language === undefined
+            ? undefined
+            : inArray(
+                artists.id,
+                this.db
+                  .select({ id: artistLanguages.artistId })
+                  .from(artistLanguages)
+                  .where(eq(artistLanguages.languageCode, filter.language)),
+              ),
+        ),
+      )
       .orderBy(desc(artists.id))
       .limit(first + 1);
-    return { items: rows.slice(0, first), hasNextPage: rows.length > first };
-  }
-
-  /** The artists of each painting, in credit order. */
-  async artistsByPainting(
-    paintingIds: readonly string[],
-    locale: string,
-  ): Promise<Map<string, LocalizedArtist[]>> {
-    const rows = await this.selectArtists(locale, {
-      paintingId: paintingArtists.workId,
-    })
-      .innerJoin(paintingArtists, eq(paintingArtists.artistId, artists.id))
-      .where(inArray(paintingArtists.workId, [...paintingIds]))
-      .orderBy(asc(paintingArtists.position), asc(artists.id));
-    return groupBy(
-      paintingIds,
-      rows,
-      (row) => row.paintingId,
-      strip('paintingId'),
-    );
-  }
-
-  /** The artists of each music track, in credit order. */
-  async artistsByTrack(
-    trackIds: readonly string[],
-    locale: string,
-  ): Promise<Map<string, LocalizedArtist[]>> {
-    const rows = await this.selectArtists(locale, {
-      trackId: musicTrackArtists.workId,
-    })
-      .innerJoin(musicTrackArtists, eq(musicTrackArtists.artistId, artists.id))
-      .where(inArray(musicTrackArtists.workId, [...trackIds]))
-      .orderBy(asc(musicTrackArtists.position), asc(artists.id));
-    return groupBy(trackIds, rows, (row) => row.trackId, strip('trackId'));
+    return pageOf(rows, first);
   }
 
   /** The artists of each work of a kind, in credit order. */
   async artistsByWork(
-    kind: CreditedWork,
+    kind: WorkKind,
     workIds: readonly string[],
     locale: string,
   ): Promise<Map<string, LocalizedArtist[]>> {
-    // The credits tables share their columns (`credits()` in the schema), see termLink.
-    const credits = CREDITS[kind] as typeof paintingArtists;
+    const credits = creditsOf(kind);
     const rows = await this.selectArtists(locale, { workId: credits.workId })
       .innerJoin(credits, eq(credits.artistId, artists.id))
       .where(inArray(credits.workId, [...workIds]))
@@ -305,27 +166,21 @@ export class CatalogRepository {
 
   // ─── Paintings ─────────────────────────────────────────────────────────────
 
-  private selectPaintings<
-    E extends Record<string, PgColumn> = Record<never, never>,
-  >(locale: string, extra = {} as E) {
-    const t = alias(paintingTranslations, 't');
-    const en = alias(paintingTranslations, 'en');
-    return this.db
-      .select({
+  private selectPaintings<E extends Record<string, PgColumn>>(
+    locale: string,
+    extra = {} as E,
+  ) {
+    return localizedSelect(
+      this.db,
+      paintings,
+      paintingTranslations,
+      locale,
+      (l) => ({
         ...extra,
-        ...getTableColumns(paintings),
-        name: sql<string>`coalesce(${t.name}, ${en.name}, ${paintings.slug})`,
-        description: sql<
-          string | null
-        >`coalesce(${t.description}, ${en.description})`,
-      })
-      .from(paintings)
-      .leftJoin(t, and(eq(t.ownerId, paintings.id), eq(t.locale, locale)))
-      .leftJoin(
-        en,
-        and(eq(en.ownerId, paintings.id), eq(en.locale, FALLBACK_LOCALE)),
-      )
-      .$dynamic();
+        name: l.label('name'),
+        description: l.text('description'),
+      }),
+    );
   }
 
   async findPaintingBySlug(
@@ -344,37 +199,19 @@ export class CatalogRepository {
     filter = {},
     locale,
   }: ListArgs<PaintingFilter>): Promise<Page<LocalizedPainting>> {
-    const linked = (kind: TermLink, slug: string | undefined) =>
-      slug === undefined
-        ? undefined
-        : inArray(paintings.id, this.ownersOf(kind, slug));
-    const conditions: (SQL | undefined)[] = [
-      after ? lt(paintings.id, after) : undefined,
-      linked('paintingStyles', filter.style),
-      linked('paintingKeywords', filter.keyword),
-      filter.artist === undefined
-        ? undefined
-        : inArray(
-            paintings.id,
-            this.db
-              .select({ id: paintingArtists.workId })
-              .from(paintingArtists)
-              .innerJoin(artists, eq(artists.id, paintingArtists.artistId))
-              .where(eq(artists.slug, filter.artist)),
-          ),
-      // Ranges overlap when each starts before the other ends; undated paintings drop out.
-      filter.yearFrom === undefined
-        ? undefined
-        : gte(paintings.yearTo, filter.yearFrom),
-      filter.yearTo === undefined
-        ? undefined
-        : lte(paintings.yearFrom, filter.yearTo),
-    ];
     const rows = await this.selectPaintings(locale)
-      .where(and(...conditions))
+      .where(
+        and(
+          after ? lt(paintings.id, after) : undefined,
+          linkedTo(this.db, paintings.id, 'paintingStyles', filter.style),
+          hasKeyword(this.db, paintings.id, 'painting', filter.keyword),
+          creditedTo(this.db, paintings.id, 'painting', filter.artist),
+          yearsOverlap(paintings, filter.yearFrom, filter.yearTo),
+        ),
+      )
       .orderBy(desc(paintings.id))
       .limit(first + 1);
-    return { items: rows.slice(0, first), hasNextPage: rows.length > first };
+    return pageOf(rows, first);
   }
 
   /** Each artist's paintings, earliest first (undated last). */
@@ -395,16 +232,11 @@ export class CatalogRepository {
 
   /** Every style, by English name; with `artType`, only the styles that apply to it. */
   async listStyles(artType?: string): Promise<Term[]> {
-    const query = this.db
+    return this.db
       .select({ slug: styles.slug, names: styles.names })
       .from(styles)
-      .$dynamic();
-    if (artType !== undefined)
-      query
-        .innerJoin(styleArtTypes, eq(styleArtTypes.ownerId, styles.id))
-        .innerJoin(artTypes, eq(artTypes.id, styleArtTypes.targetId))
-        .where(eq(artTypes.slug, artType));
-    return query.orderBy(sql`${styles.names}->>'en'`);
+      .where(linkedTo(this.db, styles.id, 'styleArtTypes', artType))
+      .orderBy(sql`${styles.names}->>'en'`);
   }
 
   /** Every kind of art, by English name. */
@@ -438,7 +270,7 @@ export class CatalogRepository {
     );
   }
 
-  /** The lookup rows linked to each owner (artist or painting), by English name. */
+  /** The lookup rows linked to each owner (artist or work), by English name. */
   async termsBy(
     kind: TermLink,
     ownerIds: readonly string[],
@@ -453,27 +285,24 @@ export class CatalogRepository {
     return groupBy(ownerIds, rows, (row) => row.ownerId, strip('ownerId'));
   }
 
-  /** The keywords of each painting: heaviest in that painting first, then by English name. */
-  async keywordsByPainting(
-    paintingIds: readonly string[],
+  /** The keywords of each work of a kind: heaviest in that work first, then by English name. */
+  async keywordsBy(
+    kind: WorkKind,
+    workIds: readonly string[],
   ): Promise<Map<string, WeightedTerm[]>> {
+    const link = keywordsOf(kind);
     const rows = await this.db
       .select({
-        paintingId: paintingKeywords.ownerId,
+        workId: link.ownerId,
         slug: keywords.slug,
         names: keywords.names,
-        weight: paintingKeywords.weight,
+        weight: link.weight,
       })
-      .from(paintingKeywords)
-      .innerJoin(keywords, eq(keywords.id, paintingKeywords.targetId))
-      .where(inArray(paintingKeywords.ownerId, [...paintingIds]))
-      .orderBy(desc(paintingKeywords.weight), sql`${keywords.names}->>'en'`);
-    return groupBy(
-      paintingIds,
-      rows,
-      (row) => row.paintingId,
-      strip('paintingId'),
-    );
+      .from(link)
+      .innerJoin(keywords, eq(keywords.id, link.targetId))
+      .where(inArray(link.ownerId, [...workIds]))
+      .orderBy(desc(link.weight), sql`${keywords.names}->>'en'`);
+    return groupBy(workIds, rows, (row) => row.workId, strip('workId'));
   }
 
   async languagesByArtist(
