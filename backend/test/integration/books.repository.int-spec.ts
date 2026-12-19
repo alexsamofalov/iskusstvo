@@ -1,15 +1,16 @@
 import type { INestApplicationContext } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { eq } from 'drizzle-orm';
-import { BooksRepository } from '../../src/catalog/books.repository.js';
+import { BooksRepository } from '../../src/catalog/books/books.repository.js';
 import { CatalogModule } from '../../src/catalog/catalog.module.js';
-import { LiteratureRepository } from '../../src/catalog/literature.repository.js';
+import { LiteratureRepository } from '../../src/catalog/literature/literature.repository.js';
 import { CoreModule } from '../../src/core.module.js';
 import { bookPoems } from '../../src/db/schema/index.js';
 import { ImagesModule } from '../../src/images/images.module.js';
 import { seedCatalog } from '../helpers/catalog.js';
 import { seedBooks, seedLiterature } from '../helpers/literature.js';
 import { getDb, resetState } from '../helpers/services.js';
+import { MediaRepository } from '../../src/catalog/media/media.repository.js';
 
 describe('BooksRepository (Postgres)', () => {
   let app: INestApplicationContext;
@@ -130,7 +131,9 @@ describe('BooksRepository (Postgres)', () => {
   });
 
   it('documentsById, worksById', async () => {
-    const docs = await repo.documentsById([data.documents.pdf.id]);
+    const docs = await app
+      .get(MediaRepository)
+      .documentsById([data.documents.pdf.id]);
     expect(docs.get(data.documents.pdf.id)).toMatchObject({ pageCount: 950 });
 
     const works = await app

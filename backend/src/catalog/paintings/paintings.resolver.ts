@@ -8,38 +8,41 @@ import {
   Resolver,
 } from '@nestjs/graphql';
 import { InjectDisk, type StorageDisk } from '@nestjs/storage';
-import { ImageModel } from '../../images/graphql/image.model.js';
 import { toImageModel } from '../../images/graphql/image.mapper.js';
+import { ImageModel } from '../../images/graphql/image.model.js';
 import { PUBLIC_DISK } from '../../storage/storage.config.js';
-import { CatalogRepository } from '../catalog.repository.js';
+import { toArtistModel } from '../artists/artist.mapper.js';
+import { ArtistModel } from '../artists/artist.model.js';
+import { ArtistsLoaders } from '../artists/artists.loaders.js';
+import { LookupsLoaders } from '../lookups/lookups.loaders.js';
+import { toStyleModel } from '../lookups/style.mapper.js';
+import { StyleModel } from '../lookups/style.model.js';
+import { MediaLoaders } from '../media/media.loaders.js';
 import {
   checkLocale,
+  checkYears,
   LOCALE_ARG,
   pageArgs,
   toConnection,
-  checkYears,
 } from '../shared/graphql/catalog.args.js';
-import { CatalogLoaders } from './catalog.loaders.js';
-import {
-  toArtistModel,
-  toPaintingModel,
-  toStyleModel,
-} from './catalog.mapper.js';
 import { toKeywordModel } from '../shared/graphql/common.mapper.js';
+import { Keyword } from '../shared/graphql/common.model.js';
+import { toPaintingModel } from './painting.mapper.js';
 import {
-  ArtistModel,
   PaintingConnection,
   PaintingFilter,
   PaintingModel,
-  StyleModel,
-} from './catalog.model.js';
-import { Keyword } from '../shared/graphql/common.model.js';
+} from './painting.model.js';
+import { PaintingsLoaders } from './paintings.loaders.js';
+import { PaintingsRepository } from './paintings.repository.js';
 
 @Resolver(() => PaintingModel)
 export class PaintingsResolver {
   constructor(
-    private readonly repo: CatalogRepository,
-    private readonly loaders: CatalogLoaders,
+    private readonly repo: PaintingsRepository,
+    private readonly lookups: LookupsLoaders,
+    private readonly artistLoaders: ArtistsLoaders,
+    private readonly media: MediaLoaders,
     @InjectDisk(PUBLIC_DISK) private readonly publicDisk: StorageDisk,
   ) {}
 
@@ -79,23 +82,21 @@ export class PaintingsResolver {
     );
   }
 
-  private load(context: object, painting: PaintingModel) {
-    return this.loaders.for(context, painting.locale);
-  }
-
   @ResolveField(() => [StyleModel])
   async styles(@Parent() painting: PaintingModel, @Context() ctx: object) {
-    const terms = await this.load(ctx, painting).paintingStyles.load(
-      painting.id,
-    );
+    const terms = await this.lookups
+      .for(ctx, painting.locale)
+      .terms('paintingStyles')
+      .load(painting.id);
     return terms.map((t) => toStyleModel(t, painting.locale));
   }
 
   @ResolveField(() => [Keyword], { description: 'Heaviest first' })
   async keywords(@Parent() painting: PaintingModel, @Context() ctx: object) {
-    const terms = await this.load(ctx, painting).paintingKeywords.load(
-      painting.id,
-    );
+    const terms = await this.lookups
+      .for(ctx, painting.locale)
+      .keywords('painting')
+      .load(painting.id);
     return terms.map((t) => toKeywordModel(t, painting.locale));
   }
 
@@ -106,9 +107,10 @@ export class PaintingsResolver {
     @Parent() painting: PaintingModel,
     @Context() ctx: object,
   ): Promise<ArtistModel[]> {
-    const rows = await this.load(ctx, painting).paintingArtists.load(
-      painting.id,
-    );
+    const rows = await this.artistLoaders
+      .for(ctx, painting.locale)
+      .byWork('painting')
+      .load(painting.id);
     return rows.map((row) => toArtistModel(row, painting.locale));
   }
 
@@ -118,7 +120,28 @@ export class PaintingsResolver {
     @Context() ctx: object,
   ): Promise<ImageModel | null> {
     if (!painting.imageId) return null;
-    const row = await this.load(ctx, painting).images.load(painting.imageId);
+    const row = await this.media
+      .for(ctx, painting.locale)
+      .images.load(painting.imageId);
     return row ? toImageModel(row, this.publicDisk) : null;
+  }
+}
+
+/** Adds Artist.paintings: the paintings feature knows artists, not the other way round. */
+@Resolver(() => ArtistModel)
+export class ArtistPaintingsResolver {
+  constructor(private readonly loaders: PaintingsLoaders) {}
+
+  @ResolveField(() => [PaintingModel], {
+    description: 'Earliest first, undated last',
+  })
+  async paintings(
+    @Parent() artist: ArtistModel,
+    @Context() ctx: object,
+  ): Promise<PaintingModel[]> {
+    const rows = await this.loaders
+      .for(ctx, artist.locale)
+      .byArtist.load(artist.id);
+    return rows.map((row) => toPaintingModel(row, artist.locale));
   }
 }

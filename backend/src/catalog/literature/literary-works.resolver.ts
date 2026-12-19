@@ -8,31 +8,25 @@ import {
   ResolveField,
   Resolver,
 } from '@nestjs/graphql';
-import {
-  LiteratureRepository,
-  type LiteraryKind,
-} from '../literature.repository.js';
+import { toArtistModel } from '../artists/artist.mapper.js';
+import { ArtistModel } from '../artists/artist.model.js';
+import { ArtistsLoaders } from '../artists/artists.loaders.js';
+import { LookupsLoaders } from '../lookups/lookups.loaders.js';
+import { toStyleModel } from '../lookups/style.mapper.js';
+import { StyleModel } from '../lookups/style.model.js';
 import {
   checkLocale,
+  checkYears,
   LOCALE_ARG,
   pageArgs,
   toConnection,
-  checkYears,
 } from '../shared/graphql/catalog.args.js';
-import { CatalogLoaders } from './catalog.loaders.js';
-import {
-  toArtistModel,
-  toBookEditionModel,
-  toStyleModel,
-  toWorkModel,
-} from './catalog.mapper.js';
 import {
   toKeywordModel,
   toLanguageModel,
 } from '../shared/graphql/common.mapper.js';
-import { ArtistModel, StyleModel } from './catalog.model.js';
 import { Keyword, Language } from '../shared/graphql/common.model.js';
-import { BookEditionModel } from './books.model.js';
+import { toWorkModel } from './literature.mapper.js';
 import {
   LiteraryWorkFilter,
   LiteraryWorkModel,
@@ -41,6 +35,12 @@ import {
   PoemConnection,
   PoemModel,
 } from './literature.model.js';
+import { LiteratureLoaders } from './literature.loaders.js';
+import {
+  LiteratureRepository,
+  worksOf,
+  type LiteraryKind,
+} from './literature.repository.js';
 
 /**
  * The queries and fields novels and poems share; each subclass names its GraphQL type
@@ -56,7 +56,8 @@ function LiteraryWorkResolver(
   abstract class BaseLiteraryWorkResolver {
     constructor(
       readonly literature: LiteratureRepository,
-      readonly loaders: CatalogLoaders,
+      readonly lookups: LookupsLoaders,
+      readonly artistLoaders: ArtistsLoaders,
     ) {}
 
     @Query(() => model, { name: kind, nullable: true })
@@ -100,11 +101,6 @@ function LiteraryWorkResolver(
       );
     }
 
-    // Public: a class returned from a function can't have private members in its type.
-    load(context: object, work: LiteraryWorkModel) {
-      return this.loaders.for(context, work.locale);
-    }
-
     @ResolveField(() => Language, {
       description: 'The language it was written in',
     })
@@ -112,7 +108,9 @@ function LiteraryWorkResolver(
       @Parent() work: LiteraryWorkModel,
       @Context() ctx: object,
     ): Promise<Language> {
-      const row = await this.load(ctx, work).languages.load(work.languageCode);
+      const row = await this.lookups
+        .for(ctx, work.locale)
+        .languages.load(work.languageCode);
       // The foreign key guarantees the row; the code stands in if it ever went missing.
       return row
         ? toLanguageModel(row, work.locale)
@@ -121,15 +119,19 @@ function LiteraryWorkResolver(
 
     @ResolveField(() => [StyleModel])
     async styles(@Parent() work: LiteraryWorkModel, @Context() ctx: object) {
-      const terms = await this.load(ctx, work).works[kind].styles.load(work.id);
+      const terms = await this.lookups
+        .for(ctx, work.locale)
+        .terms(worksOf(kind).styles)
+        .load(work.id);
       return terms.map((t) => toStyleModel(t, work.locale));
     }
 
     @ResolveField(() => [Keyword], { description: 'Heaviest first' })
     async keywords(@Parent() work: LiteraryWorkModel, @Context() ctx: object) {
-      const terms = await this.load(ctx, work).works[kind].keywords.load(
-        work.id,
-      );
+      const terms = await this.lookups
+        .for(ctx, work.locale)
+        .keywords(kind)
+        .load(work.id);
       return terms.map((t) => toKeywordModel(t, work.locale));
     }
 
@@ -137,30 +139,11 @@ function LiteraryWorkResolver(
       description: 'The authors, in credit order',
     })
     async artists(@Parent() work: LiteraryWorkModel, @Context() ctx: object) {
-      const rows = await this.load(ctx, work).works[kind].artists.load(work.id);
-      return rows.map((row) => toArtistModel(row, work.locale));
-    }
-
-    @ResolveField(() => [BookEditionModel], {
-      description:
-        'The books that contain it, earliest first: originals and translations',
-    })
-    async books(
-      @Parent() work: LiteraryWorkModel,
-      @Context() ctx: object,
-      @Args('language', {
-        type: () => String,
-        nullable: true,
-        description: 'ISO 639-1 code: only books in this language',
-      })
-      language: string | null,
-    ): Promise<BookEditionModel[]> {
-      const rows = await this.load(ctx, work)
-        .works[kind].editions(language ?? undefined)
+      const rows = await this.artistLoaders
+        .for(ctx, work.locale)
+        .byWork(kind)
         .load(work.id);
-      return rows.map((row) =>
-        toBookEditionModel(row, work.languageCode, work.locale),
-      );
+      return rows.map((row) => toArtistModel(row, work.locale));
     }
   }
   return BaseLiteraryWorkResolver;
@@ -179,3 +162,31 @@ export class PoemsResolver extends LiteraryWorkResolver(
   PoemModel,
   PoemConnection,
 ) {}
+
+/** Adds Artist.novels and Artist.poems. */
+@Resolver(() => ArtistModel)
+export class ArtistWorksResolver {
+  constructor(private readonly loaders: LiteratureLoaders) {}
+
+  private async works(kind: LiteraryKind, artist: ArtistModel, ctx: object) {
+    const rows = await this.loaders
+      .for(ctx, artist.locale)
+      .works(kind)
+      .byArtist.load(artist.id);
+    return rows.map((row) => toWorkModel(row, artist.locale));
+  }
+
+  @ResolveField(() => [NovelModel], {
+    description: 'Novels they wrote, earliest first, undated last',
+  })
+  novels(@Parent() artist: ArtistModel, @Context() ctx: object) {
+    return this.works('novel', artist, ctx);
+  }
+
+  @ResolveField(() => [PoemModel], {
+    description: 'Poems they wrote, earliest first, undated last',
+  })
+  poems(@Parent() artist: ArtistModel, @Context() ctx: object) {
+    return this.works('poem', artist, ctx);
+  }
+}

@@ -3,9 +3,9 @@ import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { AppModule } from '../../src/app.module.js';
-import { CatalogRepository } from '../../src/catalog/catalog.repository.js';
 import { seedCatalog } from '../helpers/catalog.js';
 import { getDb, resetState } from '../helpers/services.js';
+import { LookupsRepository } from '../../src/catalog/lookups/lookups.repository.js';
 
 interface GqlResponse<T> {
   data?: T;
@@ -294,7 +294,7 @@ describe('Catalog GraphQL API (e2e)', () => {
 
   it('loads the art types of nested styles in one query', async () => {
     const artTypesByStyle = vi.spyOn(
-      app.get(CatalogRepository),
+      app.get(LookupsRepository),
       'artTypesByStyle',
     );
     const res = await gql<{
@@ -325,7 +325,7 @@ describe('Catalog GraphQL API (e2e)', () => {
   });
 
   it('loads a nested field of a whole page with one query (no N+1)', async () => {
-    const termsBy = vi.spyOn(app.get(CatalogRepository), 'termsBy');
+    const termsBy = vi.spyOn(app.get(LookupsRepository), 'termsBy');
     const res = await gql<{
       artists: { edges: { node: { styles: unknown[] } }[] };
     }>(`query { artists { edges { node { styles { slug } } } } }`);

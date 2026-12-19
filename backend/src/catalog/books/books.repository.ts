@@ -10,18 +10,20 @@ import {
   sql,
   type SQL,
 } from 'drizzle-orm';
-import { DRIZZLE, type Database } from '../db/db.module.js';
+import { DRIZZLE, type Database } from '../../db/db.module.js';
 import {
   bookNovels,
   bookPoems,
   books,
   documentUploads,
   type Book,
-  type DocumentUpload,
-} from '../db/schema/index.js';
-import type { ListArgs, Page } from './shared/catalog.types.js';
-import { groupBy, pageOf, strip } from './shared/query-helpers.js';
-import { worksOf, type LiteraryKind } from './literature.repository.js';
+} from '../../db/schema/index.js';
+import type { ListArgs, Page } from '../shared/catalog.types.js';
+import { groupBy, pageOf, strip } from '../shared/query-helpers.js';
+import {
+  worksOf,
+  type LiteraryKind,
+} from '../literature/literature.repository.js';
 
 /** The contents tables, by kind of work; both have the same columns (bookContents()). */
 const CONTENTS = { novel: bookNovels, poem: bookPoems } as const;
@@ -176,16 +178,6 @@ export class BooksRepository {
       )
       .orderBy(sql`${books.yearFrom} ASC NULLS LAST`, asc(books.id));
     return groupBy(workIds, rows, (row) => row.workId, strip('workId'));
-  }
-
-  async documentsById(
-    ids: readonly string[],
-  ): Promise<Map<string, DocumentUpload>> {
-    const rows = await this.db
-      .select()
-      .from(documentUploads)
-      .where(inArray(documentUploads.id, [...ids]));
-    return new Map(rows.map((row) => [row.id, row]));
   }
 
   /**

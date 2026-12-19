@@ -10,38 +10,46 @@ import {
 import { InjectDisk, type StorageDisk } from '@nestjs/storage';
 import { toAudioModel } from '../../audio/graphql/audio.mapper.js';
 import { AudioModel } from '../../audio/graphql/audio.model.js';
-import { ImageModel } from '../../images/graphql/image.model.js';
 import { toImageModel } from '../../images/graphql/image.mapper.js';
+import { ImageModel } from '../../images/graphql/image.model.js';
 import { PUBLIC_DISK } from '../../storage/storage.config.js';
-import { MusicRepository } from '../music.repository.js';
+import { toArtistModel } from '../artists/artist.mapper.js';
+import { ArtistModel } from '../artists/artist.model.js';
+import { ArtistsLoaders } from '../artists/artists.loaders.js';
+import { LookupsLoaders } from '../lookups/lookups.loaders.js';
+import { toStyleModel } from '../lookups/style.mapper.js';
+import { StyleModel } from '../lookups/style.model.js';
+import { MediaLoaders } from '../media/media.loaders.js';
 import {
   checkLocale,
+  checkYears,
   LOCALE_ARG,
   pageArgs,
   toConnection,
-  checkYears,
 } from '../shared/graphql/catalog.args.js';
-import { CatalogLoaders } from './catalog.loaders.js';
-import { toArtistModel, toStyleModel, toTrackModel } from './catalog.mapper.js';
 import {
   toKeywordModel,
   toLanguageModel,
   toTermModel,
 } from '../shared/graphql/common.mapper.js';
+import { Keyword, Language, Term } from '../shared/graphql/common.model.js';
+import { toTrackModel } from './music-track.mapper.js';
 import {
-  ArtistModel,
   MusicTrackConnection,
   MusicTrackFilter,
   MusicTrackModel,
-  StyleModel,
-} from './catalog.model.js';
-import { Keyword, Language, Term } from '../shared/graphql/common.model.js';
+} from './music-track.model.js';
+import { MusicLoaders } from './music.loaders.js';
+import { MusicRepository } from './music.repository.js';
 
 @Resolver(() => MusicTrackModel)
 export class MusicTracksResolver {
   constructor(
     private readonly music: MusicRepository,
-    private readonly loaders: CatalogLoaders,
+    private readonly loaders: MusicLoaders,
+    private readonly lookups: LookupsLoaders,
+    private readonly artistLoaders: ArtistsLoaders,
+    private readonly media: MediaLoaders,
     @InjectDisk(PUBLIC_DISK) private readonly publicDisk: StorageDisk,
   ) {}
 
@@ -92,25 +100,30 @@ export class MusicTracksResolver {
     return rows.map((row) => toTermModel(row, locale));
   }
 
-  private load(context: object, track: MusicTrackModel) {
-    return this.loaders.for(context, track.locale);
-  }
-
   @ResolveField(() => [StyleModel])
   async styles(@Parent() track: MusicTrackModel, @Context() ctx: object) {
-    const terms = await this.load(ctx, track).trackStyles.load(track.id);
+    const terms = await this.lookups
+      .for(ctx, track.locale)
+      .terms('musicTrackStyles')
+      .load(track.id);
     return terms.map((t) => toStyleModel(t, track.locale));
   }
 
   @ResolveField(() => [Term], { description: 'Music genres, by name' })
   async genres(@Parent() track: MusicTrackModel, @Context() ctx: object) {
-    const terms = await this.load(ctx, track).trackGenres.load(track.id);
+    const terms = await this.lookups
+      .for(ctx, track.locale)
+      .terms('musicTrackGenres')
+      .load(track.id);
     return terms.map((t) => toTermModel(t, track.locale));
   }
 
   @ResolveField(() => [Keyword], { description: 'Heaviest first' })
   async keywords(@Parent() track: MusicTrackModel, @Context() ctx: object) {
-    const terms = await this.load(ctx, track).trackKeywords.load(track.id);
+    const terms = await this.lookups
+      .for(ctx, track.locale)
+      .keywords('musicTrack')
+      .load(track.id);
     return terms.map((t) => toKeywordModel(t, track.locale));
   }
 
@@ -118,13 +131,18 @@ export class MusicTracksResolver {
     description: 'The languages it is sung in; empty for instrumental music',
   })
   async languages(@Parent() track: MusicTrackModel, @Context() ctx: object) {
-    const rows = await this.load(ctx, track).trackLanguages.load(track.id);
+    const rows = await this.loaders
+      .for(ctx, track.locale)
+      .languages.load(track.id);
     return rows.map((l) => toLanguageModel(l, track.locale));
   }
 
   @ResolveField(() => [ArtistModel], { description: 'In credit order' })
   async artists(@Parent() track: MusicTrackModel, @Context() ctx: object) {
-    const rows = await this.load(ctx, track).trackArtists.load(track.id);
+    const rows = await this.artistLoaders
+      .for(ctx, track.locale)
+      .byWork('musicTrack')
+      .load(track.id);
     return rows.map((row) => toArtistModel(row, track.locale));
   }
 
@@ -137,7 +155,9 @@ export class MusicTracksResolver {
     @Context() ctx: object,
   ): Promise<AudioModel | null> {
     if (!track.audioId) return null;
-    const row = await this.load(ctx, track).audios.load(track.audioId);
+    const row = await this.media
+      .for(ctx, track.locale)
+      .audios.load(track.audioId);
     return row ? toAudioModel(row, this.publicDisk) : null;
   }
 
@@ -147,7 +167,25 @@ export class MusicTracksResolver {
     @Context() ctx: object,
   ): Promise<ImageModel | null> {
     if (!track.imageId) return null;
-    const row = await this.load(ctx, track).images.load(track.imageId);
+    const row = await this.media
+      .for(ctx, track.locale)
+      .images.load(track.imageId);
     return row ? toImageModel(row, this.publicDisk) : null;
+  }
+}
+
+/** Adds Artist.musicTracks. */
+@Resolver(() => ArtistModel)
+export class ArtistMusicTracksResolver {
+  constructor(private readonly loaders: MusicLoaders) {}
+
+  @ResolveField(() => [MusicTrackModel], {
+    description: 'Earliest first, undated last',
+  })
+  async musicTracks(@Parent() artist: ArtistModel, @Context() ctx: object) {
+    const rows = await this.loaders
+      .for(ctx, artist.locale)
+      .byArtist.load(artist.id);
+    return rows.map((row) => toTrackModel(row, artist.locale));
   }
 }

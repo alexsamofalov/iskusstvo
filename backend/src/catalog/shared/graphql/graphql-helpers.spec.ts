@@ -1,18 +1,10 @@
-import type {
-  LocalizedArtist,
-  LocalizedPainting,
-} from '../catalog.repository.js';
 import {
   badInput,
   checkLocale,
+  checkYears,
   pageArgs,
   toConnection,
-} from '../shared/graphql/catalog.args.js';
-import {
-  toArtistModel,
-  toPaintingModel,
-  toStyleModel,
-} from './catalog.mapper.js';
+} from './catalog.args.js';
 import {
   decodeIdCursor,
   encodeIdCursor,
@@ -20,34 +12,11 @@ import {
   toKeywordModel,
   toLanguageModel,
   toTermModel,
-} from '../shared/graphql/common.mapper.js';
+} from './common.mapper.js';
 
 const ID = '0193f000-0000-7000-8000-000000000001';
-const date = new Date('2026-12-18T10:00:00Z');
 
-const painting = (
-  overrides: Partial<LocalizedPainting> = {},
-): LocalizedPainting => ({
-  id: ID,
-  slug: 'pearl',
-  name: 'Girl with a Pearl Earring',
-  description: null,
-  yearFrom: 1665,
-  yearTo: 1665,
-  yearCirca: true,
-  imageId: null,
-  createdAt: date,
-  updatedAt: date,
-  ...overrides,
-});
-
-describe('catalog mapper', () => {
-  it('keeps the locale on a style for its nested art types', () => {
-    expect(
-      toStyleModel({ slug: 'baroque', names: { en: 'Baroque' } }, 'ru'),
-    ).toEqual({ slug: 'baroque', name: 'Baroque', locale: 'ru' });
-  });
-
+describe('common mappers', () => {
   it('picks the label in the locale, else English', () => {
     const names = { en: 'Baroque', ru: 'Барокко' };
     expect(pickName(names, 'ru')).toBe('Барокко');
@@ -70,40 +39,6 @@ describe('catalog mapper', () => {
       toLanguageModel({ code: 'nl', names: { en: 'Dutch' } }, 'ru'),
     ).toEqual({ code: 'nl', name: 'Dutch' });
   });
-
-  it('maps an artist and keeps the locale for nested fields', () => {
-    const row: LocalizedArtist = {
-      id: ID,
-      slug: 'johannes-vermeer',
-      name: 'Ян Вермеер',
-      biography: null,
-      birthYear: 1632,
-      deathYear: 1675,
-      createdAt: date,
-      updatedAt: date,
-    };
-    expect(toArtistModel(row, 'ru')).toEqual({
-      id: ID,
-      slug: 'johannes-vermeer',
-      name: 'Ян Вермеер',
-      biography: null,
-      birthYear: 1632,
-      deathYear: 1675,
-      locale: 'ru',
-    });
-  });
-
-  it('maps painting years to a range, or null when undated', () => {
-    expect(toPaintingModel(painting(), 'en').year).toEqual({
-      from: 1665,
-      to: 1665,
-      circa: true,
-    });
-    expect(
-      toPaintingModel(painting({ yearFrom: null, yearTo: null }), 'en').year,
-    ).toBeNull();
-  });
-
   it('round-trips id cursors and rejects anything else', () => {
     const cursor = encodeIdCursor(ID);
     expect(cursor).toMatch(/^[A-Za-z0-9_-]+$/);
@@ -149,5 +84,15 @@ describe('catalog args', () => {
       hasNextPage: false,
       endCursor: null,
     });
+  });
+
+  it('checks the year filter and drops nulls', () => {
+    expect(checkYears(null)).toEqual({});
+    expect(checkYears({ yearFrom: 1800, yearTo: null })).toEqual({
+      yearFrom: 1800,
+    });
+    expect(codeOf(() => checkYears({ yearFrom: 1900, yearTo: 1800 }))).toBe(
+      'BAD_USER_INPUT',
+    );
   });
 });

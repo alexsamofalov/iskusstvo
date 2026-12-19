@@ -1,6 +1,6 @@
 import { Field, ID, InputType, Int, ObjectType } from '@nestjs/graphql';
 import { Connection, NEWEST_FIRST } from '../shared/graphql/connection.js';
-import type { LiteraryKind } from '../literature.repository.js';
+import type { LiteraryKind } from '../literature/literature.repository.js';
 import { YearRange } from '../shared/graphql/common.model.js';
 
 @ObjectType('Book', {

@@ -8,44 +8,39 @@ import {
   Resolver,
 } from '@nestjs/graphql';
 import { InjectDisk, type StorageDisk } from '@nestjs/storage';
-import { ImageModel } from '../../images/graphql/image.model.js';
 import { toImageModel } from '../../images/graphql/image.mapper.js';
+import { ImageModel } from '../../images/graphql/image.model.js';
 import { PUBLIC_DISK } from '../../storage/storage.config.js';
-import { CatalogRepository } from '../catalog.repository.js';
+import { LookupsLoaders } from '../lookups/lookups.loaders.js';
+import { toStyleModel } from '../lookups/style.mapper.js';
+import { StyleModel } from '../lookups/style.model.js';
 import {
   checkLocale,
   LOCALE_ARG,
   pageArgs,
   toConnection,
 } from '../shared/graphql/catalog.args.js';
-import { CatalogLoaders } from './catalog.loaders.js';
-import {
-  toArtistModel,
-  toPaintingModel,
-  toStyleModel,
-  toTrackModel,
-  toWorkModel,
-} from './catalog.mapper.js';
 import {
   toLanguageModel,
   toTermModel,
 } from '../shared/graphql/common.mapper.js';
-import {
-  ArtistConnection,
-  ArtistFilter,
-  ArtistModel,
-  MusicTrackModel,
-  PaintingModel,
-  StyleModel,
-} from './catalog.model.js';
 import { Language, Term } from '../shared/graphql/common.model.js';
-import { NovelModel, PoemModel } from './literature.model.js';
+import type { TermLink } from '../shared/links.js';
+import { toArtistModel } from './artist.mapper.js';
+import { ArtistConnection, ArtistFilter, ArtistModel } from './artist.model.js';
+import { ArtistsLoaders } from './artists.loaders.js';
+import { ArtistsRepository } from './artists.repository.js';
 
+/**
+ * Artists and their own fields. The works of an artist (paintings, musicTracks, novels, poems)
+ * are resolved by each work's feature, which adds its field to Artist.
+ */
 @Resolver(() => ArtistModel)
 export class ArtistsResolver {
   constructor(
-    private readonly repo: CatalogRepository,
-    private readonly loaders: CatalogLoaders,
+    private readonly repo: ArtistsRepository,
+    private readonly loaders: ArtistsLoaders,
+    private readonly lookups: LookupsLoaders,
     @InjectDisk(PUBLIC_DISK) private readonly publicDisk: StorageDisk,
   ) {}
 
@@ -85,19 +80,19 @@ export class ArtistsResolver {
     );
   }
 
-  private load(context: object, artist: ArtistModel) {
-    return this.loaders.for(context, artist.locale);
+  private terms(context: object, artist: ArtistModel, kind: TermLink) {
+    return this.lookups.for(context, artist.locale).terms(kind).load(artist.id);
   }
 
   @ResolveField(() => [StyleModel])
   async styles(@Parent() artist: ArtistModel, @Context() ctx: object) {
-    const terms = await this.load(ctx, artist).artistStyles.load(artist.id);
+    const terms = await this.terms(ctx, artist, 'artistStyles');
     return terms.map((t) => toStyleModel(t, artist.locale));
   }
 
   @ResolveField(() => [Term])
   async countries(@Parent() artist: ArtistModel, @Context() ctx: object) {
-    const terms = await this.load(ctx, artist).artistCountries.load(artist.id);
+    const terms = await this.terms(ctx, artist, 'artistCountries');
     return terms.map((t) => toTermModel(t, artist.locale));
   }
 
@@ -105,7 +100,7 @@ export class ArtistsResolver {
     description: 'By name; weights belong to paintings',
   })
   async keywords(@Parent() artist: ArtistModel, @Context() ctx: object) {
-    const terms = await this.load(ctx, artist).artistKeywords.load(artist.id);
+    const terms = await this.terms(ctx, artist, 'artistKeywords');
     return terms.map((t) => toTermModel(t, artist.locale));
   }
 
@@ -113,9 +108,7 @@ export class ArtistsResolver {
     description: 'Painter, writer, sculptor…',
   })
   async professions(@Parent() artist: ArtistModel, @Context() ctx: object) {
-    const terms = await this.load(ctx, artist).artistProfessions.load(
-      artist.id,
-    );
+    const terms = await this.terms(ctx, artist, 'artistProfessions');
     return terms.map((t) => toTermModel(t, artist.locale));
   }
 
@@ -126,7 +119,9 @@ export class ArtistsResolver {
     @Parent() artist: ArtistModel,
     @Context() ctx: object,
   ): Promise<Language[]> {
-    const langs = await this.load(ctx, artist).artistLanguages.load(artist.id);
+    const langs = await this.loaders
+      .for(ctx, artist.locale)
+      .languages.load(artist.id);
     return langs.map((l) => toLanguageModel(l, artist.locale));
   }
 
@@ -135,46 +130,9 @@ export class ArtistsResolver {
     @Parent() artist: ArtistModel,
     @Context() ctx: object,
   ): Promise<ImageModel[]> {
-    const rows = await this.load(ctx, artist).artistImages.load(artist.id);
+    const rows = await this.loaders
+      .for(ctx, artist.locale)
+      .images.load(artist.id);
     return rows.map((row) => toImageModel(row, this.publicDisk));
-  }
-
-  @ResolveField(() => [PaintingModel], {
-    description: 'Earliest first, undated last',
-  })
-  async paintings(
-    @Parent() artist: ArtistModel,
-    @Context() ctx: object,
-  ): Promise<PaintingModel[]> {
-    const rows = await this.load(ctx, artist).artistPaintings.load(artist.id);
-    return rows.map((row) => toPaintingModel(row, artist.locale));
-  }
-
-  @ResolveField(() => [MusicTrackModel], {
-    description: 'Earliest first, undated last',
-  })
-  async musicTracks(@Parent() artist: ArtistModel, @Context() ctx: object) {
-    const rows = await this.load(ctx, artist).artistTracks.load(artist.id);
-    return rows.map((row) => toTrackModel(row, artist.locale));
-  }
-
-  @ResolveField(() => [NovelModel], {
-    description: 'Novels they wrote, earliest first, undated last',
-  })
-  async novels(@Parent() artist: ArtistModel, @Context() ctx: object) {
-    const rows = await this.load(ctx, artist).works.novel.byArtist.load(
-      artist.id,
-    );
-    return rows.map((row) => toWorkModel(row, artist.locale));
-  }
-
-  @ResolveField(() => [PoemModel], {
-    description: 'Poems they wrote, earliest first, undated last',
-  })
-  async poems(@Parent() artist: ArtistModel, @Context() ctx: object) {
-    const rows = await this.load(ctx, artist).works.poem.byArtist.load(
-      artist.id,
-    );
-    return rows.map((row) => toWorkModel(row, artist.locale));
   }
 }

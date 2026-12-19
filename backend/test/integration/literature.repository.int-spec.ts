@@ -1,13 +1,14 @@
 import type { INestApplicationContext } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { CatalogModule } from '../../src/catalog/catalog.module.js';
-import { CatalogRepository } from '../../src/catalog/catalog.repository.js';
-import { LiteratureRepository } from '../../src/catalog/literature.repository.js';
+import { LiteratureRepository } from '../../src/catalog/literature/literature.repository.js';
 import { CoreModule } from '../../src/core.module.js';
 import { ImagesModule } from '../../src/images/images.module.js';
 import { seedCatalog } from '../helpers/catalog.js';
 import { seedLiterature } from '../helpers/literature.js';
 import { getDb, resetState } from '../helpers/services.js';
+import { LookupsRepository } from '../../src/catalog/lookups/lookups.repository.js';
+import { ArtistsRepository } from '../../src/catalog/artists/artists.repository.js';
 
 describe('LiteratureRepository (Postgres)', () => {
   let app: INestApplicationContext;
@@ -126,7 +127,7 @@ describe('LiteratureRepository (Postgres)', () => {
   it('artistsByWork: in credit order, for any kind of work', async () => {
     const { wavePoem, folkPoem } = data.poems;
     const byPoem = await app
-      .get(CatalogRepository)
+      .get(ArtistsRepository)
       .artistsByWork('poem', [wavePoem.id, folkPoem.id], 'en');
     expect(slugs(byPoem.get(wavePoem.id)!)).toEqual([
       'katsushika-hokusai',
@@ -138,7 +139,7 @@ describe('LiteratureRepository (Postgres)', () => {
   it('keywordsBy novel, styles through termsBy, languagesByCode', async () => {
     const { warAndPeace, anna, dutch } = data.novels;
     const kw = await app
-      .get(CatalogRepository)
+      .get(LookupsRepository)
       .keywordsBy('novel', [warAndPeace.id, anna.id]);
     expect(kw.get(warAndPeace.id)).toEqual([
       { slug: 'waves', names: { en: 'Waves', ru: 'Волны' }, weight: 3 },
@@ -147,11 +148,13 @@ describe('LiteratureRepository (Postgres)', () => {
     expect(kw.get(anna.id)).toEqual([]);
 
     const st = await app
-      .get(CatalogRepository)
+      .get(LookupsRepository)
       .termsBy('novelStyles', [dutch.id]);
     expect(slugs(st.get(dutch.id)!)).toEqual(['baroque']);
 
-    const langs = await literature.languagesByCode(['ru', 'xx']);
+    const langs = await app
+      .get(LookupsRepository)
+      .languagesByCode(['ru', 'xx']);
     expect(langs.get('ru')).toEqual({
       code: 'ru',
       names: { en: 'Russian', ru: 'Русский' },

@@ -1,24 +1,22 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { and, asc, desc, eq, inArray, lt, sql } from 'drizzle-orm';
 import type { PgColumn } from 'drizzle-orm/pg-core';
-import { DRIZZLE, type Database } from '../db/db.module.js';
+import { DRIZZLE, type Database } from '../../db/db.module.js';
 import {
-  audioUploads,
   languages,
   musicGenres,
   musicTrackArtists,
   musicTrackLanguages,
   musicTracks,
   musicTrackTranslations,
-  type AudioUpload,
   type MusicTrack,
-} from '../db/schema/index.js';
+} from '../../db/schema/index.js';
 import type {
   CatalogLanguage,
   ListArgs,
   Page,
   Term,
-} from './shared/catalog.types.js';
+} from '../shared/catalog.types.js';
 import {
   creditedTo,
   groupBy,
@@ -28,7 +26,7 @@ import {
   pageOf,
   strip,
   yearsOverlap,
-} from './shared/query-helpers.js';
+} from '../shared/query-helpers.js';
 
 export interface LocalizedTrack extends MusicTrack {
   title: string;
@@ -50,9 +48,9 @@ export interface TrackFilter {
 }
 
 /**
- * Read side of music tracks, built like the paintings part of CatalogRepository: localized
+ * Read side of music tracks, built like ArtistsRepository and PaintingsRepository: localized
  * titles and texts with the English fallback, id paging, and batched *By* methods. Keywords
- * and credits come from CatalogRepository's keywordsBy and artistsByWork.
+ * and credits come from LookupsRepository.keywordsBy and ArtistsRepository.artistsByWork.
  */
 @Injectable()
 export class MusicRepository {
@@ -155,14 +153,6 @@ export class MusicRepository {
       .where(inArray(musicTrackLanguages.trackId, [...trackIds]))
       .orderBy(asc(languages.code));
     return groupBy(trackIds, rows, (row) => row.trackId, strip('trackId'));
-  }
-
-  async audiosById(ids: readonly string[]): Promise<Map<string, AudioUpload>> {
-    const rows = await this.db
-      .select()
-      .from(audioUploads)
-      .where(inArray(audioUploads.id, [...ids]));
-    return new Map(rows.map((row) => [row.id, row]));
   }
 
   /** Every music genre, by English name. */
