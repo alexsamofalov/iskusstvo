@@ -4,7 +4,7 @@ import {
   documentUploadStatus,
   type DocumentFormat,
   type DocumentUpload,
-} from '../../db/schema.js';
+} from '../../db/schema/index.js';
 
 type DocumentUploadStatus = DocumentUpload['status'];
 

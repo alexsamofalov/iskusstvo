@@ -1,5 +1,5 @@
 import { imageRow } from '../../test/helpers/rows.js';
-import { InvalidImageUrlError } from '../images/url-normalize.js';
+import { InvalidSourceUrlError } from '../uploads/url-normalize.js';
 import {
   AUDIO_USAGE,
   parseUrlList,
@@ -13,7 +13,7 @@ function setup(files: Record<string, string> = {}) {
   const err: string[] = [];
   const enqueueImport = vi.fn(async (url: string): Promise<EnqueueOutcome> => {
     if (url.includes('bad'))
-      throw new InvalidImageUrlError('Only http and https URLs are allowed');
+      throw new InvalidSourceUrlError('Only http and https URLs are allowed');
     if (url.includes('known')) {
       return {
         item: imageRow({ originalUrl: url, status: 'ready' }),

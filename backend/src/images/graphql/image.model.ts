@@ -6,7 +6,10 @@ import {
   ObjectType,
   registerEnumType,
 } from '@nestjs/graphql';
-import { imageUploadStatus, type ImageUploadStatus } from '../../db/schema.js';
+import {
+  imageUploadStatus,
+  type ImageUploadStatus,
+} from '../../db/schema/index.js';
 
 export const ImageStatus = Object.fromEntries(
   imageUploadStatus.enumValues.map((v) => [v.toUpperCase(), v]),

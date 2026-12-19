@@ -3,10 +3,10 @@ import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { AppModule } from '../../src/app.module.js';
-import { MusicRepository } from '../../src/catalog/music.repository.js';
 import { seedCatalog } from '../helpers/catalog.js';
 import { seedMusic } from '../helpers/music.js';
 import { getDb, resetState } from '../helpers/services.js';
+import { LookupsRepository } from '../../src/catalog/lookups/lookups.repository.js';
 
 interface GqlResponse<T> {
   data?: T;
@@ -145,7 +145,7 @@ describe('Music GraphQL API (real Postgres)', () => {
   });
 
   it('loads the keywords of a whole page with one query', async () => {
-    const spy = vi.spyOn(app.get(MusicRepository), 'keywordsByTrack');
+    const spy = vi.spyOn(app.get(LookupsRepository), 'keywordsBy');
     const res = await gql<{ musicTracks: { edges: unknown[] } }>(
       `{ musicTracks { edges { node { keywords { slug } } } } }`,
     );

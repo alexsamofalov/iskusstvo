@@ -9,9 +9,9 @@ import {
 } from '@nestjs/storage';
 import { DelayedError, UnrecoverableError, type Job } from 'bullmq';
 import type { Env } from '../config/env.js';
-import type { ImageUpload } from '../db/schema.js';
+import type { ImageUpload } from '../db/schema/index.js';
 import { PUBLIC_DISK, RAW_DISK } from '../storage/storage.config.js';
-import { HostRateLimiter } from './host-rate-limiter.js';
+import { HostRateLimiter } from '../uploads/host-rate-limiter.js';
 import { ImageDownloader } from './image-downloader.js';
 import { imageMetrics } from './image-metrics.js';
 import {
@@ -21,11 +21,11 @@ import {
 } from './image-pipeline.js';
 import {
   IMAGE_IMPORT_QUEUE,
-  PUBLIC_CACHE_CONTROL,
   rawKey,
   variantKey,
   type ImageImportJobData,
 } from './images.constants.js';
+import { PUBLIC_CACHE_CONTROL } from '../uploads/uploads.constants.js';
 import {
   CONTENT_HASH_INDEX,
   ImagesRepository,
@@ -33,8 +33,9 @@ import {
   type ImageAssets,
   type ReadyImageData,
 } from './images.repository.js';
-import { DownloadError } from './safe-download.js';
-import { StorageSource } from './storage-source.js';
+import { DownloadError } from '../uploads/safe-download.js';
+import { StorageSource } from '../uploads/storage-source.js';
+import { StoredFileNotFoundError } from '../uploads/import-worker.js';
 
 export type ImportJobResult =
   | { status: 'ready'; width: number; height: number }
@@ -51,14 +52,6 @@ interface SourceBytes {
   sha256: string;
   /** Already on the raw disk under this key: it stays the original (nothing is written). */
   storedAt?: string;
-}
-
-/** The file to import is not in storage (any more): another attempt can't help. */
-export class StoredFileNotFoundError extends Error {
-  constructor(key: string) {
-    super(`File not found in storage: raw/${key}`);
-    this.name = 'StoredFileNotFoundError';
-  }
 }
 
 const PUBLIC_KEY_COLUMNS = [

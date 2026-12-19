@@ -1,13 +1,15 @@
 import type { INestApplicationContext } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { CatalogModule } from '../../src/catalog/catalog.module.js';
-import { CatalogRepository } from '../../src/catalog/catalog.repository.js';
-import { MusicRepository } from '../../src/catalog/music.repository.js';
+import { MusicRepository } from '../../src/catalog/music/music.repository.js';
 import { CoreModule } from '../../src/core.module.js';
 import { ImagesModule } from '../../src/images/images.module.js';
 import { seedCatalog } from '../helpers/catalog.js';
 import { seedMusic } from '../helpers/music.js';
 import { getDb, resetState } from '../helpers/services.js';
+import { MediaRepository } from '../../src/catalog/media/media.repository.js';
+import { LookupsRepository } from '../../src/catalog/lookups/lookups.repository.js';
+import { ArtistsRepository } from '../../src/catalog/artists/artists.repository.js';
 
 describe('MusicRepository (Postgres)', () => {
   let app: INestApplicationContext;
@@ -96,11 +98,11 @@ describe('MusicRepository (Postgres)', () => {
     expect(byArtist.get(vermeer.id)).toEqual([]);
   });
 
-  it('artistsByTrack: in credit order', async () => {
+  it('artistsByWork musicTrack: in credit order', async () => {
     const { waveTrack, song } = data.tracks;
     const byTrack = await app
-      .get(CatalogRepository)
-      .artistsByTrack([waveTrack.id, song.id], 'ru');
+      .get(ArtistsRepository)
+      .artistsByWork('musicTrack', [waveTrack.id, song.id], 'ru');
     expect(byTrack.get(waveTrack.id)?.map((a) => a.slug)).toEqual([
       'katsushika-hokusai',
       'leo-tolstoy',
@@ -108,9 +110,11 @@ describe('MusicRepository (Postgres)', () => {
     expect(byTrack.get(song.id)).toEqual([]);
   });
 
-  it('keywordsByTrack: heaviest first, with the weight', async () => {
+  it('keywordsBy musicTrack: heaviest first, with the weight', async () => {
     const { waltz, song } = data.tracks;
-    const byTrack = await music.keywordsByTrack([waltz.id, song.id]);
+    const byTrack = await app
+      .get(LookupsRepository)
+      .keywordsBy('musicTrack', [waltz.id, song.id]);
     expect(byTrack.get(waltz.id)).toEqual([
       { slug: 'waves', names: { en: 'Waves', ru: 'Волны' }, weight: 3 },
       { slug: 'sea', names: { en: 'Sea' }, weight: 1 },
@@ -127,7 +131,7 @@ describe('MusicRepository (Postgres)', () => {
     expect(langs.get(waltz.id)).toEqual([]); // instrumental
 
     const genres = await app
-      .get(CatalogRepository)
+      .get(LookupsRepository)
       .termsBy('musicTrackGenres', [waltz.id]);
     expect(genres.get(waltz.id)).toEqual([
       {
@@ -136,7 +140,9 @@ describe('MusicRepository (Postgres)', () => {
       },
     ]);
 
-    const audios = await music.audiosById([waveTrack.audioId!]);
+    const audios = await app
+      .get(MediaRepository)
+      .audiosById([waveTrack.audioId!]);
     expect(audios.get(waveTrack.audioId!)).toMatchObject({
       status: 'ready',
       durationMs: 61_000,

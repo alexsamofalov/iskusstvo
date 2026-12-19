@@ -5,7 +5,7 @@ import {
   safeDownload,
   type DownloadOptions,
   type DownloadResult,
-} from './safe-download.js';
+} from '../uploads/safe-download.js';
 
 /** Injectable wrapper around `safeDownload` with limits from config (replaceable in tests). */
 @Injectable()

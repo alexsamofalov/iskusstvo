@@ -10,7 +10,7 @@ import {
   RECOVER_STALE_SCHEDULER_ID,
 } from './images.constants.js';
 import type { ImagesService } from './images.service.js';
-import * as safeDownloadModule from './safe-download.js';
+import * as safeDownloadModule from '../uploads/safe-download.js';
 
 describe('ImageMaintenanceProcessor', () => {
   it('runs the stale-import recovery', async () => {

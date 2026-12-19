@@ -16,7 +16,7 @@ import {
   poemStyles,
   poemTranslations,
   styles,
-} from '../../src/db/schema.js';
+} from '../../src/db/schema/index.js';
 import type { seedCatalog } from './catalog.js';
 
 /**
@@ -66,14 +66,14 @@ export async function seedLiterature(
   const dutch = await insertNovel('dutch-novel', 'nl', null);
 
   await db.insert(novelTranslations).values([
-    { workId: warAndPeace.id, locale: 'en', title: 'War and Peace' },
+    { ownerId: warAndPeace.id, locale: 'en', title: 'War and Peace' },
     {
-      workId: warAndPeace.id,
+      ownerId: warAndPeace.id,
       locale: 'ru',
       title: 'Война и мир',
       description: 'Роман-эпопея о войне 1812 года.',
     },
-    { workId: anna.id, locale: 'ru', title: 'Анна Каренина' },
+    { ownerId: anna.id, locale: 'ru', title: 'Анна Каренина' },
   ]);
   await db.insert(novelArtists).values([
     { workId: warAndPeace.id, artistId: tolstoy.id },
@@ -102,8 +102,8 @@ export async function seedLiterature(
     .values({ slug: 'folk-poem', languageCode: 'ru' })
     .returning();
   await db.insert(poemTranslations).values([
-    { workId: wavePoem.id, locale: 'en', title: 'The Wave' },
-    { workId: folkPoem.id, locale: 'ru', title: 'Народный стих' },
+    { ownerId: wavePoem.id, locale: 'en', title: 'The Wave' },
+    { ownerId: folkPoem.id, locale: 'ru', title: 'Народный стих' },
   ]);
   await db.insert(poemArtists).values([
     { workId: wavePoem.id, artistId: tolstoy.id, position: 1 },

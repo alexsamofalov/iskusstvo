@@ -31,6 +31,27 @@ In this project, `src/main.ts` creates the app and listens on `PORT` (3000 by de
 
 When a task says how to test, follow it. When it says nothing, cover the behaviour you change with focused tests rather than adding broad e2e suites.
 
+## Where code goes
+
+The root README maps `src/` ("Backend source"). The rules behind it:
+
+- **Generic before copied.** When a second thing needs code that exists in a module, move that code
+  into a shared place (`src/uploads/`, `src/catalog/shared/`) and import it. Don't copy a module.
+  An imported kind of file is a definition for `createMediaImport()` in `src/uploads/media-import.ts`.
+  Tables of the same shape go through the kind-keyed maps in `catalog/shared/links.ts`.
+- **One folder per feature, one-way imports.** A catalog feature (`catalog/<feature>/`) holds its
+  repository, loaders, models, mappers, resolvers and module. It imports from `shared/`, `lookups/`,
+  `media/` and the features below it, never from a feature above it. A GraphQL field that would
+  point upwards is added by the upper feature with its own `@Resolver(() => OtherModel)` class.
+- **Resolvers inject only what they use**: repositories for queries, and each feature's
+  `*Loaders` (a `RequestLoaders` subclass) for nested fields. Never one loader object that knows
+  every repository.
+- **Shared code knows no feature.** `catalog/shared/` never imports a catalog feature folder, and
+  `src/uploads/` never imports `images/`, `audio/` or `documents/` (only its parameterized specs
+  run against their definitions).
+- **Contract checks for a refactor:** `schema/schema.gql` stays the same after a rebuild, and
+  `pnpm db:generate` reports no schema change.
+
 ## Production data: NestJS Observe
 
 This app reports its traces, errors, logs and metrics to [NestJS Observe](https://observe.nestjs.com) through `ObserveModule` in `src/app.module.ts`. Its key pair comes from `OBSERVE_APP_KEY` and `OBSERVE_APP_SECRET` in `.env`, which `npx @nestjs/observe link` writes.

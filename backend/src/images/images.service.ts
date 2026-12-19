@@ -5,7 +5,7 @@ import { Outbox } from '@nestjs/outbox';
 import { context, propagation } from '@opentelemetry/api';
 import type { Queue } from 'bullmq';
 import type { Transaction } from '../db/db.module.js';
-import type { ImageUpload } from '../db/schema.js';
+import type { ImageUpload } from '../db/schema/index.js';
 import {
   CLOCK,
   IMAGE_IMPORT_JOB,
@@ -18,8 +18,8 @@ import {
   type ImageImportJobData,
 } from './images.constants.js';
 import { ImagesRepository, type ListCursor } from './images.repository.js';
-import { StorageSource } from './storage-source.js';
-import { normalizeImageUrl } from './url-normalize.js';
+import { StorageSource } from '../uploads/storage-source.js';
+import { normalizeSourceUrl } from '../uploads/url-normalize.js';
 
 export interface EnqueueResult {
   image: ImageUpload;
@@ -51,13 +51,13 @@ export class ImagesService {
    * creates a second row or download. A `failed` image is retried only with `retryFailed`.
    * A URL of a file already in our bucket's raw/ area is stored in one canonical form, so the
    * same file is one image whichever endpoint or query string the caller used.
-   * @throws InvalidImageUrlError for malformed / non-http(s) URLs
+   * @throws InvalidSourceUrlError for malformed / non-http(s) URLs
    */
   async enqueueImport(
     url: string,
     options: { retryFailed?: boolean } = {},
   ): Promise<EnqueueResult> {
-    const normalized = normalizeImageUrl(url);
+    const normalized = normalizeSourceUrl(url);
     const storedKey = this.storageSource.rawKeyOf(normalized);
     const originalUrl =
       storedKey === undefined

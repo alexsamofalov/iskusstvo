@@ -5,25 +5,26 @@ import sharp from 'sharp';
 import { configService } from '../../test/helpers/env.js';
 import { makeImage } from '../../test/helpers/fixtures.js';
 import { imageRow, readyRow } from '../../test/helpers/rows.js';
-import type { HostRateLimiter } from './host-rate-limiter.js';
+import type { HostRateLimiter } from '../uploads/host-rate-limiter.js';
 import type { ImageDownloader } from './image-downloader.js';
 import {
   ImageImportProcessor,
   isPermanent,
   MAX_RETRY_AFTER_DELAYS,
-  StoredFileNotFoundError,
 } from './image-import.processor.js';
+import { StoredFileNotFoundError } from '../uploads/import-worker.js';
 import { InvalidImageError } from './image-pipeline.js';
-import {
-  PUBLIC_CACHE_CONTROL,
-  type ImageImportJobData,
-} from './images.constants.js';
+import { type ImageImportJobData } from './images.constants.js';
+import { PUBLIC_CACHE_CONTROL } from '../uploads/uploads.constants.js';
 import {
   CONTENT_HASH_INDEX,
   type ImagesRepository,
 } from './images.repository.js';
-import { DownloadError, type DownloadResult } from './safe-download.js';
-import { StorageSource } from './storage-source.js';
+import {
+  DownloadError,
+  type DownloadResult,
+} from '../uploads/safe-download.js';
+import { StorageSource } from '../uploads/storage-source.js';
 
 const ID = '0193f000-0000-7000-8000-0000000000aa';
 const OTHER = '0193f000-0000-7000-8000-0000000000bb';

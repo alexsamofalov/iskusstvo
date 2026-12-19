@@ -1,0 +1,39 @@
+import { Injectable } from '@nestjs/common';
+import type { ImageUpload } from '../../db/schema/index.js';
+import type { CatalogLanguage } from '../shared/catalog.types.js';
+import type { WorkKind } from '../shared/links.js';
+import { batch, keyed, RequestLoaders } from '../shared/request-loaders.js';
+import {
+  ArtistsRepository,
+  type LocalizedArtist,
+} from './artists.repository.js';
+
+function createArtistsLoaders(repo: ArtistsRepository, locale: string) {
+  return {
+    /** The artists of each work, in credit order; one loader per kind of work. */
+    byWork: keyed((kind: WorkKind) =>
+      batch<LocalizedArtist[]>(
+        (ids) => repo.artistsByWork(kind, ids, locale),
+        [],
+      ),
+    ),
+    languages: batch<CatalogLanguage[]>(
+      (ids) => repo.languagesByArtist(ids),
+      [],
+    ),
+    images: batch<ImageUpload[]>((ids) => repo.imagesByArtist(ids), []),
+  };
+}
+
+@Injectable()
+export class ArtistsLoaders extends RequestLoaders<
+  ReturnType<typeof createArtistsLoaders>
+> {
+  constructor(private readonly repo: ArtistsRepository) {
+    super();
+  }
+
+  protected create(locale: string) {
+    return createArtistsLoaders(this.repo, locale);
+  }
+}

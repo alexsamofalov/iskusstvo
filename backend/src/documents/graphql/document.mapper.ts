@@ -1,5 +1,5 @@
 import type { StorageDisk } from '@nestjs/storage';
-import type { DocumentUpload } from '../../db/schema.js';
+import type { DocumentUpload } from '../../db/schema/index.js';
 import type { DocumentModel } from './document.model.js';
 
 /** DB row → GraphQL model; the S3 key becomes the public URL once the file is ready. */

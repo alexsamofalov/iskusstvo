@@ -12,7 +12,7 @@ import { CoreModule } from './core.module.js';
 import { HealthModule } from './health/health.module.js';
 import { AudioGraphqlModule } from './audio/audio.module.js';
 import { DocumentGraphqlModule } from './documents/document.module.js';
-import { CatalogGraphqlModule } from './catalog/catalog.module.js';
+import { CatalogModule } from './catalog/catalog.module.js';
 import { ImagesGraphqlModule } from './images/images.module.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
@@ -51,7 +51,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     ImagesGraphqlModule,
     AudioGraphqlModule,
     DocumentGraphqlModule,
-    CatalogGraphqlModule,
+    CatalogModule,
     HealthModule,
     QueuesDashboardModule,
     // Distributed tracing, auto-correlated logs, request/job metrics, error

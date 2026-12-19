@@ -21,7 +21,7 @@ import {
   paintingTranslations,
   styleArtTypes,
   styles,
-} from '../../src/db/schema.js';
+} from '../../src/db/schema/index.js';
 
 /**
  * A small catalog for tests, inserted in creation order (ids are time-ordered):
@@ -97,14 +97,14 @@ export async function seedCatalog(db: Database) {
   const tolstoy = await insertArtist('leo-tolstoy', 1828, 1910);
   await db.insert(artistTranslations).values([
     {
-      artistId: vermeer.id,
+      ownerId: vermeer.id,
       locale: 'en',
       name: 'Johannes Vermeer',
       biography: 'Painter from Delft.',
     },
-    { artistId: vermeer.id, locale: 'ru', name: 'Ян Вермеер', biography: null },
-    { artistId: hokusai.id, locale: 'en', name: 'Katsushika Hokusai' },
-    { artistId: tolstoy.id, locale: 'ru', name: 'Лев Толстой' },
+    { ownerId: vermeer.id, locale: 'ru', name: 'Ян Вермеер', biography: null },
+    { ownerId: hokusai.id, locale: 'en', name: 'Katsushika Hokusai' },
+    { ownerId: tolstoy.id, locale: 'ru', name: 'Лев Толстой' },
   ]);
   await db.insert(artistStyles).values([
     { ownerId: vermeer.id, targetId: baroque.id },
@@ -175,19 +175,19 @@ export async function seedCatalog(db: Database) {
   const icon = await insertPainting('anonymous-icon', null);
   await db.insert(paintingTranslations).values([
     {
-      paintingId: pearl.id,
+      ownerId: pearl.id,
       locale: 'en',
       name: 'Girl with a Pearl Earring',
       description: 'A girl in a turban.',
     },
     {
-      paintingId: pearl.id,
+      ownerId: pearl.id,
       locale: 'ru',
       name: 'Девушка с жемчужной серёжкой',
     },
-    { paintingId: milkmaid.id, locale: 'en', name: 'The Milkmaid' },
+    { ownerId: milkmaid.id, locale: 'en', name: 'The Milkmaid' },
     {
-      paintingId: wave.id,
+      ownerId: wave.id,
       locale: 'en',
       name: 'The Great Wave off Kanagawa',
     },

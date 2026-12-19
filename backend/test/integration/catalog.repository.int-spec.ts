@@ -1,15 +1,21 @@
 import type { INestApplicationContext } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { CatalogModule } from '../../src/catalog/catalog.module.js';
-import { CatalogRepository } from '../../src/catalog/catalog.repository.js';
 import { CoreModule } from '../../src/core.module.js';
 import { ImagesModule } from '../../src/images/images.module.js';
 import { seedCatalog } from '../helpers/catalog.js';
 import { getDb, resetState } from '../helpers/services.js';
+import { MediaRepository } from '../../src/catalog/media/media.repository.js';
+import { PaintingsRepository } from '../../src/catalog/paintings/paintings.repository.js';
+import { LookupsRepository } from '../../src/catalog/lookups/lookups.repository.js';
+import { ArtistsRepository } from '../../src/catalog/artists/artists.repository.js';
 
-describe('CatalogRepository (Postgres)', () => {
+describe('Artist, painting, lookup and media repositories (Postgres)', () => {
   let app: INestApplicationContext;
-  let repo: CatalogRepository;
+  let artistsRepo: ArtistsRepository;
+  let paintingsRepo: PaintingsRepository;
+  let lookups: LookupsRepository;
+  let media: MediaRepository;
   let data: Awaited<ReturnType<typeof seedCatalog>>;
 
   beforeAll(async () => {
@@ -17,7 +23,10 @@ describe('CatalogRepository (Postgres)', () => {
       imports: [CoreModule, ImagesModule, CatalogModule],
     }).compile();
     app = await moduleRef.init();
-    repo = app.get(CatalogRepository);
+    artistsRepo = app.get(ArtistsRepository);
+    paintingsRepo = app.get(PaintingsRepository);
+    lookups = app.get(LookupsRepository);
+    media = app.get(MediaRepository);
     await resetState(app);
     data = await seedCatalog(getDb(app));
   });
@@ -30,7 +39,10 @@ describe('CatalogRepository (Postgres)', () => {
 
   describe('translations', () => {
     it('returns the requested locale', async () => {
-      const artist = await repo.findArtistBySlug('johannes-vermeer', 'ru');
+      const artist = await artistsRepo.findArtistBySlug(
+        'johannes-vermeer',
+        'ru',
+      );
       expect(artist).toMatchObject({
         name: 'Ян Вермеер',
         birthYear: 1632,
@@ -41,20 +53,22 @@ describe('CatalogRepository (Postgres)', () => {
     it('falls back to English, field by field', async () => {
       // ru has a name but no biography: the biography comes from en.
       expect(
-        await repo.findArtistBySlug('johannes-vermeer', 'ru'),
+        await artistsRepo.findArtistBySlug('johannes-vermeer', 'ru'),
       ).toMatchObject({ biography: 'Painter from Delft.' });
       // No de translation at all: everything from en.
       expect(
-        await repo.findArtistBySlug('katsushika-hokusai', 'de'),
+        await artistsRepo.findArtistBySlug('katsushika-hokusai', 'de'),
       ).toMatchObject({ name: 'Katsushika Hokusai', biography: null });
     });
 
     it('falls back to the slug when there is neither the locale nor English', async () => {
-      expect(await repo.findArtistBySlug('leo-tolstoy', 'en')).toMatchObject({
+      expect(
+        await artistsRepo.findArtistBySlug('leo-tolstoy', 'en'),
+      ).toMatchObject({
         name: 'leo-tolstoy',
       });
       expect(
-        await repo.findPaintingBySlug('anonymous-icon', 'ru'),
+        await paintingsRepo.findPaintingBySlug('anonymous-icon', 'ru'),
       ).toMatchObject({
         name: 'anonymous-icon',
         description: null,
@@ -64,7 +78,10 @@ describe('CatalogRepository (Postgres)', () => {
 
     it('localizes paintings the same way', async () => {
       expect(
-        await repo.findPaintingBySlug('girl-with-a-pearl-earring', 'ru'),
+        await paintingsRepo.findPaintingBySlug(
+          'girl-with-a-pearl-earring',
+          'ru',
+        ),
       ).toMatchObject({
         name: 'Девушка с жемчужной серёжкой',
         description: 'A girl in a turban.',
@@ -76,18 +93,22 @@ describe('CatalogRepository (Postgres)', () => {
     });
 
     it('returns undefined for an unknown slug', async () => {
-      expect(await repo.findArtistBySlug('nobody', 'en')).toBeUndefined();
-      expect(await repo.findPaintingBySlug('nothing', 'en')).toBeUndefined();
+      expect(
+        await artistsRepo.findArtistBySlug('nobody', 'en'),
+      ).toBeUndefined();
+      expect(
+        await paintingsRepo.findPaintingBySlug('nothing', 'en'),
+      ).toBeUndefined();
     });
   });
 
   describe('listArtists', () => {
     it('lists newest first and pages by id', async () => {
-      const page1 = await repo.listArtists({ first: 2, locale: 'en' });
+      const page1 = await artistsRepo.listArtists({ first: 2, locale: 'en' });
       expect(slugs(page1.items)).toEqual(['leo-tolstoy', 'katsushika-hokusai']);
       expect(page1.hasNextPage).toBe(true);
 
-      const page2 = await repo.listArtists({
+      const page2 = await artistsRepo.listArtists({
         first: 2,
         after: page1.items[1].id,
         locale: 'en',
@@ -106,14 +127,21 @@ describe('CatalogRepository (Postgres)', () => {
       [{ profession: 'painter', style: 'ukiyo-e' }, ['katsushika-hokusai']],
       [{ style: 'impressionism' }, []],
     ])('filters by %o', async (filter, expected) => {
-      const page = await repo.listArtists({ first: 10, filter, locale: 'en' });
+      const page = await artistsRepo.listArtists({
+        first: 10,
+        filter,
+        locale: 'en',
+      });
       expect(slugs(page.items)).toEqual(expected);
     });
   });
 
   describe('listPaintings', () => {
     it('lists newest first and pages by id', async () => {
-      const page = await repo.listPaintings({ first: 3, locale: 'en' });
+      const page = await paintingsRepo.listPaintings({
+        first: 3,
+        locale: 'en',
+      });
       expect(slugs(page.items)).toEqual([
         'anonymous-icon',
         'the-great-wave',
@@ -141,7 +169,7 @@ describe('CatalogRepository (Postgres)', () => {
         ['girl-with-a-pearl-earring'],
       ],
     ])('filters by %o', async (filter, expected) => {
-      const page = await repo.listPaintings({
+      const page = await paintingsRepo.listPaintings({
         first: 10,
         filter,
         locale: 'en',
@@ -152,14 +180,16 @@ describe('CatalogRepository (Postgres)', () => {
 
   describe('styles and art types', () => {
     it('listStyles: all by English name, or only those of one art type', async () => {
-      expect(slugs(await repo.listStyles())).toEqual(['baroque', 'ukiyo-e']);
-      expect(slugs(await repo.listStyles('music'))).toEqual(['baroque']);
-      expect(slugs(await repo.listStyles('graphic-art'))).toEqual(['ukiyo-e']);
-      expect(await repo.listStyles('film')).toEqual([]); // unknown art type
+      expect(slugs(await lookups.listStyles())).toEqual(['baroque', 'ukiyo-e']);
+      expect(slugs(await lookups.listStyles('music'))).toEqual(['baroque']);
+      expect(slugs(await lookups.listStyles('graphic-art'))).toEqual([
+        'ukiyo-e',
+      ]);
+      expect(await lookups.listStyles('film')).toEqual([]); // unknown art type
     });
 
     it('listArtTypes: by English name', async () => {
-      expect(slugs(await repo.listArtTypes())).toEqual([
+      expect(slugs(await lookups.listArtTypes())).toEqual([
         'graphic-art',
         'music',
         'painting',
@@ -167,7 +197,7 @@ describe('CatalogRepository (Postgres)', () => {
     });
 
     it('artTypesByStyle: keyed by style slug, [] for none', async () => {
-      const byStyle = await repo.artTypesByStyle(['baroque', 'nope']);
+      const byStyle = await lookups.artTypesByStyle(['baroque', 'nope']);
       expect(byStyle.get('baroque')).toEqual([
         { slug: 'music', names: { en: 'Music', ru: 'Музыка' } },
         { slug: 'painting', names: { en: 'Painting', ru: 'Живопись' } },
@@ -179,7 +209,7 @@ describe('CatalogRepository (Postgres)', () => {
   describe('batched lookups (one query for many owners)', () => {
     it('termsBy returns each owner’s terms, sorted by English name, and [] for none', async () => {
       const { vermeer, hokusai, tolstoy } = data.artists;
-      const types = await repo.termsBy('artistProfessions', [
+      const types = await lookups.termsBy('artistProfessions', [
         vermeer.id,
         hokusai.id,
         tolstoy.id,
@@ -189,13 +219,13 @@ describe('CatalogRepository (Postgres)', () => {
         { slug: 'painter', names: { en: 'Painter', ru: 'Художник' } },
       ]);
       expect(
-        (await repo.termsBy('artistStyles', [tolstoy.id])).get(tolstoy.id),
+        (await lookups.termsBy('artistStyles', [tolstoy.id])).get(tolstoy.id),
       ).toEqual([]);
     });
 
-    it('keywordsByPainting: heaviest in the painting first, then by name', async () => {
+    it('keywordsBy painting: heaviest in the painting first, then by name', async () => {
       const { wave, pearl, icon } = data.paintings;
-      const byPainting = await repo.keywordsByPainting([
+      const byPainting = await lookups.keywordsBy('painting', [
         wave.id,
         pearl.id,
         icon.id,
@@ -212,7 +242,7 @@ describe('CatalogRepository (Postgres)', () => {
 
     it('termsBy artistKeywords: plain terms, no weight', async () => {
       const { vermeer } = data.artists;
-      const byArtist = await repo.termsBy('artistKeywords', [vermeer.id]);
+      const byArtist = await lookups.termsBy('artistKeywords', [vermeer.id]);
       expect(byArtist.get(vermeer.id)).toEqual([
         { slug: 'portrait', names: { en: 'Portrait' } },
       ]);
@@ -220,7 +250,10 @@ describe('CatalogRepository (Postgres)', () => {
 
     it('languagesByArtist', async () => {
       const { tolstoy, vermeer } = data.artists;
-      const langs = await repo.languagesByArtist([tolstoy.id, vermeer.id]);
+      const langs = await artistsRepo.languagesByArtist([
+        tolstoy.id,
+        vermeer.id,
+      ]);
       expect(langs.get(tolstoy.id)).toEqual([
         { code: 'ru', names: { en: 'Russian', ru: 'Русский' } },
       ]);
@@ -229,7 +262,7 @@ describe('CatalogRepository (Postgres)', () => {
 
     it('paintingsByArtist: earliest first, localized', async () => {
       const { vermeer, tolstoy } = data.artists;
-      const byArtist = await repo.paintingsByArtist(
+      const byArtist = await paintingsRepo.paintingsByArtist(
         [vermeer.id, tolstoy.id],
         'ru',
       );
@@ -241,9 +274,13 @@ describe('CatalogRepository (Postgres)', () => {
       expect(byArtist.get(tolstoy.id)).toEqual([]);
     });
 
-    it('artistsByPainting: credited artists; none for anonymous works', async () => {
+    it('artistsByWork painting: credited artists; none for anonymous works', async () => {
       const { wave, icon } = data.paintings;
-      const byPainting = await repo.artistsByPainting([wave.id, icon.id], 'en');
+      const byPainting = await artistsRepo.artistsByWork(
+        'painting',
+        [wave.id, icon.id],
+        'en',
+      );
       expect(byPainting.get(wave.id)?.map((a) => a.name)).toEqual([
         'Katsushika Hokusai',
       ]);
@@ -253,13 +290,16 @@ describe('CatalogRepository (Postgres)', () => {
     it('imagesByArtist in display order, imagesById', async () => {
       const { hokusai, vermeer } = data.artists;
       const { hokusaiPortrait, hokusaiSketch, pearlImage } = data.images;
-      const byArtist = await repo.imagesByArtist([hokusai.id, vermeer.id]);
+      const byArtist = await artistsRepo.imagesByArtist([
+        hokusai.id,
+        vermeer.id,
+      ]);
       expect(byArtist.get(hokusai.id)?.map((i) => i.id)).toEqual([
         hokusaiPortrait.id,
         hokusaiSketch.id,
       ]);
       expect(byArtist.get(vermeer.id)).toEqual([]);
-      const byId = await repo.imagesById([pearlImage.id]);
+      const byId = await media.imagesById([pearlImage.id]);
       expect(byId.get(pearlImage.id)?.originalUrl).toBe(
         'https://example.com/pearl.jpg',
       );
