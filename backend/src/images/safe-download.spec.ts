@@ -9,6 +9,7 @@ import {
   BlockedAddressError,
   createGuardedLookup,
   DownloadError,
+  IMAGE_MEDIA,
   parseRetryAfter,
   safeDownload,
   type DownloadOptions,
@@ -45,6 +46,43 @@ describe('safeDownload', () => {
     expect(result.contentType).toBe('image/jpeg');
     expect(result.finalUrl).toBe(`${server.url}/a.jpg`);
     expect(result.sha256).toBe(createHash('sha256').update(JPEG).digest('hex'));
+  });
+
+  it('takes other media types when told to, with its Accept header', async () => {
+    const audio = {
+      accept: 'audio/mpeg',
+      allows: (type: string) => type === 'audio/mpeg',
+      noun: 'Audio',
+      description: 'an mp3 file',
+    };
+    let accept: string | undefined;
+    server.routes.set('/a.mp3', (req, res) => {
+      accept = req.headers.accept;
+      sendImage(JPEG, 'audio/mpeg')(req, res);
+    });
+    const result = await safeDownload(
+      `${server.url}/a.mp3`,
+      options({ media: audio }),
+    );
+    expect(result.contentType).toBe('audio/mpeg');
+    expect(accept).toBe('audio/mpeg');
+
+    server.routes.set('/a.jpg', sendImage(JPEG, 'image/jpeg'));
+    await expect(
+      safeDownload(`${server.url}/a.jpg`, options({ media: audio })),
+    ).rejects.toMatchObject({
+      retryable: false,
+      message: expect.stringMatching(/Not an mp3 file/),
+    });
+    await expect(
+      safeDownload(
+        `${server.url}/a.mp3`,
+        options({ media: audio, maxBytes: 4 }),
+      ),
+    ).rejects.toMatchObject({
+      message: expect.stringMatching(/^Audio is larger/),
+    });
+    expect(IMAGE_MEDIA.allows('image/svg+xml')).toBe(false);
   });
 
   it('passes the Retry-After of a 429/503 on to the caller', async () => {
