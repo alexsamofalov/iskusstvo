@@ -165,7 +165,6 @@ erDiagram
   books }o--|| languages : "one language"
   books }o--o{ novels : "book_novels (position, pages)"
   books }o--o{ poems : "book_poems (position, pages)"
-  books }o--o{ artists : "book_artists (translators, editors…)"
   books |o--o| document_uploads : "one pdf or epub"
   books }o--o| image_uploads : cover
 ```
@@ -183,7 +182,6 @@ Poems have the same translations, styles and keywords tables as novels (`poem_tr
   - A novel or a poem is the work, not an edition. It has its slug, years, authors, styles and keywords, and `language_code`: the language it was written in. Its text is not in the database, only in book files.
   - A book is one edition in exactly one language, with its pdf or epub (`document_uploads`, one file per book), a cover and an optional unique ISBN. Its title and texts are as printed, so a book has no translations table: a translation is another book.
   - `book_novels`/`book_poems` list a book's works in order, with the pdf pages each takes. The pages are both set or both null (an epub has none), and `page_end >= page_start >= 1`. A work is in many books, once per book, and can't be deleted while a book contains it. A work in a book whose language differs from the work's own is a translation (`isTranslation` in GraphQL).
-  - `book_artists` credits the edition: translators, editors, illustrators. The authors are credited on the works.
   - The page count is known only once a file is imported, so the database can't check a range against it: `BooksRepository.pageRangeProblems()` lists the ranges that go past the last page.
 - **Adding a language** is data, not a migration:
   - Add it to `LANGUAGES` in `backend/src/db/seed.ts` (or insert into `languages`).
@@ -215,13 +213,13 @@ The GraphQL API is read-only and public. Every query takes an optional `locale` 
     books(language: "fr") { book { title isbn file { url format pageCount } } pageStart pageEnd isTranslation }
   }
   book(slug: "tolstoy-and-friends") {
-    title language { code } artists { name }
+    title language { code }
     contents { position pageStart pageEnd isTranslation novel { title } poem { title } }
   }
 }
 ```
 
-Lists are newest first and paged by cursor (`first`, `after`). Artists can be filtered by `style`, `profession`, `country`, `keyword` and `language`; paintings by `artist`, `style`, `keyword` and an overlapping `yearFrom`/`yearTo` range; music tracks by `artist`, `style`, `genre`, `keyword`, `language` and years; novels and poems by `artist`, `style`, `keyword`, original `language` and years; books by `language`, `artist`, and the `novel` or `poem` they contain. `styles` lists every style, or with `artType` only the styles of that kind of art; `Style.artTypes` is also available on the styles of artists and paintings. Lookup lists are sorted by English name. Nested fields are batched per request with DataLoader, so a page costs a fixed number of queries whatever its size.
+Lists are newest first and paged by cursor (`first`, `after`). Artists can be filtered by `style`, `profession`, `country`, `keyword` and `language`; paintings by `artist`, `style`, `keyword` and an overlapping `yearFrom`/`yearTo` range; music tracks by `artist`, `style`, `genre`, `keyword`, `language` and years; novels and poems by `artist`, `style`, `keyword`, original `language` and years; books by `language` and the `novel` or `poem` they contain. `styles` lists every style, or with `artType` only the styles of that kind of art; `Style.artTypes` is also available on the styles of artists and paintings. Lookup lists are sorted by English name. Nested fields are batched per request with DataLoader, so a page costs a fixed number of queries whatever its size.
 
 ## Operations
 

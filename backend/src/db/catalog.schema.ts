@@ -569,10 +569,6 @@ export const books = pgTable(
   ],
 );
 
-const book = { column: 'book_id', ref: () => books.id };
-/** Who made this edition: translators, editors, illustrators (the authors credit the works). */
-export const bookArtists = credits('book_artists', book);
-
 /**
  * The works a book contains, in order, with the pages they take in the pdf: a book holds
  * several works and a work is in many books, once per book. Pages are both set or both null

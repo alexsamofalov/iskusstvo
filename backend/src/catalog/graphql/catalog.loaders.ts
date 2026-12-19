@@ -2,7 +2,6 @@ import { Injectable } from '@nestjs/common';
 import DataLoader from 'dataloader';
 import type {
   AudioUpload,
-  Book,
   DocumentUpload,
   ImageUpload,
 } from '../../db/schema.js';
@@ -132,11 +131,6 @@ function createLoaders(
     audios: batch<AudioUpload | null>((ids) => music.audiosById(ids), null),
     works: { novel: works('novel'), poem: works('poem') },
     bookContents: batch<BookEntryRow[]>((ids) => books.contentsByBook(ids), []),
-    bookArtists: batch<LocalizedArtist[]>(
-      (ids) => repo.artistsByWork('book', ids, locale),
-      [],
-    ),
-    artistBooks: batch<Book[]>((ids) => books.booksByArtist(ids), []),
     documents: batch<DocumentUpload | null>(
       (ids) => books.documentsById(ids),
       null,

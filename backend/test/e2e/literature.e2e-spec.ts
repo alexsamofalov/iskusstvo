@@ -150,14 +150,13 @@ describe('Novels, poems and books GraphQL API (real Postgres)', () => {
     expect(res.data).toEqual({ novel: null, poem: null });
   });
 
-  it('returns a book with its file, credits and contents, marking translations', async () => {
+  it('returns a book with its file and contents, marking translations', async () => {
     const res = await gql<{ book: Record<string, unknown> }>(`{
       book(slug: "tolstoy-and-friends", locale: "ru") {
         title subtitle isbn year { from }
         language { code name }
         file { format pageCount url }
         cover { width }
-        artists { slug }
         contents {
           position pageStart pageEnd isTranslation
           novel { title originalLanguage { code } }
@@ -178,7 +177,6 @@ describe('Novels, poems and books GraphQL API (real Postgres)', () => {
         url: expect.stringMatching(/\/books\/x\/book\.0000000b\.pdf$/),
       },
       cover: { width: 800 },
-      artists: [{ slug: 'johannes-vermeer' }],
       contents: [
         {
           position: 0,
@@ -235,22 +233,19 @@ describe('Novels, poems and books GraphQL API (real Postgres)', () => {
     ]);
   });
 
-  it('lists and filters books, and shows the books an artist is credited on', async () => {
+  it('lists and filters books', async () => {
     const res = await gql<{
       books: { edges: { node: { slug: string } }[] };
       all: { pageInfo: { hasNextPage: boolean } };
-      artist: { books: { slug: string }[] };
     }>(`{
       books(filter: { poem: "the-wave" }) { edges { node { slug } } }
       all: books(first: 2) { pageInfo { hasNextPage } }
-      artist(slug: "johannes-vermeer") { books { slug } }
     }`);
     expect(res.errors).toBeUndefined();
     expect(res.data!.books.edges).toEqual([
       { node: { slug: 'tolstoy-and-friends' } },
     ]);
     expect(res.data!.all.pageInfo.hasNextPage).toBe(true);
-    expect(res.data!.artist.books).toEqual([{ slug: 'tolstoy-and-friends' }]);
   });
 
   it('answers null for an unknown book, and rejects a bad locale', async () => {
