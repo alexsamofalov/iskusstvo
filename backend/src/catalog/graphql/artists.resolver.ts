@@ -1,0 +1,142 @@
+import {
+  Args,
+  Context,
+  Int,
+  Parent,
+  Query,
+  ResolveField,
+  Resolver,
+} from '@nestjs/graphql';
+import { InjectDisk, type StorageDisk } from '@nestjs/storage';
+import { ImageModel } from '../../images/graphql/image.model.js';
+import { toImageModel } from '../../images/graphql/image.mapper.js';
+import { PUBLIC_DISK } from '../../storage/storage.config.js';
+import { CatalogRepository, FALLBACK_LOCALE } from '../catalog.repository.js';
+import { checkLocale, pageArgs, toConnection } from './catalog.args.js';
+import { CatalogLoaders } from './catalog.loaders.js';
+import {
+  toArtistModel,
+  toLanguageModel,
+  toPaintingModel,
+  toTermModel,
+} from './catalog.mapper.js';
+import {
+  ArtistConnection,
+  ArtistFilter,
+  ArtistModel,
+  Language,
+  PaintingModel,
+  Term,
+} from './catalog.model.js';
+
+const LOCALE_ARG = {
+  type: () => String,
+  defaultValue: FALLBACK_LOCALE,
+  description: 'ISO 639-1 code for names and texts; English is the fallback',
+} as const;
+
+@Resolver(() => ArtistModel)
+export class ArtistsResolver {
+  constructor(
+    private readonly repo: CatalogRepository,
+    private readonly loaders: CatalogLoaders,
+    @InjectDisk(PUBLIC_DISK) private readonly publicDisk: StorageDisk,
+  ) {}
+
+  @Query(() => ArtistModel, { nullable: true })
+  async artist(
+    @Args('slug') slug: string,
+    @Args('locale', LOCALE_ARG) locale: string,
+  ): Promise<ArtistModel | null> {
+    const row = await this.repo.findArtistBySlug(slug, checkLocale(locale));
+    return row ? toArtistModel(row, locale) : null;
+  }
+
+  @Query(() => ArtistConnection)
+  async artists(
+    @Args('first', { type: () => Int, defaultValue: 20 }) first: number,
+    @Args('after', { type: () => String, nullable: true })
+    after: string | null,
+    @Args('filter', { type: () => ArtistFilter, nullable: true })
+    filter: ArtistFilter | null,
+    @Args('locale', LOCALE_ARG) locale: string,
+  ): Promise<ArtistConnection> {
+    const page = await this.repo.listArtists({
+      first,
+      after: pageArgs(first, after),
+      filter: {
+        style: filter?.style ?? undefined,
+        artType: filter?.artType ?? undefined,
+        country: filter?.country ?? undefined,
+        keyword: filter?.keyword ?? undefined,
+        language: filter?.language ?? undefined,
+      },
+      locale: checkLocale(locale),
+    });
+    return toConnection(
+      page.items.map((row) => toArtistModel(row, locale)),
+      page.hasNextPage,
+    );
+  }
+
+  private load(context: object, artist: ArtistModel) {
+    return this.loaders.for(context, artist.locale);
+  }
+
+  @ResolveField(() => [Term])
+  async styles(@Parent() artist: ArtistModel, @Context() ctx: object) {
+    const terms = await this.load(ctx, artist).artistStyles.load(artist.id);
+    return terms.map((t) => toTermModel(t, artist.locale));
+  }
+
+  @ResolveField(() => [Term])
+  async countries(@Parent() artist: ArtistModel, @Context() ctx: object) {
+    const terms = await this.load(ctx, artist).artistCountries.load(artist.id);
+    return terms.map((t) => toTermModel(t, artist.locale));
+  }
+
+  @ResolveField(() => [Term])
+  async keywords(@Parent() artist: ArtistModel, @Context() ctx: object) {
+    const terms = await this.load(ctx, artist).artistKeywords.load(artist.id);
+    return terms.map((t) => toTermModel(t, artist.locale));
+  }
+
+  @ResolveField(() => [Term], {
+    description: 'Painter, writer, sculptor…',
+  })
+  async artTypes(@Parent() artist: ArtistModel, @Context() ctx: object) {
+    const terms = await this.load(ctx, artist).artistArtTypes.load(artist.id);
+    return terms.map((t) => toTermModel(t, artist.locale));
+  }
+
+  @ResolveField(() => [Language], {
+    description: 'The languages a writer writes in',
+  })
+  async languages(
+    @Parent() artist: ArtistModel,
+    @Context() ctx: object,
+  ): Promise<Language[]> {
+    const langs = await this.load(ctx, artist).artistLanguages.load(artist.id);
+    return langs.map((l) => toLanguageModel(l, artist.locale));
+  }
+
+  @ResolveField(() => [ImageModel], { description: 'In display order' })
+  async images(
+    @Parent() artist: ArtistModel,
+    @Context() ctx: object,
+  ): Promise<ImageModel[]> {
+    const rows = await this.load(ctx, artist).artistImages.load(artist.id);
+    return rows.map((row) => toImageModel(row, this.publicDisk));
+  }
+
+  @ResolveField(() => [PaintingModel], {
+    description: 'Earliest first, undated last',
+  })
+  async paintings(
+    @Parent() artist: ArtistModel,
+    @Context() ctx: object,
+  ): Promise<PaintingModel[]> {
+    const rows = await this.load(ctx, artist).artistPaintings.load(artist.id);
+    return rows.map((row) => toPaintingModel(row, artist.locale));
+  }
+}

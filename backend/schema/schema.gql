@@ -2,6 +2,55 @@
 # THIS FILE WAS AUTOMATICALLY GENERATED (DO NOT MODIFY)
 # ------------------------------------------------------
 
+type Artist {
+  """Painter, writer, sculptor…"""
+  artTypes: [Term!]!
+  biography: String
+  birthYear: Int
+  countries: [Term!]!
+  deathYear: Int
+  id: ID!
+
+  """In display order"""
+  images: [Image!]!
+  keywords: [Term!]!
+
+  """The languages a writer writes in"""
+  languages: [Language!]!
+
+  """In the requested locale, else English, else the slug"""
+  name: String!
+
+  """Earliest first, undated last"""
+  paintings: [Painting!]!
+
+  """Stable, language-neutral, for URLs"""
+  slug: String!
+  styles: [Term!]!
+}
+
+"""Newest first, cursor-based (Relay connection)"""
+type ArtistConnection {
+  edges: [ArtistEdge!]!
+  pageInfo: PageInfo!
+}
+
+type ArtistEdge {
+  cursor: String!
+  node: Artist!
+}
+
+"""Every field narrows the list (AND); values are slugs"""
+input ArtistFilter {
+  artType: String
+  country: String
+  keyword: String
+
+  """ISO 639-1 code: writers in this language"""
+  language: String
+  style: String
+}
+
 """
 A date-time string at UTC, such as 2019-12-03T09:54:33Z, compliant with the date-time format.
 """
@@ -85,6 +134,14 @@ type ImportImageResult {
   queued: Boolean!
 }
 
+type Language {
+  """ISO 639-1 code"""
+  code: String!
+
+  """In the requested locale, else English"""
+  name: String!
+}
+
 type Mutation {
   """
   Queue an image for import from its original URL (admin only, x-admin-key header)
@@ -102,7 +159,92 @@ type PageInfo {
   hasNextPage: Boolean!
 }
 
+type Painting {
+  """In credit order; empty for anonymous works"""
+  artists: [Artist!]!
+  description: String
+  id: ID!
+  image: Image
+  keywords: [Term!]!
+
+  """In the requested locale, else English, else the slug"""
+  name: String!
+  slug: String!
+  styles: [Term!]!
+
+  """Null when undated"""
+  year: YearRange
+}
+
+"""Newest first, cursor-based (Relay connection)"""
+type PaintingConnection {
+  edges: [PaintingEdge!]!
+  pageInfo: PageInfo!
+}
+
+type PaintingEdge {
+  cursor: String!
+  node: Painting!
+}
+
+"""Every field narrows the list (AND); values are slugs"""
+input PaintingFilter {
+  """Artist slug"""
+  artist: String
+  keyword: String
+  style: String
+
+  """
+  Paintings whose years overlap [yearFrom, yearTo]; undated ones are left out
+  """
+  yearFrom: Int
+  yearTo: Int
+}
+
 type Query {
+  artist(
+    """ISO 639-1 code for names and texts; English is the fallback"""
+    locale: String! = "en"
+    slug: String!
+  ): Artist
+  artists(
+    after: String
+    filter: ArtistFilter
+    first: Int! = 20
+
+    """ISO 639-1 code for names and texts; English is the fallback"""
+    locale: String! = "en"
+  ): ArtistConnection!
   image(id: ID!): Image
   images(after: String, first: Int! = 20): ImageConnection!
+  painting(
+    """ISO 639-1 code for names and texts; English is the fallback"""
+    locale: String! = "en"
+    slug: String!
+  ): Painting
+  paintings(
+    after: String
+    filter: PaintingFilter
+    first: Int! = 20
+
+    """ISO 639-1 code for names and texts; English is the fallback"""
+    locale: String! = "en"
+  ): PaintingConnection!
+}
+
+"""
+A lookup value (style, country, keyword, art type), named in the requested locale
+"""
+type Term {
+  """In the requested locale, else English"""
+  name: String!
+  slug: String!
+}
+
+"""A year or a range: 1665 has from = to = 1665. Negative years are BCE."""
+type YearRange {
+  """Approximate ("c. 1665")"""
+  circa: Boolean!
+  from: Int!
+  to: Int!
 }

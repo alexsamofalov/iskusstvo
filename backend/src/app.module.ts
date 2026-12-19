@@ -10,6 +10,7 @@ import { QueuesDashboardModule } from './admin/queues-dashboard.module.js';
 import type { Env } from './config/env.js';
 import { CoreModule } from './core.module.js';
 import { HealthModule } from './health/health.module.js';
+import { CatalogGraphqlModule } from './catalog/catalog.module.js';
 import { ImagesGraphqlModule } from './images/images.module.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
@@ -46,6 +47,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
       ],
     }),
     ImagesGraphqlModule,
+    CatalogGraphqlModule,
     HealthModule,
     QueuesDashboardModule,
     // Distributed tracing, auto-correlated logs, request/job metrics, error
