@@ -1,7 +1,6 @@
 import { inArray } from 'drizzle-orm';
 import type { Database } from '../../src/db/db.module.js';
 import {
-  bookArtists,
   bookNovels,
   bookPoems,
   books,
@@ -123,8 +122,7 @@ export async function seedLiterature(
 /**
  * Books on top of seedLiterature, in creation order:
  * - the Russian first edition of War and Peace (1869, no file), the novel on pages 1–1200;
- * - an English collection (2001, ISBN, a ready 950-page pdf, translated by Vermeer): War and
- *   Peace (a translation) on 5–900, The Wave (an English original) on 901–902, the Russian folk
+ * - an English collection (2001, ISBN, a ready 950-page pdf): War and Peace (a translation) on 5–900, The Wave (an English original) on 901–902, the Russian folk
  *   poem (a translation) on 903–903;
  * - a Dutch epub (undated) holding the Dutch novel, without pages.
  */
@@ -222,9 +220,6 @@ export async function seedBooks(
       pageEnd: 902,
     },
   ]);
-  await db
-    .insert(bookArtists)
-    .values([{ workId: collection.id, artistId: catalog.artists.vermeer.id }]);
 
   return {
     books: { firstEdition, collection, dutchEpub },

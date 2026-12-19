@@ -92,6 +92,13 @@
       "when": 1797679187223,
       "tag": "0012_books",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797718237825,
+      "tag": "0013_drop_book_artists",
+      "breakpoints": true
     }
   ]
 }

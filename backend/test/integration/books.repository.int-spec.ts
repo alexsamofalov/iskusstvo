@@ -3,7 +3,6 @@ import { Test } from '@nestjs/testing';
 import { eq } from 'drizzle-orm';
 import { BooksRepository } from '../../src/catalog/books.repository.js';
 import { CatalogModule } from '../../src/catalog/catalog.module.js';
-import { CatalogRepository } from '../../src/catalog/catalog.repository.js';
 import { LiteratureRepository } from '../../src/catalog/literature.repository.js';
 import { CoreModule } from '../../src/core.module.js';
 import { bookPoems } from '../../src/db/schema.js';
@@ -57,7 +56,6 @@ describe('BooksRepository (Postgres)', () => {
 
   it.each([
     [{ language: 'ru' }, ['voyna-i-mir-1869']],
-    [{ artist: 'johannes-vermeer' }, ['tolstoy-and-friends']],
     [{ novel: 'war-and-peace' }, ['tolstoy-and-friends', 'voyna-i-mir-1869']],
     [{ poem: 'folk-poem' }, ['tolstoy-and-friends']],
     [{ novel: 'war-and-peace', language: 'en' }, ['tolstoy-and-friends']],
@@ -131,18 +129,7 @@ describe('BooksRepository (Postgres)', () => {
     expect(poems.get(literature.poems.wavePoem.id)).toHaveLength(1);
   });
 
-  it('booksByArtist, artistsByWork for books, documentsById, worksById', async () => {
-    const { vermeer, tolstoy } = catalog.artists;
-    const { collection } = data.books;
-    const byArtist = await repo.booksByArtist([vermeer.id, tolstoy.id]);
-    expect(slugs(byArtist.get(vermeer.id)!)).toEqual(['tolstoy-and-friends']);
-    expect(byArtist.get(tolstoy.id)).toEqual([]); // authors credit the works, not books
-
-    const credits = await app
-      .get(CatalogRepository)
-      .artistsByWork('book', [collection.id], 'en');
-    expect(slugs(credits.get(collection.id)!)).toEqual(['johannes-vermeer']);
-
+  it('documentsById, worksById', async () => {
     const docs = await repo.documentsById([data.documents.pdf.id]);
     expect(docs.get(data.documents.pdf.id)).toMatchObject({ pageCount: 950 });
 

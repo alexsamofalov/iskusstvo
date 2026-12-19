@@ -21,7 +21,6 @@ import {
 import { CatalogLoaders } from './catalog.loaders.js';
 import {
   toArtistModel,
-  toBookModel,
   toLanguageModel,
   toPaintingModel,
   toStyleModel,
@@ -39,7 +38,6 @@ import {
   StyleModel,
   Term,
 } from './catalog.model.js';
-import { BookModel } from './books.model.js';
 import { NovelModel, PoemModel } from './literature.model.js';
 
 @Resolver(() => ArtistModel)
@@ -177,14 +175,5 @@ export class ArtistsResolver {
       artist.id,
     );
     return rows.map((row) => toWorkModel(row, artist.locale));
-  }
-
-  @ResolveField(() => [BookModel], {
-    description:
-      'Books they are credited on (translated, edited, illustrated), earliest first',
-  })
-  async books(@Parent() artist: ArtistModel, @Context() ctx: object) {
-    const rows = await this.load(ctx, artist).artistBooks.load(artist.id);
-    return rows.map((row) => toBookModel(row, artist.locale));
   }
 }

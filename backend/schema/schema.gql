@@ -5,11 +5,6 @@
 type Artist {
   biography: String
   birthYear: Int
-
-  """
-  Books they are credited on (translated, edited, illustrated), earliest first
-  """
-  books: [Book!]!
   countries: [Term!]!
   deathYear: Int
   id: ID!
@@ -104,11 +99,6 @@ enum AudioStatus {
 An edition in one language, with its file; its texts are as printed, not translated
 """
 type Book {
-  """
-  Translators, editors, illustrators, in credit order (the works credit their authors)
-  """
-  artists: [Artist!]!
-
   """The novels and poems in the book, in order"""
   contents: [BookEntry!]!
   cover: Image
@@ -180,9 +170,6 @@ type BookEntry {
 
 """Every field narrows the list (AND); values are slugs"""
 input BookFilter {
-  """Artist slug: translator, editor, illustrator…"""
-  artist: String
-
   """ISO 639-1 code"""
   language: String
 
