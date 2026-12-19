@@ -4,7 +4,7 @@ import type {
   AudioUpload,
   DocumentUpload,
   ImageUpload,
-} from '../../db/schema.js';
+} from '../../db/schema/index.js';
 import {
   BooksRepository,
   type BookEntryRow,

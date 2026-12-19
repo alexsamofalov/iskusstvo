@@ -12,7 +12,7 @@ import {
   musicTrackStyles,
   musicTrackTranslations,
   styles,
-} from '../../src/db/schema.js';
+} from '../../src/db/schema/index.js';
 import type { seedCatalog } from './catalog.js';
 
 /**
@@ -85,15 +85,15 @@ export async function seedMusic(
   });
 
   await db.insert(musicTrackTranslations).values([
-    { trackId: waltz.id, locale: 'en', title: 'Waltz in F major' },
+    { ownerId: waltz.id, locale: 'en', title: 'Waltz in F major' },
     {
-      trackId: waltz.id,
+      ownerId: waltz.id,
       locale: 'ru',
       title: 'Вальс фа мажор',
       description: 'Единственное сохранившееся сочинение Толстого.',
     },
     {
-      trackId: song.id,
+      ownerId: song.id,
       locale: 'ru',
       title: 'Эй, ухнем',
       lyrics: 'Эй, ухнем! Эй, ухнем! Ещё разик, ещё да раз!',

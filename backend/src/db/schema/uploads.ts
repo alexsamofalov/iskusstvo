@@ -1,6 +1,5 @@
 import { sql } from 'drizzle-orm';
 import {
-  type AnyPgColumn,
   doublePrecision,
   index,
   integer,
@@ -11,7 +10,10 @@ import {
   timestamp,
   uniqueIndex,
   uuid,
+  type AnyPgColumn,
 } from 'drizzle-orm/pg-core';
+
+/** Imported files: images, mp3s, book files. Columns hold S3 keys, never URLs. */
 
 export const imageUploadStatus = pgEnum('image_upload_status', [
   'pending',
@@ -173,6 +175,3 @@ export const documentUploads = pgTable(
 
 export type DocumentUpload = typeof documentUploads.$inferSelect;
 export type DocumentFormat = (typeof documentFormat.enumValues)[number];
-
-// The catalog lives in its own file; re-exported so drizzle-kit and the db client see one schema.
-export * from './catalog.schema.js';

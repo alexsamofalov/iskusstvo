@@ -6,7 +6,7 @@ import type { App } from 'supertest/types.js';
 import { Storage } from '@nestjs/storage';
 import { eq } from 'drizzle-orm';
 import { AppModule } from '../../src/app.module.js';
-import { imageUploads } from '../../src/db/schema.js';
+import { imageUploads } from '../../src/db/schema/index.js';
 import { PUBLIC_DISK, RAW_DISK } from '../../src/storage/storage.config.js';
 import { ADMIN_KEY_HEADER } from '../../src/common/admin-key.guard.js';
 import { ImageDownloader } from '../../src/images/image-downloader.js';

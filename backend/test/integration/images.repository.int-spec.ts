@@ -2,7 +2,7 @@ import type { INestApplicationContext } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { sql } from 'drizzle-orm';
 import { CoreModule } from '../../src/core.module.js';
-import { imageUploads } from '../../src/db/schema.js';
+import { imageUploads } from '../../src/db/schema/index.js';
 import { ImagesModule } from '../../src/images/images.module.js';
 import {
   assetsOf,

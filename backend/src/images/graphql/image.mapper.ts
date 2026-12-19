@@ -1,5 +1,5 @@
 import type { StorageDisk } from '@nestjs/storage';
-import type { ImageUpload } from '../../db/schema.js';
+import type { ImageUpload } from '../../db/schema/index.js';
 import type { ImageModel } from './image.model.js';
 
 /** DB row → GraphQL model. Keys become public URLs; the raw original is never exposed. */

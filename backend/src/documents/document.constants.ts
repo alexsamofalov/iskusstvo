@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import type { DocumentFormat } from '../db/schema.js';
+import type { DocumentFormat } from '../db/schema/index.js';
 
 export const DOCUMENT_IMPORT_QUEUE = 'document-import';
 export const DOCUMENT_IMPORT_JOB = 'import';

@@ -25,7 +25,7 @@ import {
   paintings,
   styleArtTypes,
   styles,
-} from '../../src/db/schema.js';
+} from '../../src/db/schema/index.js';
 import { ImagesModule } from '../../src/images/images.module.js';
 import { getDb, resetState } from '../helpers/services.js';
 
@@ -365,7 +365,7 @@ describe('catalog schema (Postgres)', () => {
         await pgError(
           db()
             .insert(artistTranslations)
-            .values({ artistId: artist.id, locale: 'xx', name: 'X' }),
+            .values({ ownerId: artist.id, locale: 'xx', name: 'X' }),
         )
       ).code,
     ).toBe('23503');
@@ -389,7 +389,7 @@ describe('catalog schema (Postgres)', () => {
       .values({ ownerId: artist.id, targetId: style.id });
     await db()
       .insert(artistTranslations)
-      .values({ artistId: artist.id, locale: 'en', name: 'Johannes Vermeer' });
+      .values({ ownerId: artist.id, locale: 'en', name: 'Johannes Vermeer' });
     await db()
       .insert(paintingArtists)
       .values({ workId: painting.id, artistId: artist.id });

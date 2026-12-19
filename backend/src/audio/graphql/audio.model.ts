@@ -1,5 +1,5 @@
 import { Field, ID, Int, ObjectType, registerEnumType } from '@nestjs/graphql';
-import { audioUploadStatus, type AudioUpload } from '../../db/schema.js';
+import { audioUploadStatus, type AudioUpload } from '../../db/schema/index.js';
 
 type AudioUploadStatus = AudioUpload['status'];
 

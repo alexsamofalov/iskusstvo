@@ -1,4 +1,4 @@
-import type { Book, Names } from '../../db/schema.js';
+import type { Book, Names } from '../../db/schema/index.js';
 import type {
   CatalogLanguage,
   LocalizedArtist,

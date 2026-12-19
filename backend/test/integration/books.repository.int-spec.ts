@@ -5,7 +5,7 @@ import { BooksRepository } from '../../src/catalog/books.repository.js';
 import { CatalogModule } from '../../src/catalog/catalog.module.js';
 import { LiteratureRepository } from '../../src/catalog/literature.repository.js';
 import { CoreModule } from '../../src/core.module.js';
-import { bookPoems } from '../../src/db/schema.js';
+import { bookPoems } from '../../src/db/schema/index.js';
 import { ImagesModule } from '../../src/images/images.module.js';
 import { seedCatalog } from '../helpers/catalog.js';
 import { seedBooks, seedLiterature } from '../helpers/literature.js';

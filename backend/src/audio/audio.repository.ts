@@ -6,7 +6,7 @@ import {
   type DbExecutor,
   type Transaction,
 } from '../db/db.module.js';
-import { audioUploads, type AudioUpload } from '../db/schema.js';
+import { audioUploads, type AudioUpload } from '../db/schema/index.js';
 import type { Mp3Info } from './audio-probe.js';
 
 export interface ReadyAudioData extends Mp3Info {

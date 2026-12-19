@@ -9,7 +9,7 @@ import {
 } from '@nestjs/storage';
 import { DelayedError, UnrecoverableError, type Job } from 'bullmq';
 import type { Env } from '../config/env.js';
-import type { ImageUpload } from '../db/schema.js';
+import type { ImageUpload } from '../db/schema/index.js';
 import { PUBLIC_DISK, RAW_DISK } from '../storage/storage.config.js';
 import { HostRateLimiter } from '../uploads/host-rate-limiter.js';
 import { ImageDownloader } from './image-downloader.js';

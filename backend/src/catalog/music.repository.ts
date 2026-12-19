@@ -27,7 +27,7 @@ import {
   musicTrackTranslations,
   type AudioUpload,
   type MusicTrack,
-} from '../db/schema.js';
+} from '../db/schema/index.js';
 import {
   FALLBACK_LOCALE,
   groupBy,
@@ -85,10 +85,10 @@ export class MusicRepository {
         lyrics: sql<string | null>`coalesce(${t.lyrics}, ${en.lyrics})`,
       })
       .from(musicTracks)
-      .leftJoin(t, and(eq(t.trackId, musicTracks.id), eq(t.locale, locale)))
+      .leftJoin(t, and(eq(t.ownerId, musicTracks.id), eq(t.locale, locale)))
       .leftJoin(
         en,
-        and(eq(en.trackId, musicTracks.id), eq(en.locale, FALLBACK_LOCALE)),
+        and(eq(en.ownerId, musicTracks.id), eq(en.locale, FALLBACK_LOCALE)),
       )
       .$dynamic();
   }

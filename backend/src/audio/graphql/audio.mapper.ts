@@ -1,5 +1,5 @@
 import type { StorageDisk } from '@nestjs/storage';
-import type { AudioUpload } from '../../db/schema.js';
+import type { AudioUpload } from '../../db/schema/index.js';
 import type { AudioModel } from './audio.model.js';
 
 /** DB row → GraphQL model; the S3 key becomes the public URL once the file is ready. */

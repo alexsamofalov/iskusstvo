@@ -4,7 +4,7 @@ import { UnrecoverableError, Worker } from 'bullmq';
 import { eq, sql } from 'drizzle-orm';
 import { redisConnectionFromUrl } from '../../src/config/redis.js';
 import { CoreModule } from '../../src/core.module.js';
-import { imageUploads } from '../../src/db/schema.js';
+import { imageUploads } from '../../src/db/schema/index.js';
 import {
   CLOCK,
   IMAGE_IMPORT_QUEUE,

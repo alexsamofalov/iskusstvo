@@ -48,7 +48,7 @@ import {
   type ImageUpload,
   type Names,
   type Painting,
-} from '../db/schema.js';
+} from '../db/schema/index.js';
 
 /** The fallback locale: every lookup has an English name, translations fall back to it. */
 export const FALLBACK_LOCALE = 'en';
@@ -204,10 +204,10 @@ export class CatalogRepository {
         >`coalesce(${t.biography}, ${en.biography})`,
       })
       .from(artists)
-      .leftJoin(t, and(eq(t.artistId, artists.id), eq(t.locale, locale)))
+      .leftJoin(t, and(eq(t.ownerId, artists.id), eq(t.locale, locale)))
       .leftJoin(
         en,
-        and(eq(en.artistId, artists.id), eq(en.locale, FALLBACK_LOCALE)),
+        and(eq(en.ownerId, artists.id), eq(en.locale, FALLBACK_LOCALE)),
       )
       .$dynamic();
   }
@@ -320,10 +320,10 @@ export class CatalogRepository {
         >`coalesce(${t.description}, ${en.description})`,
       })
       .from(paintings)
-      .leftJoin(t, and(eq(t.paintingId, paintings.id), eq(t.locale, locale)))
+      .leftJoin(t, and(eq(t.ownerId, paintings.id), eq(t.locale, locale)))
       .leftJoin(
         en,
-        and(eq(en.paintingId, paintings.id), eq(en.locale, FALLBACK_LOCALE)),
+        and(eq(en.ownerId, paintings.id), eq(en.locale, FALLBACK_LOCALE)),
       )
       .$dynamic();
   }

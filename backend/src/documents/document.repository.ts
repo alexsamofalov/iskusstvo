@@ -6,7 +6,7 @@ import {
   type DbExecutor,
   type Transaction,
 } from '../db/db.module.js';
-import { documentUploads, type DocumentUpload } from '../db/schema.js';
+import { documentUploads, type DocumentUpload } from '../db/schema/index.js';
 import type { DocumentInfo } from './document-probe.js';
 
 export interface ReadyDocumentData extends DocumentInfo {

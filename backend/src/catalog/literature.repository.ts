@@ -27,7 +27,7 @@ import {
   poems,
   poemTranslations,
   type Novel,
-} from '../db/schema.js';
+} from '../db/schema/index.js';
 import {
   FALLBACK_LOCALE,
   groupBy,
@@ -107,8 +107,11 @@ export class LiteratureRepository {
         >`coalesce(${t.description}, ${en.description})`,
       })
       .from(work)
-      .leftJoin(t, and(eq(t.workId, work.id), eq(t.locale, locale)))
-      .leftJoin(en, and(eq(en.workId, work.id), eq(en.locale, FALLBACK_LOCALE)))
+      .leftJoin(t, and(eq(t.ownerId, work.id), eq(t.locale, locale)))
+      .leftJoin(
+        en,
+        and(eq(en.ownerId, work.id), eq(en.locale, FALLBACK_LOCALE)),
+      )
       .$dynamic();
   }
 

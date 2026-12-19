@@ -18,7 +18,7 @@ import {
   documentUploads,
   type Book,
   type DocumentUpload,
-} from '../db/schema.js';
+} from '../db/schema/index.js';
 import {
   groupBy,
   strip,

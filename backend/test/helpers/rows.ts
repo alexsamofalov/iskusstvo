@@ -2,7 +2,7 @@ import type {
   AudioUpload,
   DocumentUpload,
   ImageUpload,
-} from '../../src/db/schema.js';
+} from '../../src/db/schema/index.js';
 
 export function imageRow(overrides: Partial<ImageUpload> = {}): ImageUpload {
   const now = new Date('2026-12-17T10:00:00Z');

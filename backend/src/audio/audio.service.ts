@@ -5,7 +5,7 @@ import { Outbox } from '@nestjs/outbox';
 import { context, propagation } from '@opentelemetry/api';
 import type { Queue } from 'bullmq';
 import type { Transaction } from '../db/db.module.js';
-import type { AudioUpload } from '../db/schema.js';
+import type { AudioUpload } from '../db/schema/index.js';
 import { StorageSource } from '../uploads/storage-source.js';
 import { normalizeSourceUrl } from '../uploads/url-normalize.js';
 import {

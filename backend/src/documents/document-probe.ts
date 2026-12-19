@@ -1,5 +1,5 @@
 import { getDocumentProxy } from 'unpdf';
-import type { DocumentFormat } from '../db/schema.js';
+import type { DocumentFormat } from '../db/schema/index.js';
 
 /** Not a pdf or an epub, or one we can't read: another attempt can't help. */
 export class InvalidDocumentError extends Error {

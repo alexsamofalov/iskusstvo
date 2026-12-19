@@ -6,7 +6,7 @@ import {
   type DbExecutor,
   type Transaction,
 } from '../db/db.module.js';
-import { imageUploads, type ImageUpload } from '../db/schema.js';
+import { imageUploads, type ImageUpload } from '../db/schema/index.js';
 
 /** Everything an alias copies from the image it duplicates. */
 export interface ImageAssets {
