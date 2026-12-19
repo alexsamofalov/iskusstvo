@@ -112,7 +112,22 @@ make import-audio url="https://s3.iskusstvo.test/media/raw/uploads/song.mp3"
 - Not an mp3, larger than `AUDIO_IMPORT_MAX_BYTES` (100 MB), missing, or a 4xx: the import fails at once. Other errors are retried (`AUDIO_IMPORT_ATTEMPTS`). Downloads share the per-host rate limit with images.
 - GraphQL: `importAudio(url, retryFailed)` (admin key) and `audio(id) { status url durationMs … }`.
 
-## Catalog: artists, paintings and music
+## Book file import (pdf, epub)
+
+Book files come in like mp3s, through the `document-import` queue:
+
+```bash
+make import-book url="https://example.org/war-and-peace.pdf"    # or file=urls.txt, retry=1
+aws --endpoint-url https://s3.iskusstvo.test s3 cp book.epub s3://media/raw/uploads/book.epub
+make import-book url="https://s3.iskusstvo.test/media/raw/uploads/book.epub"
+```
+
+- The format comes from the bytes: a `%PDF-` header, or a zip whose first entry is the epub `mimetype` file. For a pdf, the worker reads the page count with `unpdf`; an epub reflows, so it has none. Both land in `document_uploads`.
+- The file is stored as it is at `books/{id}/book.{hash}.pdf|epub` on the public disk, cached `immutable` for a year.
+- Neither pdf nor epub, a pdf that can't be read, larger than `DOCUMENT_IMPORT_MAX_BYTES` (200 MB), missing, or a 4xx: the import fails at once. Other errors are retried (`DOCUMENT_IMPORT_ATTEMPTS`).
+- GraphQL: `importDocument(url, retryFailed)` (admin key) and `document(id) { status url format pageCount … }`.
+
+## Catalog: artists, paintings, music and literature
 
 ```mermaid
 erDiagram
@@ -140,15 +155,36 @@ erDiagram
   music_tracks }o--o{ languages : "music_track_languages (sung in)"
   music_tracks |o--o| audio_uploads : "one mp3"
   music_tracks }o--o| image_uploads : cover
+  novels }o--|| languages : "written in"
+  novels ||--o{ novel_translations : "title, description per locale"
+  novels }o--o{ artists : "novel_artists (authors)"
+  novels }o--o{ styles : novel_styles
+  novels }o--o{ keywords : "novel_keywords (weighted)"
+  poems }o--|| languages : "written in"
+  poems }o--o{ artists : "poem_artists (authors)"
+  books }o--|| languages : "one language"
+  books }o--o{ novels : "book_novels (position, pages)"
+  books }o--o{ poems : "book_poems (position, pages)"
+  books }o--o{ artists : "book_artists (translators, editors…)"
+  books |o--o| document_uploads : "one pdf or epub"
+  books }o--o| image_uploads : cover
 ```
 
-- **Years:** artists have `birth_year`/`death_year`. A painting or a music track has `year_from`/`year_to` (1665 is 1665–1665) and `year_circa`. Years are signed (negative = BCE) and null when unknown; the database checks their order.
+Poems have the same translations, styles and keywords tables as novels (`poem_translations`, `poem_styles`, `poem_keywords`); the diagram leaves them out.
+
+- **Years:** artists have `birth_year`/`death_year`. A painting, a music track, a novel, a poem or a book has `year_from`/`year_to` (1665 is 1665–1665) and `year_circa`. Years are signed (negative = BCE) and null when unknown; the database checks their order.
 - **Translations:**
   - Names and long texts of artists, paintings and tracks (including lyrics) are rows in `*_translations`, one per locale.
   - Short labels of lookups (styles, countries, keywords, professions, art types, music genres, languages) are a `names` jsonb, e.g. `{"en": "Baroque", "ru": "Барокко"}`.
   - English is the required fallback.
 - **Professions and art types:** `professions` is what an artist does (painter, writer, poet…); `art_types` are kinds of art (painting, music, novel, poem, film…). `style_art_types` says which kinds of art a style applies to: Romanticism → painting, music, novel, poem; Ukiyo-e → painting, graphic art.
 - **Music:** tracks reuse artists, styles, keywords (weighted per track, like paintings) and languages (what a track is sung in; none means instrumental), and add `music_genres` (classical, opera, jazz…). A track's mp3 is an `audio_uploads` row (see Audio import); one file belongs to one track. Albums come later.
+- **Literature:**
+  - A novel or a poem is the work, not an edition. It has its slug, years, authors, styles and keywords, and `language_code`: the language it was written in. Its text is not in the database, only in book files.
+  - A book is one edition in exactly one language, with its pdf or epub (`document_uploads`, one file per book), a cover and an optional unique ISBN. Its title and texts are as printed, so a book has no translations table: a translation is another book.
+  - `book_novels`/`book_poems` list a book's works in order, with the pdf pages each takes. The pages are both set or both null (an epub has none), and `page_end >= page_start >= 1`. A work is in many books, once per book, and can't be deleted while a book contains it. A work in a book whose language differs from the work's own is a translation (`isTranslation` in GraphQL).
+  - `book_artists` credits the edition: translators, editors, illustrators. The authors are credited on the works.
+  - The page count is known only once a file is imported, so the database can't check a range against it: `BooksRepository.pageRangeProblems()` lists the ranges that go past the last page.
 - **Adding a language** is data, not a migration:
   - Add it to `LANGUAGES` in `backend/src/db/seed.ts` (or insert into `languages`).
   - Add translation rows, and add its key to the lookup `names`.
@@ -174,10 +210,18 @@ The GraphQL API is read-only and public. Every query takes an optional `locale` 
     edges { node { title lyrics genres { name } artists { name } audio { url durationMs } } }
   }
   musicGenres(locale: "ru") { slug name }
+  novel(slug: "war-and-peace", locale: "ru") {
+    title originalLanguage { name } artists { name }
+    books(language: "fr") { book { title isbn file { url format pageCount } } pageStart pageEnd isTranslation }
+  }
+  book(slug: "tolstoy-and-friends") {
+    title language { code } artists { name }
+    contents { position pageStart pageEnd isTranslation novel { title } poem { title } }
+  }
 }
 ```
 
-Lists are newest first and paged by cursor (`first`, `after`). Artists can be filtered by `style`, `profession`, `country`, `keyword` and `language`; paintings by `artist`, `style`, `keyword` and an overlapping `yearFrom`/`yearTo` range; music tracks by `artist`, `style`, `genre`, `keyword`, `language` and years. `styles` lists every style, or with `artType` only the styles of that kind of art; `Style.artTypes` is also available on the styles of artists and paintings. Lookup lists are sorted by English name. Nested fields are batched per request with DataLoader, so a page costs a fixed number of queries whatever its size.
+Lists are newest first and paged by cursor (`first`, `after`). Artists can be filtered by `style`, `profession`, `country`, `keyword` and `language`; paintings by `artist`, `style`, `keyword` and an overlapping `yearFrom`/`yearTo` range; music tracks by `artist`, `style`, `genre`, `keyword`, `language` and years; novels and poems by `artist`, `style`, `keyword`, original `language` and years; books by `language`, `artist`, and the `novel` or `poem` they contain. `styles` lists every style, or with `artType` only the styles of that kind of art; `Style.artTypes` is also available on the styles of artists and paintings. Lookup lists are sorted by English name. Nested fields are batched per request with DataLoader, so a page costs a fixed number of queries whatever its size.
 
 ## Operations
 
