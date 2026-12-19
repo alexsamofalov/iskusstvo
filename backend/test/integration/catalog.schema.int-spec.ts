@@ -1,0 +1,179 @@
+import type { INestApplicationContext } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+import { eq } from 'drizzle-orm';
+import { CoreModule } from '../../src/core.module.js';
+import {
+  artistImages,
+  artists,
+  artistStyles,
+  artistTranslations,
+  imageUploads,
+  languages,
+  paintingArtists,
+  paintings,
+  styles,
+} from '../../src/db/schema.js';
+import { ImagesModule } from '../../src/images/images.module.js';
+import { getDb, resetState } from '../helpers/services.js';
+
+/** The Postgres error behind a failed Drizzle query. */
+async function pgError(query: Promise<unknown>) {
+  const error = await query.then(
+    () => undefined,
+    (e: unknown) => e as { cause?: { code?: string; constraint?: string } },
+  );
+  return { code: error?.cause?.code, constraint: error?.cause?.constraint };
+}
+
+describe('catalog schema (Postgres)', () => {
+  let app: INestApplicationContext;
+  const db = () => getDb(app);
+
+  beforeAll(async () => {
+    const moduleRef = await Test.createTestingModule({
+      imports: [CoreModule, ImagesModule],
+    }).compile();
+    app = await moduleRef.init();
+  });
+
+  afterAll(async () => {
+    await app?.close();
+  });
+
+  beforeEach(async () => {
+    await resetState(app);
+  });
+
+  async function image(url = 'https://example.com/a.jpg') {
+    const [row] = await db()
+      .insert(imageUploads)
+      .values({ originalUrl: url })
+      .returning();
+    return row.id;
+  }
+
+  it('ships English as the fallback language', async () => {
+    const rows = await db().select().from(languages);
+    expect(rows).toEqual([
+      { code: 'en', names: { en: 'English', ru: 'Английский' } },
+    ]);
+  });
+
+  it('requires an English name on lookups', async () => {
+    expect(
+      await pgError(
+        db()
+          .insert(styles)
+          .values({ slug: 'baroque', names: { ru: 'Барокко' } as never }),
+      ),
+    ).toEqual({ code: '23514', constraint: 'styles_names_en_check' });
+  });
+
+  it('refuses a death before the birth, allows unknown and BCE years', async () => {
+    expect(
+      await pgError(
+        db()
+          .insert(artists)
+          .values({ slug: 'x', birthYear: 1700, deathYear: 1650 }),
+      ),
+    ).toEqual({ code: '23514', constraint: 'artists_years_check' });
+    await db()
+      .insert(artists)
+      .values([
+        { slug: 'unknown' },
+        { slug: 'phidias', birthYear: -480, deathYear: -430 },
+      ]);
+  });
+
+  it('stores a year range and refuses half or reversed ranges', async () => {
+    await db()
+      .insert(paintings)
+      .values([
+        { slug: 'wave', yearFrom: 1830, yearTo: 1832 },
+        { slug: 'undated' },
+      ]);
+    for (const values of [
+      { slug: 'half', yearFrom: 1830 },
+      { slug: 'reversed', yearFrom: 1832, yearTo: 1830 },
+    ]) {
+      expect(await pgError(db().insert(paintings).values(values))).toEqual({
+        code: '23514',
+        constraint: 'paintings_years_check',
+      });
+    }
+  });
+
+  it('gives an image to one painting and one artist only', async () => {
+    const imageId = await image();
+    await db().insert(paintings).values({ slug: 'a', imageId });
+    expect(
+      await pgError(db().insert(paintings).values({ slug: 'b', imageId })),
+    ).toEqual({ code: '23505', constraint: 'paintings_image_id_key' });
+
+    const [one, two] = await db()
+      .insert(artists)
+      .values([{ slug: 'one' }, { slug: 'two' }])
+      .returning();
+    const portrait = await image('https://example.com/portrait.jpg');
+    await db()
+      .insert(artistImages)
+      .values({ artistId: one.id, imageId: portrait });
+    expect(
+      await pgError(
+        db()
+          .insert(artistImages)
+          .values({ artistId: two.id, imageId: portrait }),
+      ),
+    ).toEqual({ code: '23505', constraint: 'artist_images_image_id_key' });
+  });
+
+  it('only accepts translations in known languages', async () => {
+    const [artist] = await db()
+      .insert(artists)
+      .values({ slug: 'vermeer' })
+      .returning();
+    expect(
+      (
+        await pgError(
+          db()
+            .insert(artistTranslations)
+            .values({ artistId: artist.id, locale: 'xx', name: 'X' }),
+        )
+      ).code,
+    ).toBe('23503');
+  });
+
+  it('deletes an artist with its links, but not a style still in use', async () => {
+    const [artist] = await db()
+      .insert(artists)
+      .values({ slug: 'vermeer' })
+      .returning();
+    const [style] = await db()
+      .insert(styles)
+      .values({ slug: 'baroque', names: { en: 'Baroque' } })
+      .returning();
+    const [painting] = await db()
+      .insert(paintings)
+      .values({ slug: 'pearl' })
+      .returning();
+    await db()
+      .insert(artistStyles)
+      .values({ ownerId: artist.id, targetId: style.id });
+    await db()
+      .insert(artistTranslations)
+      .values({ artistId: artist.id, locale: 'en', name: 'Johannes Vermeer' });
+    await db()
+      .insert(paintingArtists)
+      .values({ paintingId: painting.id, artistId: artist.id });
+
+    expect(
+      (await pgError(db().delete(styles).where(eq(styles.id, style.id)))).code,
+    ).toBe('23503');
+
+    await db().delete(artists).where(eq(artists.id, artist.id));
+    expect(await db().select().from(artistStyles)).toEqual([]);
+    expect(await db().select().from(artistTranslations)).toEqual([]);
+    expect(await db().select().from(paintingArtists)).toEqual([]);
+    expect(await db().select().from(paintings)).toHaveLength(1); // the painting stays
+  });
+});

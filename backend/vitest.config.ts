@@ -63,6 +63,7 @@ export default defineConfig({
         'src/worker.ts',
         'src/cli.ts',
         'src/db/migrate.ts',
+        'src/db/seed.ts', // a data script, run by hand (make seed)
         'src/otel.ts',
       ],
       reporter: ['text', 'html', 'json-summary'],

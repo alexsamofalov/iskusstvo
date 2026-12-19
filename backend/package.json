@@ -22,6 +22,7 @@
     "test:e2e": "vitest run --project e2e",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "node src/db/migrate.ts",
+    "db:seed": "node src/db/seed.ts",
     "start:worker:dev": "nest start --watch --entryFile worker --exec \"node --import ./dist/otel.js\"",
     "start:worker:prod": "node --import ./dist/otel.js dist/worker.js",
     "cli": "node dist/cli.js",
