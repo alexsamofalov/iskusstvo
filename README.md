@@ -20,6 +20,33 @@ compose.yaml        local dev environment
 Makefile            shortcuts (`make help`)
 ```
 
+### Backend source (`backend/src/`)
+
+```
+db/schema/          Drizzle tables, one file per area (columns.ts: shared column helpers)
+uploads/            what every imported file shares: safe download, URL rules, raw/ files,
+                    per-host rate limit, and media-import.ts (the generic import pipeline)
+images/             image import: variants, reprocessing, maintenance
+audio/  documents/  mp3 and book file import: a probe + a definition for media-import.ts,
+                    and their GraphQL type
+catalog/            the read-only catalog, one folder per feature:
+  shared/           types, kind-keyed link tables, query helpers, GraphQL helpers, loaders base
+  lookups/  media/  styles, keywords, languages… / imported files by id
+  artists/  paintings/  music/  literature/  books/
+cli.ts              `cli images:import | audio:import | documents:import`
+```
+
+A catalog feature folder holds its repository, its DataLoaders, its GraphQL models, mappers and
+resolvers, and its Nest module. Imports go one way: `shared` ← `lookups`, `media` ← `artists` ←
+`paintings`, `music`, `literature` ← `books`. A field against that direction (`Artist.paintings`,
+`Novel.books`) is resolved by the feature that knows both types.
+
+- **A new kind of file** (say, video): a probe that reads the bytes, a `MediaImportDefinition`
+  (table, queue, topic, env keys, storage key) passed to `createMediaImport()`, a GraphQL model
+  and resolver, and a CLI entry. Copy `audio/`, not the pipeline.
+- **A new kind of work** (say, films): its tables in `db/schema/`, a row in each kind-keyed map in
+  `catalog/shared/links.ts`, and a feature folder built like `paintings/`.
+
 ## Local URLs
 
 | URL | Service |
