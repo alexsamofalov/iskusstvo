@@ -5,7 +5,29 @@ import https from 'node:https';
 import net from 'node:net';
 import { isPublicAddress } from './ip-guard.js';
 
+/** What a download may be: the Accept header sent, and the content types taken. */
+export interface MediaRule {
+  /** HTTP Accept header, e.g. "image/*". */
+  accept: string;
+  /** Takes the lowercased media type without parameters. */
+  allows(contentType: string): boolean;
+  /** Named in errors: "Image is larger than…". */
+  noun: string;
+  /** Named in errors, with its article: "Not a raster image". */
+  description: string;
+}
+
+/** Raster images: any image/* except SVG (a document that can carry scripts). */
+export const IMAGE_MEDIA: MediaRule = {
+  accept: 'image/*',
+  allows: (type) => type.startsWith('image/') && type !== 'image/svg+xml',
+  noun: 'Image',
+  description: 'a raster image',
+};
+
 export interface DownloadOptions {
+  /** Defaults to IMAGE_MEDIA. */
+  media?: MediaRule;
   maxBytes: number;
   /** Deadline for the whole download, redirects and body included. */
   timeoutMs: number;
@@ -85,11 +107,12 @@ export function createGuardedLookup(allowPrivateHosts: boolean) {
   };
 }
 
-/** Downloads an image from a user-supplied URL with SSRF, size, type and time limits. */
+/** Downloads a file (an image by default) from a user-supplied URL with SSRF, size, type and time limits. */
 export async function safeDownload(
   url: string,
   options: DownloadOptions,
 ): Promise<DownloadResult> {
+  const media = options.media ?? IMAGE_MEDIA;
   const signal = AbortSignal.timeout(options.timeoutMs);
   let current = new URL(url);
 
@@ -133,10 +156,10 @@ export async function safeDownload(
       .split(';')[0]
       .trim()
       .toLowerCase();
-    if (!contentType.startsWith('image/') || contentType === 'image/svg+xml') {
+    if (!media.allows(contentType)) {
       res.resume();
       throw new DownloadError(
-        `Not a raster image (content-type: ${contentType || 'none'})`,
+        `Not ${media.description} (content-type: ${contentType || 'none'})`,
         false,
       );
     }
@@ -144,10 +167,15 @@ export async function safeDownload(
     const declared = Number(res.headers['content-length']);
     if (Number.isFinite(declared) && declared > options.maxBytes) {
       res.resume();
-      throw tooLarge(options.maxBytes);
+      throw tooLarge(options.maxBytes, media);
     }
 
-    const { body, sha256 } = await readBody(res, options.maxBytes, signal);
+    const { body, sha256 } = await readBody(
+      res,
+      options.maxBytes,
+      signal,
+      media,
+    );
     return { body, contentType, finalUrl: current.toString(), sha256 };
   }
 }
@@ -175,7 +203,10 @@ function request(
       lookup: createGuardedLookup(
         options.allowPrivateHosts,
       ) as unknown as net.LookupFunction,
-      headers: { 'user-agent': options.userAgent, accept: 'image/*' },
+      headers: {
+        'user-agent': options.userAgent,
+        accept: (options.media ?? IMAGE_MEDIA).accept,
+      },
     });
     req.once('response', resolve);
     req.once('error', (err) => reject(toDownloadError(err, signal)));
@@ -205,6 +236,7 @@ function readBody(
   res: IncomingMessage,
   maxBytes: number,
   signal: AbortSignal,
+  media: MediaRule,
 ): Promise<{ body: Buffer; sha256: string }> {
   return new Promise((resolve, reject) => {
     const chunks: Buffer[] = [];
@@ -222,7 +254,7 @@ function readBody(
       if (settled) return;
       size += chunk.length;
       if (size > maxBytes) {
-        fail(tooLarge(maxBytes));
+        fail(tooLarge(maxBytes, media));
         res.destroy();
         return;
       }
@@ -245,9 +277,9 @@ function readBody(
   });
 }
 
-function tooLarge(maxBytes: number): DownloadError {
+function tooLarge(maxBytes: number, media: MediaRule): DownloadError {
   return new DownloadError(
-    `Image is larger than ${Math.round(maxBytes / 1024 / 1024)} MB`,
+    `${media.noun} is larger than ${Math.round(maxBytes / 1024 / 1024)} MB`,
     false,
   );
 }

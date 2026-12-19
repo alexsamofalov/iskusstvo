@@ -1,4 +1,4 @@
-import type { ImageUpload } from '../../src/db/schema.js';
+import type { AudioUpload, ImageUpload } from '../../src/db/schema.js';
 
 export function imageRow(overrides: Partial<ImageUpload> = {}): ImageUpload {
   const now = new Date('2026-12-17T10:00:00Z');
@@ -41,3 +41,23 @@ export const readyRow = (overrides: Partial<ImageUpload> = {}) =>
     mobileThumb: 'images/x/mobile.0000000a.avif',
     ...overrides,
   });
+
+export function audioRow(overrides: Partial<AudioUpload> = {}): AudioUpload {
+  const now = new Date('2026-12-17T10:00:00Z');
+  return {
+    id: '0193f000-0000-7000-8000-0000000000a1',
+    originalUrl: 'https://example.com/song.mp3',
+    dateAdd: now,
+    status: 'pending',
+    error: null,
+    contentSha256: null,
+    sizeBytes: null,
+    durationMs: null,
+    bitrate: null,
+    sampleRate: null,
+    channels: null,
+    audio: null,
+    updatedAt: now,
+    ...overrides,
+  };
+}

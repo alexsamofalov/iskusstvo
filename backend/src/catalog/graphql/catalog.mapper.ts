@@ -6,10 +6,12 @@ import type {
   Term,
   WeightedTerm,
 } from '../catalog.repository.js';
+import type { LocalizedTrack } from '../music.repository.js';
 import type {
   ArtistModel,
   Keyword,
   Language,
+  MusicTrackModel,
   PaintingModel,
   StyleModel,
   Term as TermModel,
@@ -58,6 +60,34 @@ export function toArtistModel(
   };
 }
 
+/** Both ends set or both null (checked by the database). */
+function yearRange(row: {
+  yearFrom: number | null;
+  yearTo: number | null;
+  yearCirca: boolean;
+}) {
+  return row.yearFrom === null || row.yearTo === null
+    ? null
+    : { from: row.yearFrom, to: row.yearTo, circa: row.yearCirca };
+}
+
+export function toTrackModel(
+  row: LocalizedTrack,
+  locale: string,
+): MusicTrackModel {
+  return {
+    id: row.id,
+    slug: row.slug,
+    title: row.title,
+    description: row.description,
+    lyrics: row.lyrics,
+    year: yearRange(row),
+    audioId: row.audioId,
+    imageId: row.imageId,
+    locale,
+  };
+}
+
 export function toPaintingModel(
   row: LocalizedPainting,
   locale: string,
@@ -67,11 +97,7 @@ export function toPaintingModel(
     slug: row.slug,
     name: row.name,
     description: row.description,
-    // The database keeps both ends set or both null.
-    year:
-      row.yearFrom === null || row.yearTo === null
-        ? null
-        : { from: row.yearFrom, to: row.yearTo, circa: row.yearCirca },
+    year: yearRange(row),
     imageId: row.imageId,
     locale,
   };

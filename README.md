@@ -97,7 +97,22 @@ make import url="https://s3.iskusstvo.test/media/raw/uploads/painting.jpg"
 - `original_url` is stored in one canonical form (`https://s3.<domain>/<bucket>/raw/<key>`), so the same file is one image.
 - Only `raw/` is accepted: `public/` holds generated files. The same size limit as downloads applies (`IMAGE_IMPORT_MAX_BYTES`).
 
-## Catalog: artists and paintings
+## Audio import (mp3)
+
+mp3 files come in the same way as images: an http(s) URL is downloaded by the worker, or a file put into the bucket's private `raw/` area is read from there. The row and its outbox message commit together, and a BullMQ job (`audio-import` queue) does the rest.
+
+```bash
+make import-audio url="https://example.org/song.mp3"    # or file=urls.txt, retry=1
+aws --endpoint-url https://s3.iskusstvo.test s3 cp song.mp3 s3://media/raw/uploads/song.mp3
+make import-audio url="https://s3.iskusstvo.test/media/raw/uploads/song.mp3"
+```
+
+- The worker checks the bytes really are an mp3 (MPEG Layer III, read with `music-metadata`; the file name and Content-Type don't count) and records its duration, bitrate, sample rate and channels in `audio_uploads`.
+- The file is stored **as it is**, with no transcoding, at `audio/{id}/track.{hash}.mp3` on the public disk, cached `immutable` for a year: other bytes get another URL. A file from `raw/` stays where it is.
+- Not an mp3, larger than `AUDIO_IMPORT_MAX_BYTES` (100 MB), missing, or a 4xx: the import fails at once. Other errors are retried (`AUDIO_IMPORT_ATTEMPTS`). Downloads share the per-host rate limit with images.
+- GraphQL: `importAudio(url, retryFailed)` (admin key) and `audio(id) { status url durationMs … }`.
+
+## Catalog: artists, paintings and music
 
 ```mermaid
 erDiagram
@@ -117,19 +132,28 @@ erDiagram
   languages ||--o{ artist_translations : locale
   languages ||--o{ painting_translations : locale
   styles }o--o{ art_types : style_art_types
+  music_tracks ||--o{ music_track_translations : "title, description, lyrics per locale"
+  music_tracks }o--o{ artists : "music_track_artists (credit order)"
+  music_tracks }o--o{ styles : music_track_styles
+  music_tracks }o--o{ music_genres : music_track_genres
+  music_tracks }o--o{ keywords : "music_track_keywords (weighted)"
+  music_tracks }o--o{ languages : "music_track_languages (sung in)"
+  music_tracks |o--o| audio_uploads : "one mp3"
+  music_tracks }o--o| image_uploads : cover
 ```
 
-- **Years:** artists have `birth_year`/`death_year`. A painting has `year_from`/`year_to` (1665 is 1665–1665) and `year_circa`. Years are signed (negative = BCE) and null when unknown; the database checks their order.
+- **Years:** artists have `birth_year`/`death_year`. A painting or a music track has `year_from`/`year_to` (1665 is 1665–1665) and `year_circa`. Years are signed (negative = BCE) and null when unknown; the database checks their order.
 - **Translations:**
-  - Names and long texts of artists and paintings are rows in `*_translations`, one per locale.
-  - Short labels of lookups (styles, countries, keywords, professions, art types, languages) are a `names` jsonb, e.g. `{"en": "Baroque", "ru": "Барокко"}`.
+  - Names and long texts of artists, paintings and tracks (including lyrics) are rows in `*_translations`, one per locale.
+  - Short labels of lookups (styles, countries, keywords, professions, art types, music genres, languages) are a `names` jsonb, e.g. `{"en": "Baroque", "ru": "Барокко"}`.
   - English is the required fallback.
 - **Professions and art types:** `professions` is what an artist does (painter, writer, poet…); `art_types` are kinds of art (painting, music, novel, poem, film…). `style_art_types` says which kinds of art a style applies to: Romanticism → painting, music, novel, poem; Ukiyo-e → painting, graphic art.
+- **Music:** tracks reuse artists, styles, keywords (weighted per track, like paintings) and languages (what a track is sung in; none means instrumental), and add `music_genres` (classical, opera, jazz…). A track's mp3 is an `audio_uploads` row (see Audio import); one file belongs to one track. Albums come later.
 - **Adding a language** is data, not a migration:
   - Add it to `LANGUAGES` in `backend/src/db/seed.ts` (or insert into `languages`).
   - Add translation rows, and add its key to the lookup `names`.
   - Anything not translated falls back to English.
-- **Seed:** `make seed` loads reference data (languages, countries, professions, art types, styles and their art types, keywords). `make seed demo=1` adds Vermeer and Hokusai with one painting each, linking images already imported.
+- **Seed:** `make seed` loads reference data (languages, countries, professions, art types, styles and their art types, music genres, keywords). `make seed demo=1` adds Vermeer and Hokusai with one painting each, linking images already imported.
 
 The GraphQL API is read-only and public. Every query takes an optional `locale` (ISO 639, default `en`), and nested fields use the same one:
 
@@ -146,10 +170,14 @@ The GraphQL API is read-only and public. Every query takes an optional `locale` 
   }
   styles(artType: "poem", locale: "ru") { slug name artTypes { name } }
   artTypes { slug name }
+  musicTracks(filter: { genre: "classical", language: "ru" }, locale: "ru") {
+    edges { node { title lyrics genres { name } artists { name } audio { url durationMs } } }
+  }
+  musicGenres(locale: "ru") { slug name }
 }
 ```
 
-Lists are newest first and paged by cursor (`first`, `after`). Artists can be filtered by `style`, `profession`, `country`, `keyword` and `language`; paintings by `artist`, `style`, `keyword` and an overlapping `yearFrom`/`yearTo` range. `styles` lists every style, or with `artType` only the styles of that kind of art; `Style.artTypes` is also available on the styles of artists and paintings. Lookup lists are sorted by English name. Nested fields are batched per request with DataLoader, so a page costs a fixed number of queries whatever its size.
+Lists are newest first and paged by cursor (`first`, `after`). Artists can be filtered by `style`, `profession`, `country`, `keyword` and `language`; paintings by `artist`, `style`, `keyword` and an overlapping `yearFrom`/`yearTo` range; music tracks by `artist`, `style`, `genre`, `keyword`, `language` and years. `styles` lists every style, or with `artType` only the styles of that kind of art; `Style.artTypes` is also available on the styles of artists and paintings. Lookup lists are sorted by English name. Nested fields are batched per request with DataLoader, so a page costs a fixed number of queries whatever its size.
 
 ## Operations
 

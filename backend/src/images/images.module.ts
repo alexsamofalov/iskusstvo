@@ -75,6 +75,6 @@ export class ImagesGraphqlModule {}
     ImageMaintenanceProcessor,
     ImageMaintenanceScheduler,
   ],
-  exports: [ImageImportProcessor],
+  exports: [ImageImportProcessor, HostRateLimiter],
 })
 export class ImagesWorkerModule {}

@@ -29,6 +29,10 @@ import {
   imageUploads,
   keywords,
   languages,
+  musicGenres,
+  musicTrackArtists,
+  musicTrackGenres,
+  musicTrackStyles,
   paintingArtists,
   paintingKeywords,
   paintings,
@@ -62,7 +66,7 @@ export interface Term {
   names: Names;
 }
 
-/** A keyword with its weight in one painting. */
+/** A keyword with its weight in one work (painting, track). */
 export interface WeightedTerm extends Term {
   weight: number;
 }
@@ -105,7 +109,7 @@ export interface ListArgs<F> {
   locale: string;
 }
 
-/** The lookups linked to artists and paintings, by name (the keys of GraphQL fields). */
+/** The lookups linked to artists, paintings and tracks, by name (the keys of GraphQL fields). */
 const TERM_LINKS = {
   artistStyles: { link: artistStyles, lookup: styles },
   artistCountries: { link: artistCountries, lookup: countries },
@@ -113,16 +117,18 @@ const TERM_LINKS = {
   artistProfessions: { link: artistProfessions, lookup: professions },
   paintingStyles: { link: paintingStyles, lookup: styles },
   paintingKeywords: { link: paintingKeywords, lookup: keywords },
+  musicTrackStyles: { link: musicTrackStyles, lookup: styles },
+  musicTrackGenres: { link: musicTrackGenres, lookup: musicGenres },
 } as const;
 export type TermLink = keyof typeof TERM_LINKS;
 
 /** All links share one shape; TypeScript can't call query methods on a union of tables. */
-function termLink(kind: TermLink) {
+export function termLink(kind: TermLink) {
   return TERM_LINKS[kind] as (typeof TERM_LINKS)['artistStyles'];
 }
 
 /** Groups rows by owner id, keeping the query's order; every requested id gets a list. */
-function groupBy<T, R>(
+export function groupBy<T, R>(
   ids: readonly string[],
   rows: T[],
   ownerOf: (row: T) => string,
@@ -134,7 +140,7 @@ function groupBy<T, R>(
 }
 
 /** Drops the owner-id column a batched query added to each row. */
-function strip<K extends string>(key: K) {
+export function strip<K extends string>(key: K) {
   return <T extends Record<K, unknown>>(row: T): Omit<T, K> => {
     const { [key]: _owner, ...rest } = row;
     return rest;
@@ -251,6 +257,20 @@ export class CatalogRepository {
       (row) => row.paintingId,
       strip('paintingId'),
     );
+  }
+
+  /** The artists of each music track, in credit order. */
+  async artistsByTrack(
+    trackIds: readonly string[],
+    locale: string,
+  ): Promise<Map<string, LocalizedArtist[]>> {
+    const rows = await this.selectArtists(locale, {
+      trackId: musicTrackArtists.trackId,
+    })
+      .innerJoin(musicTrackArtists, eq(musicTrackArtists.artistId, artists.id))
+      .where(inArray(musicTrackArtists.trackId, [...trackIds]))
+      .orderBy(asc(musicTrackArtists.position), asc(artists.id));
+    return groupBy(trackIds, rows, (row) => row.trackId, strip('trackId'));
   }
 
   // ─── Paintings ─────────────────────────────────────────────────────────────

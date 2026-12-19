@@ -10,6 +10,8 @@ import {
   IMAGE_MAINTENANCE_QUEUE,
 } from '../images/images.constants.js';
 import { ImagesModule } from '../images/images.module.js';
+import { AUDIO_IMPORT_QUEUE } from '../audio/audio.constants.js';
+import { AudioModule } from '../audio/audio.module.js';
 
 export const QUEUES_DASHBOARD_ROUTE = '/admin/queues';
 
@@ -20,6 +22,7 @@ export const QUEUES_DASHBOARD_ROUTE = '/admin/queues';
 @Module({
   imports: [
     ImagesModule,
+    AudioModule,
     BullBoardModule.forRootAsync({
       inject: [ConfigService],
       useFactory: (config: ConfigService<Env, true>) => ({
@@ -33,6 +36,7 @@ export const QUEUES_DASHBOARD_ROUTE = '/admin/queues';
     }),
     BullBoardModule.forFeature(
       { name: IMAGE_IMPORT_QUEUE, adapter: BullMQAdapter },
+      { name: AUDIO_IMPORT_QUEUE, adapter: BullMQAdapter },
       {
         name: IMAGE_MAINTENANCE_QUEUE,
         adapter: BullMQAdapter,

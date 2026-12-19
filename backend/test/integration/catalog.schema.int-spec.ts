@@ -4,6 +4,10 @@ import { eq } from 'drizzle-orm';
 import { CoreModule } from '../../src/core.module.js';
 import {
   artistImages,
+  audioUploads,
+  musicGenres,
+  musicTrackKeywords,
+  musicTracks,
   artTypes,
   artists,
   artistStyles,
@@ -133,6 +137,52 @@ describe('catalog schema (Postgres)', () => {
     });
     await db().delete(styles).where(eq(styles.id, baroque.id));
     expect(await db().select().from(styleArtTypes)).toEqual([]);
+  });
+
+  it('checks music tracks: years in order, one track per mp3, keyword weights 1–10', async () => {
+    expect(
+      await pgError(
+        db()
+          .insert(musicTracks)
+          .values({ slug: 'x', yearFrom: 1900, yearTo: 1800 }),
+      ),
+    ).toEqual({ code: '23514', constraint: 'music_tracks_years_check' });
+
+    const [audio] = await db()
+      .insert(audioUploads)
+      .values({ originalUrl: 'https://example.com/a.mp3' })
+      .returning();
+    const [track] = await db()
+      .insert(musicTracks)
+      .values({ slug: 'a', audioId: audio.id })
+      .returning();
+    expect(
+      await pgError(
+        db().insert(musicTracks).values({ slug: 'b', audioId: audio.id }),
+      ),
+    ).toEqual({ code: '23505', constraint: 'music_tracks_audio_id_key' });
+
+    const [kw] = await db()
+      .insert(keywords)
+      .values({ slug: 'sea', names: { en: 'Sea' } })
+      .returning();
+    expect(
+      await pgError(
+        db()
+          .insert(musicTrackKeywords)
+          .values({ ownerId: track.id, targetId: kw.id, weight: 11 }),
+      ),
+    ).toEqual({
+      code: '23514',
+      constraint: 'music_track_keywords_weight_check',
+    });
+    expect(
+      await pgError(
+        db()
+          .insert(musicGenres)
+          .values({ slug: 'jazz', names: { ru: 'Джаз' } as never }),
+      ),
+    ).toEqual({ code: '23514', constraint: 'music_genres_names_en_check' });
   });
 
   it('refuses a death before the birth, allows unknown and BCE years', async () => {

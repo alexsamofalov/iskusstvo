@@ -15,10 +15,10 @@ import {
   type AnyPgColumn,
   type PgColumn,
 } from 'drizzle-orm/pg-core';
-import { imageUploads } from './schema.js';
+import { audioUploads, imageUploads } from './schema.js';
 
 /**
- * Artists and paintings catalog.
+ * Artists, paintings and music catalog.
  *
  * Translations:
  * - artists and paintings keep their names and long texts in *_translations tables, one row
@@ -118,6 +118,16 @@ export const keywords = pgTable(
   (t) => [
     uniqueIndex('keywords_slug_key').on(t.slug),
     hasEnglishName('keywords', t.names),
+  ],
+);
+
+/** Music genres: classical, opera, jazz, rock… Styles (Baroque, Romanticism) are shared. */
+export const musicGenres = pgTable(
+  'music_genres',
+  { id: id(), slug: text('slug').notNull(), names: names() },
+  (t) => [
+    uniqueIndex('music_genres_slug_key').on(t.slug),
+    hasEnglishName('music_genres', t.names),
   ],
 );
 
@@ -298,31 +308,38 @@ export const paintingStyles = link('painting_styles', painting, {
 export const KEYWORD_WEIGHT = { min: 1, max: 10, default: 1 } as const;
 
 /**
- * A painting's keywords, each with its weight in that painting: in a village on Christmas,
+ * The keywords of a work, each with its weight in that work: in a village on Christmas,
  * "christmas" (3) tells more than "village" (1), while in a village fair "village" may lead.
  * The same columns as the other links (`ownerId`, `targetId`) plus `weight`, so the
  * repository queries it like them.
  */
-export const paintingKeywords = pgTable(
-  'painting_keywords',
-  {
-    ownerId: uuid('painting_id')
-      .notNull()
-      .references(() => paintings.id, { onDelete: 'cascade' }),
-    targetId: uuid('keyword_id')
-      .notNull()
-      .references(() => keywords.id),
-    weight: smallint('weight').notNull().default(KEYWORD_WEIGHT.default),
-  },
-  (t) => [
-    primaryKey({ columns: [t.ownerId, t.targetId] }),
-    index('painting_keywords_keyword_id_idx').on(t.targetId),
-    check(
-      'painting_keywords_weight_check',
-      sql`${t.weight} BETWEEN ${sql.raw(String(KEYWORD_WEIGHT.min))} AND ${sql.raw(String(KEYWORD_WEIGHT.max))}`,
-    ),
-  ],
-);
+function weightedKeywords<const T extends string>(
+  table: T,
+  owner: { column: string; ref: () => AnyPgColumn },
+) {
+  return pgTable(
+    table,
+    {
+      ownerId: uuid(owner.column)
+        .notNull()
+        .references(owner.ref, { onDelete: 'cascade' }),
+      targetId: uuid('keyword_id')
+        .notNull()
+        .references(() => keywords.id),
+      weight: smallint('weight').notNull().default(KEYWORD_WEIGHT.default),
+    },
+    (t) => [
+      primaryKey({ columns: [t.ownerId, t.targetId] }),
+      index(`${table}_keyword_id_idx`).on(t.targetId),
+      check(
+        `${table}_weight_check`,
+        sql`${t.weight} BETWEEN ${sql.raw(String(KEYWORD_WEIGHT.min))} AND ${sql.raw(String(KEYWORD_WEIGHT.max))}`,
+      ),
+    ],
+  );
+}
+
+export const paintingKeywords = weightedKeywords('painting_keywords', painting);
 
 /** Who painted it: none (anonymous), one, or several (workshops, collaborations). */
 export const paintingArtists = pgTable(
@@ -343,5 +360,102 @@ export const paintingArtists = pgTable(
   ],
 );
 
+// ─── Music ───────────────────────────────────────────────────────────────────
+
+/** A piece of music: a song, a movement, a recording. Albums come later. */
+export const musicTracks = pgTable(
+  'music_tracks',
+  {
+    id: id(),
+    slug: text('slug').notNull(),
+    /** Year or range, as for paintings (1804–1808 for a symphony). Both null when unknown. */
+    yearFrom: smallint('year_from'),
+    yearTo: smallint('year_to'),
+    yearCirca: boolean('year_circa').notNull().default(false),
+    /** The mp3; one file belongs to one track. Null until one is linked. */
+    audioId: uuid('audio_id').references(() => audioUploads.id),
+    /** Cover art; tracks of one album can share it. */
+    imageId: uuid('image_id').references(() => imageUploads.id),
+    ...timestamps(),
+  },
+  (t) => [
+    uniqueIndex('music_tracks_slug_key').on(t.slug),
+    uniqueIndex('music_tracks_audio_id_key').on(t.audioId),
+    index('music_tracks_years_idx').on(t.yearFrom, t.yearTo),
+    check(
+      'music_tracks_years_check',
+      sql`(${t.yearFrom} IS NULL) = (${t.yearTo} IS NULL) AND (${t.yearTo} IS NULL OR ${t.yearTo} >= ${t.yearFrom})`,
+    ),
+  ],
+);
+
+export const musicTrackTranslations = pgTable(
+  'music_track_translations',
+  {
+    trackId: uuid('track_id')
+      .notNull()
+      .references(() => musicTracks.id, { onDelete: 'cascade' }),
+    locale: text('locale')
+      .notNull()
+      .references(() => languages.code),
+    title: text('title').notNull(),
+    description: text('description'),
+    /** The lyrics in this locale: the original, or a translation. */
+    lyrics: text('lyrics'),
+  },
+  (t) => [primaryKey({ columns: [t.trackId, t.locale] })],
+);
+
+const track = { column: 'track_id', ref: () => musicTracks.id };
+export const musicTrackStyles = link('music_track_styles', track, {
+  column: 'style_id',
+  ref: () => styles.id,
+});
+export const musicTrackGenres = link('music_track_genres', track, {
+  column: 'genre_id',
+  ref: () => musicGenres.id,
+});
+export const musicTrackKeywords = weightedKeywords(
+  'music_track_keywords',
+  track,
+);
+
+/** The languages the track is sung in; none for instrumental music. */
+export const musicTrackLanguages = pgTable(
+  'music_track_languages',
+  {
+    trackId: uuid('track_id')
+      .notNull()
+      .references(() => musicTracks.id, { onDelete: 'cascade' }),
+    languageCode: text('language_code')
+      .notNull()
+      .references(() => languages.code),
+  },
+  (t) => [
+    primaryKey({ columns: [t.trackId, t.languageCode] }),
+    index('music_track_languages_language_code_idx').on(t.languageCode),
+  ],
+);
+
+/** Who made it (composer, performers…), in credit order: a plain list, no roles. */
+export const musicTrackArtists = pgTable(
+  'music_track_artists',
+  {
+    trackId: uuid('track_id')
+      .notNull()
+      .references(() => musicTracks.id, { onDelete: 'cascade' }),
+    artistId: uuid('artist_id')
+      .notNull()
+      .references(() => artists.id, { onDelete: 'cascade' }),
+    /** Credit order, 0 first. */
+    position: smallint('position').notNull().default(0),
+  },
+  (t) => [
+    primaryKey({ columns: [t.trackId, t.artistId] }),
+    index('music_track_artists_artist_id_idx').on(t.artistId),
+  ],
+);
+
 export type Artist = typeof artists.$inferSelect;
 export type Painting = typeof paintings.$inferSelect;
+export type MusicTrack = typeof musicTracks.$inferSelect;

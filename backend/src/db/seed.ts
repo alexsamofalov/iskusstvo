@@ -1,6 +1,6 @@
 // Reference data for the catalog (languages, countries, professions, art types, styles and the
-// art types they apply to, keywords) and an optional demo (two artists with one painting each).
-// Idempotent: rows that exist are kept.
+// art types they apply to, music genres, keywords) and an optional demo (two artists with one
+// painting each). Idempotent: rows that exist are kept.
 // Self-contained like migrate.ts: runs with `node src/db/seed.ts` (`make seed`, `make seed demo=1`).
 import pg from 'pg';
 
@@ -39,6 +39,24 @@ const PROFESSIONS: Term[] = [
   ['sculptor', { en: 'Sculptor', ru: 'Скульптор' }],
   ['architect', { en: 'Architect', ru: 'Архитектор' }],
   ['photographer', { en: 'Photographer', ru: 'Фотограф' }],
+  ['composer', { en: 'Composer', ru: 'Композитор' }],
+  ['musician', { en: 'Musician', ru: 'Музыкант' }],
+  ['singer', { en: 'Singer', ru: 'Певец' }],
+  ['conductor', { en: 'Conductor', ru: 'Дирижёр' }],
+];
+
+const MUSIC_GENRES: Term[] = [
+  ['classical', { en: 'Classical', ru: 'Классическая музыка' }],
+  ['symphony', { en: 'Symphony', ru: 'Симфония' }],
+  ['opera', { en: 'Opera', ru: 'Опера' }],
+  ['chamber', { en: 'Chamber music', ru: 'Камерная музыка' }],
+  ['romance', { en: 'Romance (art song)', ru: 'Романс' }],
+  ['folk', { en: 'Folk', ru: 'Народная музыка' }],
+  ['jazz', { en: 'Jazz', ru: 'Джаз' }],
+  ['rock', { en: 'Rock', ru: 'Рок' }],
+  ['pop', { en: 'Pop', ru: 'Поп' }],
+  ['electronic', { en: 'Electronic', ru: 'Электронная музыка' }],
+  ['film-score', { en: 'Film score', ru: 'Музыка к фильму' }],
 ];
 
 /** Kinds of art; styles say which of them they apply to (STYLE_ART_TYPES). */
@@ -115,6 +133,7 @@ async function seedReference(db: pg.ClientBase): Promise<void> {
     ['keywords', KEYWORDS],
     ['professions', PROFESSIONS],
     ['art_types', ART_TYPES],
+    ['music_genres', MUSIC_GENRES],
     ['styles', STYLES],
   ] as const) {
     for (const [slug, names] of rows) {

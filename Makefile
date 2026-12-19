@@ -4,7 +4,7 @@ export
 HOSTS := $(DOMAIN) api.$(DOMAIN) traefik.$(DOMAIN) mail.$(DOMAIN) s3.$(DOMAIN) s3-console.$(DOMAIN) grafana.$(DOMAIN) pgadmin.$(DOMAIN)
 CERTS := docker/traefik/certs
 
-.PHONY: help scaffold certs hosts dev up down logs ps reset migrate seed import test test-int test-e2e test-all obs image
+.PHONY: help scaffold certs hosts dev up down logs ps reset migrate seed import import-audio test test-int test-e2e test-all obs image
 
 help: ## Show this help
 	@grep -hE '^[a-z0-9-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  \033[36m%-10s\033[0m %s\n", $$1, $$2}'
@@ -45,6 +45,10 @@ seed: ## Catalog reference data (languages, countries, styles…); add demo=1 fo
 
 import: ## Queue image imports: make import url="https://…" (or file=urls.txt, add retry=1)
 	docker compose exec api pnpm cli images:import \
+		$(if $(retry),--retry-failed) $(if $(file),--file $(file)) $(url)
+
+import-audio: ## Queue mp3 imports: make import-audio url="https://…" (or file=urls.txt, add retry=1)
+	docker compose exec api pnpm cli audio:import \
 		$(if $(retry),--retry-failed) $(if $(file),--file $(file)) $(url)
 
 TEST_RUN = docker compose --progress quiet --profile test run --rm --build backend-test

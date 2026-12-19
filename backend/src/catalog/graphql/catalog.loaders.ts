@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import DataLoader from 'dataloader';
-import type { ImageUpload } from '../../db/schema.js';
+import type { AudioUpload, ImageUpload } from '../../db/schema.js';
 import {
   CatalogRepository,
   type CatalogLanguage,
@@ -10,6 +10,7 @@ import {
   type TermLink,
   type WeightedTerm,
 } from '../catalog.repository.js';
+import { MusicRepository, type LocalizedTrack } from '../music.repository.js';
 
 /** One loader per batched repository method; lists come back in the order of the keys. */
 function batch<V>(
@@ -22,7 +23,11 @@ function batch<V>(
   });
 }
 
-function createLoaders(repo: CatalogRepository, locale: string) {
+function createLoaders(
+  repo: CatalogRepository,
+  music: MusicRepository,
+  locale: string,
+) {
   const terms = (kind: TermLink) =>
     batch<Term[]>((ids) => repo.termsBy(kind, ids), []);
   return {
@@ -51,13 +56,32 @@ function createLoaders(repo: CatalogRepository, locale: string) {
     images: batch<ImageUpload | null>((ids) => repo.imagesById(ids), null),
     /** Keyed by style slug: styles reach the API as lookup rows, without their ids. */
     styleArtTypes: batch<Term[]>((slugs) => repo.artTypesByStyle(slugs), []),
+    artistTracks: batch<LocalizedTrack[]>(
+      (ids) => music.tracksByArtist(ids, locale),
+      [],
+    ),
+    trackStyles: terms('musicTrackStyles'),
+    trackGenres: terms('musicTrackGenres'),
+    trackKeywords: batch<WeightedTerm[]>(
+      (ids) => music.keywordsByTrack(ids),
+      [],
+    ),
+    trackLanguages: batch<CatalogLanguage[]>(
+      (ids) => music.languagesByTrack(ids),
+      [],
+    ),
+    trackArtists: batch<LocalizedArtist[]>(
+      (ids) => repo.artistsByTrack(ids, locale),
+      [],
+    ),
+    audios: batch<AudioUpload | null>((ids) => music.audiosById(ids), null),
   };
 }
 
 export type CatalogLoaderSet = ReturnType<typeof createLoaders>;
 
 /**
- * DataLoaders for the nested fields of artists, paintings and styles. A page of 20 artists with their
+ * DataLoaders for the nested fields of artists, paintings, tracks and styles. A page of 20 artists with their
  * styles is 2 queries, not 21: every `load(id)` in one tick becomes one batched query.
  *
  * Loaders cache, so they live for one request: kept per GraphQL context object (a new one per
@@ -71,7 +95,10 @@ export class CatalogLoaders {
     Map<string, CatalogLoaderSet>
   >();
 
-  constructor(private readonly repo: CatalogRepository) {}
+  constructor(
+    private readonly repo: CatalogRepository,
+    private readonly music: MusicRepository,
+  ) {}
 
   for(context: object, locale: string): CatalogLoaderSet {
     let byLocale = this.perRequest.get(context);
@@ -81,7 +108,7 @@ export class CatalogLoaders {
     }
     let loaders = byLocale.get(locale);
     if (!loaders) {
-      loaders = createLoaders(this.repo, locale);
+      loaders = createLoaders(this.repo, this.music, locale);
       byLocale.set(locale, loaders);
     }
     return loaders;

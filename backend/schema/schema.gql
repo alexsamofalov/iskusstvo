@@ -18,6 +18,9 @@ type Artist {
   """The languages a writer writes in"""
   languages: [Language!]!
 
+  """Earliest first, undated last"""
+  musicTracks: [MusicTrack!]!
+
   """In the requested locale, else English, else the slug"""
   name: String!
 
@@ -52,6 +55,38 @@ input ArtistFilter {
   language: String
   profession: String
   style: String
+}
+
+"""An imported mp3 file"""
+type Audio {
+  """Bits per second"""
+  bitrate: Int
+  channels: Int
+  dateAdd: DateTime!
+  durationMs: Int
+
+  """Last processing error"""
+  error: String
+  id: ID!
+
+  """Normalized source URL (unique)"""
+  originalUrl: String!
+
+  """Hz"""
+  sampleRate: Int
+  sizeBytes: Int
+  status: AudioStatus!
+
+  """Public mp3 URL (null until ready); cached for a year"""
+  url: String
+}
+
+"""Processing state of an imported audio file"""
+enum AudioStatus {
+  FAILED
+  PENDING
+  PROCESSING
+  READY
 }
 
 """
@@ -128,6 +163,16 @@ type ImageUrls {
   social: String
 }
 
+type ImportAudioResult {
+  audio: Audio!
+
+  """True if the URL was new"""
+  created: Boolean!
+
+  """True if this call put an import job on the queue"""
+  queued: Boolean!
+}
+
 type ImportImageResult {
   """True if the URL was new"""
   created: Boolean!
@@ -155,7 +200,79 @@ type Language {
   name: String!
 }
 
+"""A piece of music: a song, a movement, a recording"""
+type MusicTrack {
+  """In credit order"""
+  artists: [Artist!]!
+
+  """The mp3; null until one is linked"""
+  audio: Audio
+
+  """Cover art"""
+  cover: Image
+  description: String
+
+  """Music genres, by name"""
+  genres: [Term!]!
+  id: ID!
+
+  """Heaviest first"""
+  keywords: [Keyword!]!
+
+  """The languages it is sung in; empty for instrumental music"""
+  languages: [Language!]!
+
+  """In the requested locale (a translation), else English"""
+  lyrics: String
+
+  """Stable, language-neutral, for URLs"""
+  slug: String!
+  styles: [Style!]!
+
+  """In the requested locale, else English, else the slug"""
+  title: String!
+
+  """Null when undated"""
+  year: YearRange
+}
+
+"""Newest first, cursor-based (Relay connection)"""
+type MusicTrackConnection {
+  edges: [MusicTrackEdge!]!
+  pageInfo: PageInfo!
+}
+
+type MusicTrackEdge {
+  cursor: String!
+  node: MusicTrack!
+}
+
+"""Every field narrows the list (AND); values are slugs"""
+input MusicTrackFilter {
+  """Artist slug"""
+  artist: String
+
+  """Music genre slug"""
+  genre: String
+  keyword: String
+
+  """ISO 639-1 code: tracks sung in this language"""
+  language: String
+  style: String
+
+  """
+  Tracks whose years overlap [yearFrom, yearTo]; undated ones are left out
+  """
+  yearFrom: Int
+  yearTo: Int
+}
+
 type Mutation {
+  """
+  Queue an mp3 for import from its URL, or from the bucket’s raw/ area (admin only, x-admin-key header)
+  """
+  importAudio(retryFailed: Boolean = false, url: String!): ImportAudioResult!
+
   """
   Queue an image for import from its original URL (admin only, x-admin-key header)
   """
@@ -235,8 +352,28 @@ type Query {
     """ISO 639-1 code for names and texts; English is the fallback"""
     locale: String! = "en"
   ): ArtistConnection!
+  audio(id: ID!): Audio
   image(id: ID!): Image
   images(after: String, first: Int! = 20): ImageConnection!
+
+  """Music genres by English name"""
+  musicGenres(
+    """ISO 639-1 code for names and texts; English is the fallback"""
+    locale: String! = "en"
+  ): [Term!]!
+  musicTrack(
+    """ISO 639-1 code for names and texts; English is the fallback"""
+    locale: String! = "en"
+    slug: String!
+  ): MusicTrack
+  musicTracks(
+    after: String
+    filter: MusicTrackFilter
+    first: Int! = 20
+
+    """ISO 639-1 code for names and texts; English is the fallback"""
+    locale: String! = "en"
+  ): MusicTrackConnection!
   painting(
     """ISO 639-1 code for names and texts; English is the fallback"""
     locale: String! = "en"
@@ -273,7 +410,7 @@ type Style {
 }
 
 """
-A lookup value (country, keyword, profession, art type), named in the requested locale
+A lookup value (country, keyword, profession, art type, music genre), named in the requested locale
 """
 type Term {
   """In the requested locale, else English"""

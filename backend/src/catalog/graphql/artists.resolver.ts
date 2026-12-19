@@ -25,12 +25,14 @@ import {
   toPaintingModel,
   toStyleModel,
   toTermModel,
+  toTrackModel,
 } from './catalog.mapper.js';
 import {
   ArtistConnection,
   ArtistFilter,
   ArtistModel,
   Language,
+  MusicTrackModel,
   PaintingModel,
   StyleModel,
   Term,
@@ -143,5 +145,13 @@ export class ArtistsResolver {
   ): Promise<PaintingModel[]> {
     const rows = await this.load(ctx, artist).artistPaintings.load(artist.id);
     return rows.map((row) => toPaintingModel(row, artist.locale));
+  }
+
+  @ResolveField(() => [MusicTrackModel], {
+    description: 'Earliest first, undated last',
+  })
+  async musicTracks(@Parent() artist: ArtistModel, @Context() ctx: object) {
+    const rows = await this.load(ctx, artist).artistTracks.load(artist.id);
+    return rows.map((row) => toTrackModel(row, artist.locale));
   }
 }

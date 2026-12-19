@@ -1,23 +1,34 @@
 import { readFile } from 'node:fs/promises';
 import { parseArgs } from 'node:util';
-import type { EnqueueResult } from '../images/images.service.js';
+/** What an import service reports for one URL (an image or an audio file). */
+export interface EnqueueOutcome {
+  created: boolean;
+  queued: boolean;
+  item: { id: string; status: string; originalUrl: string };
+}
 
 export interface ImportCommandDeps {
   enqueueImport(
     url: string,
     options: { retryFailed?: boolean },
-  ): Promise<EnqueueResult>;
+  ): Promise<EnqueueOutcome>;
+  /** Defaults to the images:import help. */
+  usage?: string;
   readFile?: (path: string) => Promise<string>;
   out?: (line: string) => void;
   err?: (line: string) => void;
 }
 
-export const USAGE = `Usage: cli images:import [--retry-failed] [--file urls.txt] <url> [url...]
+const usageFor = (command: string, what: string) =>
+  `Usage: cli ${command} [--retry-failed] [--file urls.txt] <url> [url...]
 
-Queues images for import. Duplicates (same normalized URL) are skipped.
+Queues ${what} for import. Duplicates (same normalized URL) are skipped.
   --file, -f       read URLs from a file (one per line; blank lines and # comments ignored)
   --retry-failed   re-queue URLs whose previous import failed
   --help, -h       show this help`;
+
+export const USAGE = usageFor('images:import', 'images');
+export const AUDIO_USAGE = usageFor('audio:import', 'mp3 files');
 
 /** Parses URL lines: trims, skips blanks and `#` comments. */
 export function parseUrlList(text: string): string[] {
@@ -28,7 +39,7 @@ export function parseUrlList(text: string): string[] {
 }
 
 /**
- * `images:import` — usable from a shell, a cron job or a Kubernetes CronJob.
+ * `images:import` / `audio:import` — usable from a shell, a cron job or a Kubernetes CronJob.
  * @returns process exit code: 0 when every URL was accepted, 1 if any failed, 2 on usage errors
  */
 export async function runImportCommand(
@@ -38,6 +49,7 @@ export async function runImportCommand(
   const out = deps.out ?? ((line: string) => console.log(line));
   const err = deps.err ?? ((line: string) => console.error(line));
   const read = deps.readFile ?? ((path: string) => readFile(path, 'utf8'));
+  const usage = deps.usage ?? USAGE;
 
   let parsed;
   try {
@@ -52,12 +64,12 @@ export async function runImportCommand(
     });
   } catch (error) {
     err((error as Error).message);
-    err(USAGE);
+    err(usage);
     return 2;
   }
 
   if (parsed.values.help) {
-    out(USAGE);
+    out(usage);
     return 0;
   }
 
@@ -72,7 +84,7 @@ export async function runImportCommand(
   }
   if (urls.length === 0) {
     err('No URLs given.');
-    err(USAGE);
+    err(usage);
     return 2;
   }
 
@@ -87,13 +99,11 @@ export async function runImportCommand(
         ? 'queued'
         : result.queued
           ? 'requeued'
-          : `exists (${result.image.status})`;
+          : `exists (${result.item.status})`;
       if (result.created) counts.created++;
       else if (result.queued) counts.requeued++;
       else counts.existing++;
-      out(
-        `${label.padEnd(18)} ${result.image.id}  ${result.image.originalUrl}`,
-      );
+      out(`${label.padEnd(18)} ${result.item.id}  ${result.item.originalUrl}`);
     } catch (error) {
       failures++;
       err(`${'error'.padEnd(18)} ${url}  ${(error as Error).message}`);
