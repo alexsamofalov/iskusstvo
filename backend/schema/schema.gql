@@ -24,8 +24,14 @@ type Artist {
   """In the requested locale, else English, else the slug"""
   name: String!
 
+  """Novels they wrote, earliest first, undated last"""
+  novels: [Novel!]!
+
   """Earliest first, undated last"""
   paintings: [Painting!]!
+
+  """Poems they wrote, earliest first, undated last"""
+  poems: [Poem!]!
 
   """Painter, writer, sculptor…"""
   professions: [Term!]!
@@ -244,6 +250,23 @@ type Language {
   name: String!
 }
 
+"""Every field narrows the list (AND); values are slugs"""
+input LiteraryWorkFilter {
+  """Artist slug"""
+  artist: String
+  keyword: String
+
+  """ISO 639-1 code: works written in this language"""
+  language: String
+  style: String
+
+  """
+  Works whose years overlap [yearFrom, yearTo]; undated ones are left out
+  """
+  yearFrom: Int
+  yearTo: Int
+}
+
 """A piece of music: a song, a movement, a recording"""
 type MusicTrack {
   """In credit order"""
@@ -333,6 +356,41 @@ type Mutation {
   reprocessImage(id: ID!): Image
 }
 
+"""A novel (the work, not an edition)"""
+type Novel {
+  """The authors, in credit order"""
+  artists: [Artist!]!
+  description: String
+  id: ID!
+
+  """Heaviest first"""
+  keywords: [Keyword!]!
+
+  """The language it was written in"""
+  originalLanguage: Language!
+
+  """Stable, language-neutral, for URLs"""
+  slug: String!
+  styles: [Style!]!
+
+  """In the requested locale, else English, else the slug"""
+  title: String!
+
+  """When it was written; null when undated"""
+  year: YearRange
+}
+
+"""Newest first, cursor-based (Relay connection)"""
+type NovelConnection {
+  edges: [NovelEdge!]!
+  pageInfo: PageInfo!
+}
+
+type NovelEdge {
+  cursor: String!
+  node: Novel!
+}
+
 type PageInfo {
   endCursor: String
   hasNextPage: Boolean!
@@ -382,6 +440,41 @@ input PaintingFilter {
   yearTo: Int
 }
 
+"""A poem (the work, not an edition)"""
+type Poem {
+  """The authors, in credit order"""
+  artists: [Artist!]!
+  description: String
+  id: ID!
+
+  """Heaviest first"""
+  keywords: [Keyword!]!
+
+  """The language it was written in"""
+  originalLanguage: Language!
+
+  """Stable, language-neutral, for URLs"""
+  slug: String!
+  styles: [Style!]!
+
+  """In the requested locale, else English, else the slug"""
+  title: String!
+
+  """When it was written; null when undated"""
+  year: YearRange
+}
+
+"""Newest first, cursor-based (Relay connection)"""
+type PoemConnection {
+  edges: [PoemEdge!]!
+  pageInfo: PageInfo!
+}
+
+type PoemEdge {
+  cursor: String!
+  node: Poem!
+}
+
 type Query {
   """Kinds of art (painting, music, novel, poem…) by English name"""
   artTypes(
@@ -424,6 +517,19 @@ type Query {
     """ISO 639-1 code for names and texts; English is the fallback"""
     locale: String! = "en"
   ): MusicTrackConnection!
+  novel(
+    """ISO 639-1 code for names and texts; English is the fallback"""
+    locale: String! = "en"
+    slug: String!
+  ): Novel
+  novels(
+    after: String
+    filter: LiteraryWorkFilter
+    first: Int! = 20
+
+    """ISO 639-1 code for names and texts; English is the fallback"""
+    locale: String! = "en"
+  ): NovelConnection!
   painting(
     """ISO 639-1 code for names and texts; English is the fallback"""
     locale: String! = "en"
@@ -437,6 +543,19 @@ type Query {
     """ISO 639-1 code for names and texts; English is the fallback"""
     locale: String! = "en"
   ): PaintingConnection!
+  poem(
+    """ISO 639-1 code for names and texts; English is the fallback"""
+    locale: String! = "en"
+    slug: String!
+  ): Poem
+  poems(
+    after: String
+    filter: LiteraryWorkFilter
+    first: Int! = 20
+
+    """ISO 639-1 code for names and texts; English is the fallback"""
+    locale: String! = "en"
+  ): PoemConnection!
 
   """
   Every style by English name; with artType (a slug), only the styles of that kind of art

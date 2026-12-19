@@ -6,6 +6,7 @@ import type {
   Term,
   WeightedTerm,
 } from '../catalog.repository.js';
+import type { LocalizedWork } from '../literature.repository.js';
 import type { LocalizedTrack } from '../music.repository.js';
 import type {
   ArtistModel,
@@ -16,6 +17,7 @@ import type {
   StyleModel,
   Term as TermModel,
 } from './catalog.model.js';
+import type { LiteraryWorkModel } from './literature.model.js';
 
 /** A label in the locale, else English (always present). */
 export function pickName(names: Names, locale: string): string {
@@ -84,6 +86,22 @@ export function toTrackModel(
     year: yearRange(row),
     audioId: row.audioId,
     imageId: row.imageId,
+    locale,
+  };
+}
+
+/** A novel or a poem: both GraphQL types have this shape. */
+export function toWorkModel(
+  row: LocalizedWork,
+  locale: string,
+): LiteraryWorkModel {
+  return {
+    id: row.id,
+    slug: row.slug,
+    title: row.title,
+    description: row.description,
+    year: yearRange(row),
+    languageCode: row.languageCode,
     locale,
   };
 }

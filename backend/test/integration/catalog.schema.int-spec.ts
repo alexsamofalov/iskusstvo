@@ -8,6 +8,9 @@ import {
   musicGenres,
   musicTrackKeywords,
   musicTracks,
+  novels,
+  poemArtists,
+  poems,
   artTypes,
   artists,
   artistStyles,
@@ -183,6 +186,48 @@ describe('catalog schema (Postgres)', () => {
           .values({ slug: 'jazz', names: { ru: 'Джаз' } as never }),
       ),
     ).toEqual({ code: '23514', constraint: 'music_genres_names_en_check' });
+  });
+
+  it('checks novels and poems: a known original language, years in order, unique slugs', async () => {
+    expect(
+      await pgError(
+        db().insert(novels).values({ slug: 'x', languageCode: 'xx' }),
+      ),
+    ).toEqual({
+      code: '23503',
+      constraint: 'novels_language_code_languages_code_fk',
+    });
+    expect(
+      await pgError(
+        db().insert(poems).values({
+          slug: 'x',
+          languageCode: 'en',
+          yearFrom: 1900,
+          yearTo: 1800,
+        }),
+      ),
+    ).toEqual({ code: '23514', constraint: 'poems_years_check' });
+
+    const [poem] = await db()
+      .insert(poems)
+      .values({ slug: 'p', languageCode: 'en' })
+      .returning();
+    expect(
+      await pgError(
+        db().insert(poems).values({ slug: 'p', languageCode: 'en' }),
+      ),
+    ).toEqual({ code: '23505', constraint: 'poems_slug_key' });
+
+    // Deleting a poem takes its credits along.
+    const [artist] = await db()
+      .insert(artists)
+      .values({ slug: 'poet' })
+      .returning();
+    await db()
+      .insert(poemArtists)
+      .values({ workId: poem.id, artistId: artist.id });
+    await db().delete(poems).where(eq(poems.id, poem.id));
+    expect(await db().select().from(poemArtists)).toEqual([]);
   });
 
   it('refuses a death before the birth, allows unknown and BCE years', async () => {

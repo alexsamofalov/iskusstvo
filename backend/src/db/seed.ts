@@ -43,6 +43,9 @@ const PROFESSIONS: Term[] = [
   ['musician', { en: 'Musician', ru: 'Музыкант' }],
   ['singer', { en: 'Singer', ru: 'Певец' }],
   ['conductor', { en: 'Conductor', ru: 'Дирижёр' }],
+  ['translator', { en: 'Translator', ru: 'Переводчик' }],
+  ['editor', { en: 'Editor', ru: 'Редактор' }],
+  ['illustrator', { en: 'Illustrator', ru: 'Иллюстратор' }],
 ];
 
 const MUSIC_GENRES: Term[] = [

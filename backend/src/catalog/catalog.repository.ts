@@ -33,6 +33,10 @@ import {
   musicTrackArtists,
   musicTrackGenres,
   musicTrackStyles,
+  novelArtists,
+  novelStyles,
+  poemArtists,
+  poemStyles,
   paintingArtists,
   paintingKeywords,
   paintings,
@@ -109,7 +113,7 @@ export interface ListArgs<F> {
   locale: string;
 }
 
-/** The lookups linked to artists, paintings and tracks, by name (the keys of GraphQL fields). */
+/** The lookups linked to artists and works, by name (the keys of GraphQL fields). */
 const TERM_LINKS = {
   artistStyles: { link: artistStyles, lookup: styles },
   artistCountries: { link: artistCountries, lookup: countries },
@@ -119,8 +123,19 @@ const TERM_LINKS = {
   paintingKeywords: { link: paintingKeywords, lookup: keywords },
   musicTrackStyles: { link: musicTrackStyles, lookup: styles },
   musicTrackGenres: { link: musicTrackGenres, lookup: musicGenres },
+  novelStyles: { link: novelStyles, lookup: styles },
+  poemStyles: { link: poemStyles, lookup: styles },
 } as const;
 export type TermLink = keyof typeof TERM_LINKS;
+
+/** The credits tables (who made a work), by kind of work. */
+const CREDITS = {
+  painting: paintingArtists,
+  musicTrack: musicTrackArtists,
+  novel: novelArtists,
+  poem: poemArtists,
+} as const;
+export type CreditedWork = keyof typeof CREDITS;
 
 /** All links share one shape; TypeScript can't call query methods on a union of tables. */
 export function termLink(kind: TermLink) {
@@ -271,6 +286,21 @@ export class CatalogRepository {
       .where(inArray(musicTrackArtists.workId, [...trackIds]))
       .orderBy(asc(musicTrackArtists.position), asc(artists.id));
     return groupBy(trackIds, rows, (row) => row.trackId, strip('trackId'));
+  }
+
+  /** The artists of each work of a kind, in credit order. */
+  async artistsByWork(
+    kind: CreditedWork,
+    workIds: readonly string[],
+    locale: string,
+  ): Promise<Map<string, LocalizedArtist[]>> {
+    // The credits tables share their columns (`credits()` in the schema), see termLink.
+    const credits = CREDITS[kind] as typeof paintingArtists;
+    const rows = await this.selectArtists(locale, { workId: credits.workId })
+      .innerJoin(credits, eq(credits.artistId, artists.id))
+      .where(inArray(credits.workId, [...workIds]))
+      .orderBy(asc(credits.position), asc(artists.id));
+    return groupBy(workIds, rows, (row) => row.workId, strip('workId'));
   }
 
   // ─── Paintings ─────────────────────────────────────────────────────────────

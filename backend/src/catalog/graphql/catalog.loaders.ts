@@ -10,6 +10,12 @@ import {
   type TermLink,
   type WeightedTerm,
 } from '../catalog.repository.js';
+import {
+  LiteratureRepository,
+  worksOf,
+  type LiteraryKind,
+  type LocalizedWork,
+} from '../literature.repository.js';
 import { MusicRepository, type LocalizedTrack } from '../music.repository.js';
 
 /** One loader per batched repository method; lists come back in the order of the keys. */
@@ -26,10 +32,28 @@ function batch<V>(
 function createLoaders(
   repo: CatalogRepository,
   music: MusicRepository,
+  literature: LiteratureRepository,
   locale: string,
 ) {
   const terms = (kind: TermLink) =>
     batch<Term[]>((ids) => repo.termsBy(kind, ids), []);
+  /** The same loaders for novels and for poems. */
+  const works = (kind: LiteraryKind) => ({
+    styles: terms(worksOf(kind).styles),
+    keywords: batch<WeightedTerm[]>(
+      (ids) => literature.keywordsByWork(kind, ids),
+      [],
+    ),
+    artists: batch<LocalizedArtist[]>(
+      (ids) => repo.artistsByWork(kind, ids, locale),
+      [],
+    ),
+    /** Keyed by artist id. */
+    byArtist: batch<LocalizedWork[]>(
+      (ids) => literature.worksByArtist(kind, ids, locale),
+      [],
+    ),
+  });
   return {
     artistStyles: terms('artistStyles'),
     artistCountries: terms('artistCountries'),
@@ -75,13 +99,19 @@ function createLoaders(
       [],
     ),
     audios: batch<AudioUpload | null>((ids) => music.audiosById(ids), null),
+    works: { novel: works('novel'), poem: works('poem') },
+    /** Keyed by ISO code. */
+    languages: batch<CatalogLanguage | null>(
+      (codes) => literature.languagesByCode(codes),
+      null,
+    ),
   };
 }
 
 export type CatalogLoaderSet = ReturnType<typeof createLoaders>;
 
 /**
- * DataLoaders for the nested fields of artists, paintings, tracks and styles. A page of 20 artists with their
+ * DataLoaders for the nested fields of artists, works and styles. A page of 20 artists with their
  * styles is 2 queries, not 21: every `load(id)` in one tick becomes one batched query.
  *
  * Loaders cache, so they live for one request: kept per GraphQL context object (a new one per
@@ -98,6 +128,7 @@ export class CatalogLoaders {
   constructor(
     private readonly repo: CatalogRepository,
     private readonly music: MusicRepository,
+    private readonly literature: LiteratureRepository,
   ) {}
 
   for(context: object, locale: string): CatalogLoaderSet {
@@ -108,7 +139,7 @@ export class CatalogLoaders {
     }
     let loaders = byLocale.get(locale);
     if (!loaders) {
-      loaders = createLoaders(this.repo, this.music, locale);
+      loaders = createLoaders(this.repo, this.music, this.literature, locale);
       byLocale.set(locale, loaders);
     }
     return loaders;

@@ -18,7 +18,7 @@ import {
 import { audioUploads, imageUploads } from './schema.js';
 
 /**
- * Artists, paintings and music catalog.
+ * Artists, paintings, music and literature catalog.
  *
  * Translations:
  * - artists and paintings keep their names and long texts in *_translations tables, one row
@@ -457,6 +457,81 @@ export const musicTrackLanguages = pgTable(
 /** Who made it: composer, performers… */
 export const musicTrackArtists = credits('music_track_artists', track);
 
+// ─── Literature ──────────────────────────────────────────────────────────────
+
+/**
+ * A literary work (a novel, a poem): the work itself, not an edition. Its text lives only in
+ * book files; the work keeps what all its editions share. `languageCode` is the language it
+ * was written in, so an edition in another language is a translation.
+ */
+function literaryWork<const T extends string>(table: T) {
+  return pgTable(
+    table,
+    {
+      id: id(),
+      slug: text('slug').notNull(),
+      languageCode: text('language_code')
+        .notNull()
+        .references(() => languages.code),
+      /** When it was written: 1863–1869 for War and Peace. */
+      ...yearColumns(),
+      ...timestamps(),
+    },
+    (t) => [
+      uniqueIndex(`${table}_slug_key`).on(t.slug),
+      index(`${table}_language_code_idx`).on(t.languageCode),
+      ...yearRules(table, t),
+    ],
+  );
+}
+
+/** The title and description by locale (the text itself is in the books). */
+function literaryTranslations<const T extends string>(
+  table: T,
+  owner: { column: string; ref: () => AnyPgColumn },
+) {
+  return pgTable(
+    table,
+    {
+      workId: uuid(owner.column)
+        .notNull()
+        .references(owner.ref, { onDelete: 'cascade' }),
+      locale: text('locale')
+        .notNull()
+        .references(() => languages.code),
+      title: text('title').notNull(),
+      description: text('description'),
+    },
+    (t) => [primaryKey({ columns: [t.workId, t.locale] })],
+  );
+}
+
+export const novels = literaryWork('novels');
+const novel = { column: 'novel_id', ref: () => novels.id };
+export const novelTranslations = literaryTranslations(
+  'novel_translations',
+  novel,
+);
+export const novelStyles = link('novel_styles', novel, {
+  column: 'style_id',
+  ref: () => styles.id,
+});
+export const novelKeywords = weightedKeywords('novel_keywords', novel);
+/** Who wrote it; co-authors are several rows. Translators credit the book, not the work. */
+export const novelArtists = credits('novel_artists', novel);
+
+export const poems = literaryWork('poems');
+const poem = { column: 'poem_id', ref: () => poems.id };
+export const poemTranslations = literaryTranslations('poem_translations', poem);
+export const poemStyles = link('poem_styles', poem, {
+  column: 'style_id',
+  ref: () => styles.id,
+});
+export const poemKeywords = weightedKeywords('poem_keywords', poem);
+export const poemArtists = credits('poem_artists', poem);
+
 export type Artist = typeof artists.$inferSelect;
 export type Painting = typeof paintings.$inferSelect;
 export type MusicTrack = typeof musicTracks.$inferSelect;
+export type Novel = typeof novels.$inferSelect;
+export type Poem = typeof poems.$inferSelect;
