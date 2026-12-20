@@ -12,7 +12,13 @@ import {
   type AnyPgColumn,
   type PgColumnBuilderBase,
 } from 'drizzle-orm/pg-core';
-import { id, names, hasEnglishName } from './columns.js';
+import {
+  id,
+  names,
+  hasEnglishName,
+  wikidataId,
+  wikidataRules,
+} from './columns.js';
 
 /** Lookup tables, and the helpers that point at them (translations, keywords). */
 
@@ -37,31 +43,63 @@ export const countries = pgTable(
     slug: text('slug').notNull(),
     isoCode: char('iso_code', { length: 2 }),
     names: names(),
+    wikidataId: wikidataId(),
   },
   (t) => [
     uniqueIndex('countries_slug_key').on(t.slug),
     uniqueIndex('countries_iso_code_key').on(t.isoCode),
     hasEnglishName('countries', t.names),
+    ...wikidataRules('countries', t.wikidataId),
+  ],
+);
+
+/** Museums and collections that keep paintings: the Met, the Hermitage, the Prado… */
+export const museums = pgTable(
+  'museums',
+  {
+    id: id(),
+    slug: text('slug').notNull(),
+    names: names(),
+    countryId: uuid('country_id').references(() => countries.id),
+    wikidataId: wikidataId(),
+  },
+  (t) => [
+    uniqueIndex('museums_slug_key').on(t.slug),
+    hasEnglishName('museums', t.names),
+    index('museums_country_id_idx').on(t.countryId),
+    ...wikidataRules('museums', t.wikidataId),
   ],
 );
 
 /** What an artist does: painter, writer, sculptor… */
 export const professions = pgTable(
   'professions',
-  { id: id(), slug: text('slug').notNull(), names: names() },
+  {
+    id: id(),
+    slug: text('slug').notNull(),
+    names: names(),
+    wikidataId: wikidataId(),
+  },
   (t) => [
     uniqueIndex('professions_slug_key').on(t.slug),
     hasEnglishName('professions', t.names),
+    ...wikidataRules('professions', t.wikidataId),
   ],
 );
 
 /** Art movements and styles: Baroque, Ukiyo-e, Impressionism… */
 export const styles = pgTable(
   'styles',
-  { id: id(), slug: text('slug').notNull(), names: names() },
+  {
+    id: id(),
+    slug: text('slug').notNull(),
+    names: names(),
+    wikidataId: wikidataId(),
+  },
   (t) => [
     uniqueIndex('styles_slug_key').on(t.slug),
     hasEnglishName('styles', t.names),
+    ...wikidataRules('styles', t.wikidataId),
   ],
 );
 
@@ -78,10 +116,16 @@ export const artTypes = pgTable(
 /** Free tags for artists and paintings; a painting weighs each of its keywords. */
 export const keywords = pgTable(
   'keywords',
-  { id: id(), slug: text('slug').notNull(), names: names() },
+  {
+    id: id(),
+    slug: text('slug').notNull(),
+    names: names(),
+    wikidataId: wikidataId(),
+  },
   (t) => [
     uniqueIndex('keywords_slug_key').on(t.slug),
     hasEnglishName('keywords', t.names),
+    ...wikidataRules('keywords', t.wikidataId),
   ],
 );
 
@@ -91,10 +135,16 @@ export const keywords = pgTable(
  */
 export const moods = pgTable(
   'moods',
-  { id: id(), slug: text('slug').notNull(), names: names() },
+  {
+    id: id(),
+    slug: text('slug').notNull(),
+    names: names(),
+    wikidataId: wikidataId(),
+  },
   (t) => [
     uniqueIndex('moods_slug_key').on(t.slug),
     hasEnglishName('moods', t.names),
+    ...wikidataRules('moods', t.wikidataId),
   ],
 );
 

@@ -23,7 +23,14 @@ export class ArtistModel {
   @Field(() => Int, { nullable: true })
   deathYear: number | null;
 
-  // styles, countries, languages, keywords, professions, images, paintings: field resolvers.
+  @Field(() => String, {
+    nullable: true,
+    description: 'Wikidata item id, e.g. Q5582',
+  })
+  wikidataId: string | null;
+
+  // styles, countries, languages, keywords, professions, images, sources, related artists,
+  // paintings: field resolvers.
 
   /** The locale the nested fields are resolved in (not exposed). */
   locale: string;

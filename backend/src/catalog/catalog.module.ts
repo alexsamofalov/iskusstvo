@@ -6,10 +6,12 @@ import { LookupsModule } from './lookups/lookups.module.js';
 import { MediaModule } from './media/media.module.js';
 import { MusicModule } from './music/music.module.js';
 import { PaintingsModule } from './paintings/paintings.module.js';
+import { SourcesModule } from './sources/sources.module.js';
 
 const FEATURES = [
   LookupsModule,
   MediaModule,
+  SourcesModule,
   ArtistsModule,
   PaintingsModule,
   MusicModule,

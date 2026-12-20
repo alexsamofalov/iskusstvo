@@ -1,7 +1,12 @@
+import { eq } from 'drizzle-orm';
 import type { Database } from '../../src/db/db.module.js';
 import {
   artTypes,
   artistProfessions,
+  artistRelations,
+  artistSources,
+  museums,
+  paintingSources,
   artistCountries,
   artistImages,
   artistKeywords,
@@ -34,7 +39,10 @@ import {
  * - Tolstoy (ru only, writer, writes in Russian), no paintings;
  * - an anonymous, undated icon with no artist and no translation;
  * - art types painting, graphic art and music: Baroque applies to painting and music, Ukiyo-e
- *   to painting and graphic art.
+ *   to painting and graphic art;
+ * - provenance: the Mauritshuis (Dutch Republic) keeps the Pearl, which has its medium, size,
+ *   inventory number, Wikidata id and two sources; Vermeer has a Wikidata source and Hokusai
+ *   as a (made-up) teacher; the Pearl's image is public domain.
  */
 export async function seedCatalog(db: Database) {
   await db.insert(languages).values([
@@ -148,6 +156,9 @@ export async function seedCatalog(db: Database) {
         height: 937,
         ratio: 800 / 937,
         image: 'images/pearl/image.00000001.avif',
+        license: 'pd',
+        credit: 'Mauritshuis',
+        sourcePageUrl: 'https://commons.wikimedia.org/wiki/File:Pearl.jpg',
       },
       { originalUrl: 'https://example.com/hokusai.jpg' },
       { originalUrl: 'https://example.com/hokusai-sketch.jpg' },
@@ -157,6 +168,16 @@ export async function seedCatalog(db: Database) {
     { artistId: hokusai.id, imageId: hokusaiSketch.id, position: 1 },
     { artistId: hokusai.id, imageId: hokusaiPortrait.id, position: 0 },
   ]);
+
+  const [mauritshuis] = await db
+    .insert(museums)
+    .values({
+      slug: 'mauritshuis',
+      names: { en: 'Mauritshuis', ru: 'Маурицхёйс' },
+      countryId: dutchRepublic.id,
+      wikidataId: 'Q221092',
+    })
+    .returning();
 
   const insertPainting = async (
     slug: string,
@@ -180,6 +201,16 @@ export async function seedCatalog(db: Database) {
     [1665, 1665],
     pearlImage.id,
   );
+  await db
+    .update(paintings)
+    .set({
+      widthCm: 39,
+      heightCm: 44.5,
+      museumId: mauritshuis.id,
+      inventoryNumber: '670',
+      wikidataId: 'Q185372',
+    })
+    .where(eq(paintings.id, pearl.id));
   const milkmaid = await insertPainting('the-milkmaid', [1657, 1658]);
   const wave = await insertPainting('the-great-wave', [1830, 1832]);
   const icon = await insertPainting('anonymous-icon', null);
@@ -189,11 +220,13 @@ export async function seedCatalog(db: Database) {
       locale: 'en',
       name: 'Girl with a Pearl Earring',
       description: 'A girl in a turban.',
+      medium: 'Oil on canvas',
     },
     {
       ownerId: pearl.id,
       locale: 'ru',
       name: 'Девушка с жемчужной серёжкой',
+      medium: 'Холст, масло',
     },
     { ownerId: milkmaid.id, locale: 'en', name: 'The Milkmaid' },
     {
@@ -224,10 +257,36 @@ export async function seedCatalog(db: Database) {
     { ownerId: wave.id, targetId: wavesKeyword.id, weight: 5 },
   ]);
 
+  await db.insert(paintingSources).values([
+    {
+      ownerId: pearl.id,
+      source: 'wikidata',
+      externalId: 'Q185372',
+      url: 'https://www.wikidata.org/wiki/Q185372',
+    },
+    { ownerId: pearl.id, source: 'mauritshuis', externalId: '670' },
+  ]);
+  await db
+    .update(artists)
+    .set({ wikidataId: 'Q41264' })
+    .where(eq(artists.id, vermeer.id));
+  await db.insert(artistSources).values({
+    ownerId: vermeer.id,
+    source: 'wikidata',
+    externalId: 'Q41264',
+    url: 'https://www.wikidata.org/wiki/Q41264',
+  });
+  await db.insert(artistRelations).values({
+    artistId: vermeer.id,
+    relatedArtistId: hokusai.id,
+    kind: 'teacher',
+  });
+
   return {
     artists: { vermeer, hokusai, tolstoy },
     paintings: { pearl, milkmaid, wave, icon },
     images: { pearlImage, hokusaiPortrait, hokusaiSketch },
     moods: { calm, dramatic },
+    museums: { mauritshuis },
   };
 }

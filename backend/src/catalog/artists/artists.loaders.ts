@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { ImageUpload } from '../../db/schema/index.js';
+import type { ArtistRelation, ImageUpload } from '../../db/schema/index.js';
 import type { CatalogLanguage } from '../shared/catalog.types.js';
 import type { WorkKind } from '../shared/links.js';
 import { batch, keyed, RequestLoaders } from '../shared/request-loaders.js';
@@ -22,6 +22,15 @@ function createArtistsLoaders(repo: ArtistsRepository, locale: string) {
       [],
     ),
     images: batch<ImageUpload[]>((ids) => repo.imagesByArtist(ids), []),
+    /** Keyed by "teacher:forward", "influence:backward"…: see relatedArtists. */
+    related: keyed((key: `${ArtistRelation}:${'forward' | 'backward'}`) => {
+      const [kind, direction] = key.split(':') as [ArtistRelation, string];
+      return batch<LocalizedArtist[]>(
+        (ids) =>
+          repo.relatedArtists(kind, direction === 'forward', ids, locale),
+        [],
+      );
+    }),
   };
 }
 

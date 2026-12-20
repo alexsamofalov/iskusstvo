@@ -351,4 +351,81 @@ describe('Catalog GraphQL API (e2e)', () => {
       extensions: { code: 'BAD_USER_INPUT' },
     });
   });
+
+  it('returns provenance: facts, museum, sources, image rights and related artists', async () => {
+    const res = await gql<{
+      painting: Record<string, unknown>;
+      artist: Record<string, unknown>;
+      museums: unknown[];
+      paintings: { edges: { node: { slug: string } }[] };
+    }>(`{
+      painting(slug: "girl-with-a-pearl-earring", locale: "ru") {
+        medium inventoryNumber wikidataId
+        dimensions { widthCm heightCm }
+        museum { slug name wikidataId country { slug } }
+        sources { source externalId url }
+        image { license credit sourcePageUrl }
+      }
+      artist(slug: "johannes-vermeer") {
+        wikidataId
+        sources { source externalId }
+        teachers { slug }
+        students { slug }
+        influencedBy { slug }
+        influenced { slug }
+      }
+      museums(locale: "ru") { slug name }
+      paintings(filter: { museum: "mauritshuis" }) { edges { node { slug } } }
+    }`);
+    expect(res.errors).toBeUndefined();
+    expect(res.data!.painting).toEqual({
+      medium: 'Холст, масло',
+      inventoryNumber: '670',
+      wikidataId: 'Q185372',
+      dimensions: { widthCm: 39, heightCm: 44.5 },
+      museum: {
+        slug: 'mauritshuis',
+        name: 'Маурицхёйс',
+        wikidataId: 'Q221092',
+        country: { slug: 'dutch-republic' },
+      },
+      sources: [
+        { source: 'mauritshuis', externalId: '670', url: null },
+        {
+          source: 'wikidata',
+          externalId: 'Q185372',
+          url: 'https://www.wikidata.org/wiki/Q185372',
+        },
+      ],
+      image: {
+        license: 'PD',
+        credit: 'Mauritshuis',
+        sourcePageUrl: 'https://commons.wikimedia.org/wiki/File:Pearl.jpg',
+      },
+    });
+    expect(res.data!.artist).toEqual({
+      wikidataId: 'Q41264',
+      sources: [{ source: 'wikidata', externalId: 'Q41264' }],
+      teachers: [{ slug: 'katsushika-hokusai' }],
+      students: [],
+      influencedBy: [],
+      influenced: [],
+    });
+    expect(res.data!.museums).toEqual([
+      { slug: 'mauritshuis', name: 'Маурицхёйс' },
+    ]);
+    expect(res.data!.paintings.edges).toEqual([
+      { node: { slug: 'girl-with-a-pearl-earring' } },
+    ]);
+
+    const milkmaid = await gql<{ painting: Record<string, unknown> }>(
+      `{ painting(slug: "the-milkmaid") { medium dimensions { widthCm } museum { slug } sources { source } } }`,
+    );
+    expect(milkmaid.data!.painting).toEqual({
+      medium: null,
+      dimensions: null,
+      museum: null,
+      sources: [],
+    });
+  });
 });

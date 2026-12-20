@@ -31,7 +31,8 @@ audio/  documents/  mp3 and book file import: a probe + a definition for media-i
                     and their GraphQL type
 catalog/            the read-only catalog, one folder per feature:
   shared/           types, kind-keyed link tables, query helpers, GraphQL helpers, loaders base
-  lookups/  media/  styles, moods, keywords, languages… / imported files by id
+  lookups/  media/  styles, moods, museums, keywords, languages… / imported files by id
+  sources/          where artists and paintings came from (provenance)
   artists/  paintings/  music/  literature/  books/
 cli.ts              `cli images:import | audio:import | documents:import`
 ```
@@ -205,6 +206,7 @@ Poems have the same translations, styles, keywords and moods tables as novels (`
   - Short labels of lookups (styles, moods, countries, keywords, professions, art types, music genres, languages) are a `names` jsonb, e.g. `{"en": "Baroque", "ru": "Барокко"}`.
   - English is the required fallback.
 - **Professions and art types:** `professions` is what an artist does (painter, writer, poet…); `art_types` are kinds of art (painting, music, novel, poem, film…). `style_art_types` says which kinds of art a style applies to: Romanticism → painting, music, novel, poem; Ukiyo-e → painting, graphic art.
+- **Provenance:** artists, paintings, countries, styles, keywords, moods, professions and museums can carry a `wikidata_id` (Q-id, unique): the key that merges what several sources say about one thing. `artist_sources` and `painting_sources` keep each record a row came from (Wikidata item, museum object, Wikipedia article as `en:Title`…), unique by (source, external id). A painting has its `medium` (translated), `width_cm`/`height_cm`, `museum_id` (the `museums` lookup) and `inventory_number`; an image its `license` (`pd` or `cc0`), `credit` and `source_page_url`. `artist_relations` links teachers and influences (`teacher`, `influence`), read both ways in GraphQL (`teachers`/`students`, `influencedBy`/`influenced`).
 - **Moods:** `moods` (calm, joyful, melancholic…) are shared by every kind of work, so one mood finds paintings, music, novels and poems alike. A work can have several (`painting_moods`, `music_track_moods`, `novel_moods`, `poem_moods`).
 - **Music:** tracks reuse artists, styles, keywords (weighted per track, like paintings) and languages (what a track is sung in; none means instrumental), and add `music_genres` (classical, opera, jazz…). A track's mp3 is an `audio_uploads` row (see Audio import); one file belongs to one track. Albums come later.
 - **Literature:**
@@ -257,7 +259,7 @@ The GraphQL API is read-only and public. Every query takes an optional `locale` 
 }
 ```
 
-Lists are newest first and paged by cursor (`first`, `after`). Artists can be filtered by `style`, `profession`, `country`, `keyword` and `language`; paintings by `artist`, `style`, `keyword`, `mood` and an overlapping `yearFrom`/`yearTo` range; music tracks by `artist`, `style`, `genre`, `keyword`, `mood`, `language` and years; novels and poems by `artist`, `style`, `keyword`, `mood`, original `language` and years; books by `language` and the `novel` or `poem` they contain. `styles` lists every style, or with `artType` only the styles of that kind of art; `Style.artTypes` is also available on the styles of artists and paintings. Lookup lists are sorted by English name. Nested fields are batched per request with DataLoader, so a page costs a fixed number of queries whatever its size.
+Lists are newest first and paged by cursor (`first`, `after`). Artists can be filtered by `style`, `profession`, `country`, `keyword` and `language`; paintings by `artist`, `style`, `keyword`, `mood`, `museum` and an overlapping `yearFrom`/`yearTo` range; music tracks by `artist`, `style`, `genre`, `keyword`, `mood`, `language` and years; novels and poems by `artist`, `style`, `keyword`, `mood`, original `language` and years; books by `language` and the `novel` or `poem` they contain. `styles` lists every style, or with `artType` only the styles of that kind of art; `Style.artTypes` is also available on the styles of artists and paintings. Lookup lists are sorted by English name. Nested fields are batched per request with DataLoader, so a page costs a fixed number of queries whatever its size.
 
 ## Operations
 

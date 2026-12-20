@@ -24,6 +24,9 @@ export function imageRow(overrides: Partial<ImageUpload> = {}): ImageUpload {
     imageSocial: null,
     desktopThumb: null,
     mobileThumb: null,
+    license: null,
+    credit: null,
+    sourcePageUrl: null,
     updatedAt: now,
     ...overrides,
   };
