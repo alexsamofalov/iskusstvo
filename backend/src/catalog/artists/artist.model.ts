@@ -29,6 +29,13 @@ export class ArtistModel {
   })
   wikidataId: string | null;
 
+  @Field(() => Int, {
+    nullable: true,
+    description:
+      "Place on the list of the world's top painters (1 first), by Wikipedia coverage",
+  })
+  topRank: number | null;
+
   // styles, countries, languages, keywords, professions, images, sources, related artists,
   // paintings: field resolvers.
 

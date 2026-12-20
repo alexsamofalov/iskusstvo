@@ -55,6 +55,11 @@ type Artist {
   """Who taught this artist"""
   teachers: [Artist!]!
 
+  """
+  Place on the list of the world's top painters (1 first), by Wikipedia coverage
+  """
+  topRank: Int
+
   """Wikidata item id, e.g. Q5582"""
   wikidataId: String
 }

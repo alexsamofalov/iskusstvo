@@ -1,4 +1,5 @@
-import { runScrapePaintings } from './scrape-command.js';
+import type { RankedPainter } from '../scraping/painters/painter-ranking.js';
+import { runScrapePainters, runScrapePaintings } from './scrape-command.js';
 
 function deps() {
   const lines: string[] = [];
@@ -85,5 +86,80 @@ describe('scrape:paintings', () => {
     const d = deps();
     expect(await runScrapePaintings(['-h'], d)).toBe(0);
     expect(d.lines[0]).toContain('Usage: cli scrape:paintings');
+  });
+});
+
+const painter = (rank: number): RankedPainter => ({
+  qid: `Q${rank}`,
+  name: `P${rank}`,
+  sitelinks: 100 - rank,
+  works: 10,
+  region: 'western-europe',
+  rank,
+  reason: 'global',
+});
+
+function painterDeps(list = [painter(1), painter(2), painter(3)]) {
+  const lines: string[] = [];
+  return {
+    lines,
+    rank: vi.fn().mockResolvedValue(list),
+    readList: vi.fn().mockResolvedValue(list),
+    writeList: vi.fn().mockResolvedValue(undefined),
+    summarize: vi.fn().mockReturnValue(['summary']),
+    queuePainters: vi.fn().mockResolvedValue(1),
+    waitForIdle: vi.fn().mockResolvedValue(undefined),
+    out: (l: string) => lines.push(l),
+    err: (l: string) => lines.push(l),
+  };
+}
+
+describe('scrape:painters', () => {
+  it('ranks, saves the list, prints the summary and queues it', async () => {
+    const d = painterDeps();
+    expect(await runScrapePainters(['-n', '3', '--wait'], d)).toBe(0);
+    expect(d.rank).toHaveBeenCalledWith(3, expect.any(Function));
+    expect(d.writeList).toHaveBeenCalledWith([
+      painter(1),
+      painter(2),
+      painter(3),
+    ]);
+    expect(d.queuePainters).toHaveBeenCalledWith(expect.any(Array), false);
+    expect(d.waitForIdle).toHaveBeenCalled();
+    expect(d.lines).toContain('summary');
+  });
+
+  it('reads the saved list with --from-file, cut to --limit', async () => {
+    const d = painterDeps();
+    expect(
+      await runScrapePainters(['--from-file', '-n', '2', '--force'], d),
+    ).toBe(0);
+    expect(d.rank).not.toHaveBeenCalled();
+    expect(d.writeList).not.toHaveBeenCalled();
+    expect(d.queuePainters).toHaveBeenCalledWith(
+      [painter(1), painter(2)],
+      true,
+    );
+  });
+
+  it('queues nothing on --dry-run', async () => {
+    const d = painterDeps();
+    expect(await runScrapePainters(['--dry-run'], d)).toBe(0);
+    expect(d.writeList).toHaveBeenCalled();
+    expect(d.queuePainters).not.toHaveBeenCalled();
+  });
+
+  it('rejects a bad limit', async () => {
+    const d = painterDeps();
+    expect(await runScrapePainters(['-n', '0'], d)).toBe(2);
+    expect(await runScrapePainters(['--nope'], d)).toBe(2);
+    expect(d.rank).not.toHaveBeenCalled();
+  });
+
+  it('reports a failure', async () => {
+    const d = painterDeps();
+    d.rank.mockRejectedValue(new Error('SPARQL timeout'));
+    expect(await runScrapePainters([], d)).toBe(1);
+    expect(d.lines).toContain('SPARQL timeout');
   });
 });

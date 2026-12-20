@@ -1,0 +1,51 @@
+import { vol } from './painter-list.spec-fs.js';
+import { readCurated, readList, summarize, writeList } from './painter-list.js';
+import type { RankedPainter } from './painter-ranking.js';
+
+vi.mock('node:fs', () => ({ existsSync: (p: string) => vol.has(p) }));
+vi.mock('node:fs/promises', () => ({
+  readFile: async (p: string) => vol.get(p),
+  writeFile: async (p: string, s: string) => void vol.set(p, s),
+}));
+
+const p = (
+  qid: string,
+  region: RankedPainter['region'],
+  iso?: string,
+): RankedPainter => ({
+  qid,
+  name: qid,
+  sitelinks: 1,
+  works: 1,
+  region,
+  iso,
+  rank: 1,
+  reason: 'global',
+});
+
+describe('painter list file', () => {
+  beforeEach(() => vol.clear());
+
+  it('writes one painter per line and reads it back', async () => {
+    const list = [p('Q1', 'east-asia', 'JP'), p('Q2', 'western-europe', 'FR')];
+    await writeList(list);
+    const [text] = [...vol.values()];
+    expect(text!.split('\n')).toHaveLength(5);
+    await expect(readList()).resolves.toEqual(list);
+  });
+
+  it('reads no curated painters when the file is missing', async () => {
+    await expect(readCurated()).resolves.toEqual([]);
+  });
+
+  it('summarizes by reason, region and country', () => {
+    const lines = summarize([
+      p('Q1', 'east-asia', 'JP'),
+      p('Q2', 'east-asia', 'JP'),
+      p('Q3', 'unknown'),
+    ]);
+    expect(lines[0]).toBe('3 painters (global 3)');
+    expect(lines).toContain(`  ${'east-asia'.padEnd(26)} 2`);
+    expect(lines).toContain(`  ${'??'.padEnd(26)} 1`);
+  });
+});

@@ -55,10 +55,15 @@ import-book: ## Queue book file imports (pdf, epub): make import-book url="https
 	docker compose exec api pnpm cli documents:import \
 		$(if $(retry),--retry-failed) $(if $(file),--file $(file)) $(url)
 
-scrape-paintings: ## Step 2: queue painters' paintings: make scrape-paintings [per-painter=30] [source=met] [painter=Q5582] [force=1] [wait=1]
+scrape-painters: ## Step 1: rank the top painters and queue their details: make scrape-painters [limit=1000] [from-file=1] [dry-run=1] [force=1] [wait=1]
+	docker compose exec api pnpm cli scrape:painters \
+		$(if $(limit),--limit $(limit)) $(if $(from-file),--from-file) $(if $(dry-run),--dry-run) \
+		$(if $(force),--force) $(if $(wait),--wait)
+
+scrape-paintings: ## Step 2: queue painters' paintings: make scrape-paintings [per-painter=30] [source=met] [painter=Q5582] [top=100] [force=1] [wait=1]
 	docker compose exec api pnpm cli scrape:paintings \
 		$(if $(per-painter),--per-painter $(per-painter)) $(if $(source),--source $(source)) \
-		$(if $(painter),--painter $(painter)) $(if $(force),--force) $(if $(wait),--wait)
+		$(if $(painter),--painter $(painter)) $(if $(top),--top $(top)) $(if $(force),--force) $(if $(wait),--wait)
 
 TEST_RUN = docker compose --progress quiet --profile test run --rm --build backend-test
 

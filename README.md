@@ -160,9 +160,20 @@ make import-book url="https://s3.iskusstvo.test/media/raw/uploads/book.epub"
 Painters and paintings come from open sources (Wikidata, museum open-access APIs). Each source implements one interface (`PaintingSource` in `src/scraping/painting-source.ts`: a painter's paintings, a page at a time) and only maps its records to `ScrapedPainting`; it never writes to the database.
 
 ```bash
-make scrape-paintings per-painter=30 wait=1        # step 2: every painter, every source
+make scrape-painters wait=1                        # step 1: rank the top 1000 painters, fetch their details
+make scrape-painters dry-run=1                     # only make the list (backend/data/painters.json)
+make scrape-painters from-file=1                   # queue the saved list again, without ranking
+make scrape-paintings per-painter=30 wait=1        # step 2: every ranked painter, every source
+make scrape-paintings top=100 per-painter=10       # the first 100 of the list
 make scrape-paintings source=met painter=Q5582     # one source, one painter (Wikidata id)
 ```
+
+**Step 1, the painter list** (`src/scraping/painters/`, about 3 minutes to rank, 6 to fetch):
+
+- **Ranking:** Wikidata painters and printmakers with more than 10 Wikipedia articles, ranked by that count (`artists.popularity`). A painter needs paintings with an image on Wikidata to count: 5 in Western Europe and North America, 3 in Eastern Europe, 1 elsewhere, where fewer paintings have items. This keeps out the famous for something else.
+- **The whole world:** about 600 places go to the global ranking. Each other region has places of its own (`REGION_QUOTAS` in `regions.ts`: Eastern Europe 110, East Asia 90…). A region with fewer painters gives its places back. `backend/data/painters-extra.json` adds the masters Wikipedia under-counts (Chinese, Persian, Mughal, African, Latin American…), each with a note. The region comes from the country that citizenship, birth place, death place and the state's capital agree on.
+- **List:** `backend/data/painters.json`, one painter per line with rank, region and why they are on it. `artists.top_rank` keeps the place, and a painter who drops off the list loses it. The CLI prints the count per region and per country.
+- **Details** (`painter-scrape` queue, 50 painters a job): names in every catalog language (Wikidata's `mul` names stand in for English), birth and death years, countries, professions, movements (styles), genres (keywords), a public-domain or CC0 portrait from Commons, and sources (Wikidata, each Wikipedia article, Getty ULAN, RKD). A painter already in the catalog is matched by Wikidata id or name, and keeps the facts it has. Once every batch is done, one job links teachers and influences among the painters we have.
 
 - **Queue:** `painting-scrape` (Bull Board). One job is one page of one painter from one source; it queues the next page until `per-painter` paintings were taken. Job ids make a re-run a no-op; `force=1` runs again.
 - **Politeness:** every API request waits for its host's slot (one a second by default, shared by all workers through Redis), sends `SCRAPER_USER_AGENT`, and retries network errors, 429 and 5xx with backoff (Retry-After honoured). Set `SCRAPER_USER_AGENT` to something with a contact, as Wikimedia asks.

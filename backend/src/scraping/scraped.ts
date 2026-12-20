@@ -22,6 +22,8 @@ export interface TermRef {
   /** Defaults to the slug of the English name. */
   slug?: string;
   names: Names;
+  /** Countries only: ISO 3166-1 alpha-2, matched before the slug. */
+  isoCode?: string;
 }
 
 export interface KeywordRef extends TermRef {

@@ -15,9 +15,22 @@ import { DocumentModule } from './documents/document.module.js';
 import { ImagesModule } from './images/images.module.js';
 import { ImagesService } from './images/images.service.js';
 import {
+  runScrapePainters,
   runScrapePaintings,
+  SCRAPE_PAINTERS_USAGE,
   SCRAPE_PAINTINGS_USAGE,
 } from './cli/scrape-command.js';
+import {
+  readCurated,
+  readList,
+  summarize,
+  writeList,
+} from './scraping/painters/painter-list.js';
+import {
+  PainterRanking,
+  selectPainters,
+} from './scraping/painters/painter-ranking.js';
+import { PaintersRepository } from './scraping/painters.repository.js';
 import { ScrapingModule } from './scraping/scraping.module.js';
 import { ScrapingService } from './scraping/scraping.service.js';
 
@@ -67,6 +80,33 @@ const TASKS: Record<
   string,
   { usage: string; run: (app: CliApp, args: string[]) => Promise<number> }
 > = {
+  'scrape:painters': {
+    usage: SCRAPE_PAINTERS_USAGE,
+    run: (app, args) => {
+      const scraping = app.get(ScrapingService);
+      return runScrapePainters(args, {
+        rank: async (limit, progress) => {
+          const curated = await readCurated();
+          const candidates = await app.get(PainterRanking).fetchCandidates(
+            10,
+            curated.map((c) => c.qid),
+            progress,
+          );
+          return selectPainters(candidates, curated, limit);
+        },
+        readList,
+        writeList,
+        summarize,
+        queuePainters: async (list, force) => {
+          await app
+            .get(PaintersRepository)
+            .clearRanksExcept(list.map((p) => p.qid));
+          return scraping.queuePainters(list, force);
+        },
+        waitForIdle: (p) => scraping.waitForIdle(p, 5000, 'painters'),
+      });
+    },
+  },
   'scrape:paintings': {
     usage: SCRAPE_PAINTINGS_USAGE,
     run: (app, args) => {

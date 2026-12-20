@@ -1,0 +1,702 @@
+[
+  {
+    "qid": "Q378555",
+    "name": "Gu Kaizhi",
+    "note": "Chinese master; few Wikipedia editions, central to China's art"
+  },
+  {
+    "qid": "Q1278559",
+    "name": "Fan Kuan",
+    "note": "Chinese master; few Wikipedia editions, central to China's art"
+  },
+  {
+    "qid": "Q536645",
+    "name": "Guo Xi",
+    "note": "Chinese master; few Wikipedia editions, central to China's art"
+  },
+  {
+    "qid": "Q197342",
+    "name": "Zhang Zeduan",
+    "note": "Chinese master; few Wikipedia editions, central to China's art"
+  },
+  {
+    "qid": "Q433603",
+    "name": "Ma Yuan",
+    "note": "Chinese master; few Wikipedia editions, central to China's art"
+  },
+  {
+    "qid": "Q1360244",
+    "name": "Xia Gui",
+    "note": "Chinese master; few Wikipedia editions, central to China's art"
+  },
+  {
+    "qid": "Q320129",
+    "name": "Mi Fu",
+    "note": "Chinese master; few Wikipedia editions, central to China's art"
+  },
+  {
+    "qid": "Q702525",
+    "name": "Huang Gongwang",
+    "note": "Chinese master; few Wikipedia editions, central to China's art"
+  },
+  {
+    "qid": "Q731030",
+    "name": "Ni Zan",
+    "note": "Chinese master; few Wikipedia editions, central to China's art"
+  },
+  {
+    "qid": "Q700903",
+    "name": "Wang Meng",
+    "note": "Chinese master; few Wikipedia editions, central to China's art"
+  },
+  {
+    "qid": "Q704735",
+    "name": "Wu Zhen",
+    "note": "Chinese master; few Wikipedia editions, central to China's art"
+  },
+  {
+    "qid": "Q558863",
+    "name": "Shen Zhou",
+    "note": "Chinese master; few Wikipedia editions, central to China's art"
+  },
+  {
+    "qid": "Q306673",
+    "name": "Wen Zhengming",
+    "note": "Chinese master; few Wikipedia editions, central to China's art"
+  },
+  {
+    "qid": "Q769372",
+    "name": "Qiu Ying",
+    "note": "Chinese master; few Wikipedia editions, central to China's art"
+  },
+  {
+    "qid": "Q537211",
+    "name": "Dong Qichang",
+    "note": "Chinese master; few Wikipedia editions, central to China's art"
+  },
+  {
+    "qid": "Q198097",
+    "name": "Bada Shanren",
+    "note": "Chinese master; few Wikipedia editions, central to China's art"
+  },
+  {
+    "qid": "Q469439",
+    "name": "Shitao",
+    "note": "Chinese master; few Wikipedia editions, central to China's art"
+  },
+  {
+    "qid": "Q3028266",
+    "name": "Ren Bonian",
+    "note": "Chinese master; few Wikipedia editions, central to China's art"
+  },
+  {
+    "qid": "Q715400",
+    "name": "Wu Changshuo",
+    "note": "Chinese master; few Wikipedia editions, central to China's art"
+  },
+  {
+    "qid": "Q369608",
+    "name": "Qi Baishi",
+    "note": "Chinese master; few Wikipedia editions, central to China's art"
+  },
+  {
+    "qid": "Q714152",
+    "name": "Xu Beihong",
+    "note": "Chinese master; few Wikipedia editions, central to China's art"
+  },
+  {
+    "qid": "Q163298",
+    "name": "Zhang Daqian",
+    "note": "Chinese master; few Wikipedia editions, central to China's art"
+  },
+  {
+    "qid": "Q715837",
+    "name": "Huang Binhong",
+    "note": "Chinese master; few Wikipedia editions, central to China's art"
+  },
+  {
+    "qid": "Q1472354",
+    "name": "Fu Baoshi",
+    "note": "Chinese master; few Wikipedia editions, central to China's art"
+  },
+  {
+    "qid": "Q3272835",
+    "name": "Pan Tianshou",
+    "note": "Chinese master; few Wikipedia editions, central to China's art"
+  },
+  {
+    "qid": "Q986362",
+    "name": "Lin Fengmian",
+    "note": "Chinese master; few Wikipedia editions, central to China's art"
+  },
+  {
+    "qid": "Q458671",
+    "name": "Giuseppe Castiglione",
+    "note": "Chinese master; few Wikipedia editions, central to China's art"
+  },
+  {
+    "qid": "Q48514",
+    "name": "Sesshū Tōyō",
+    "note": "Japanese master; few Wikipedia editions, central to Japan's art"
+  },
+  {
+    "qid": "Q536696",
+    "name": "Kanō Eitoku",
+    "note": "Japanese master; few Wikipedia editions, central to Japan's art"
+  },
+  {
+    "qid": "Q719668",
+    "name": "Hasegawa Tōhaku",
+    "note": "Japanese master; few Wikipedia editions, central to Japan's art"
+  },
+  {
+    "qid": "Q1281252",
+    "name": "Tawaraya Sotatsu",
+    "note": "Japanese master; few Wikipedia editions, central to Japan's art"
+  },
+  {
+    "qid": "Q952938",
+    "name": "Ogata Kōrin",
+    "note": "Japanese master; few Wikipedia editions, central to Japan's art"
+  },
+  {
+    "qid": "Q1240575",
+    "name": "Itō Jakuchū",
+    "note": "Japanese master; few Wikipedia editions, central to Japan's art"
+  },
+  {
+    "qid": "Q405444",
+    "name": "Maruyama Ōkyo",
+    "note": "Japanese master; few Wikipedia editions, central to Japan's art"
+  },
+  {
+    "qid": "Q2661041",
+    "name": "Ike no Taiga",
+    "note": "Japanese master; few Wikipedia editions, central to Japan's art"
+  },
+  {
+    "qid": "Q3076703",
+    "name": "Soga Shōhaku",
+    "note": "Japanese master; few Wikipedia editions, central to Japan's art"
+  },
+  {
+    "qid": "Q360978",
+    "name": "Suzuki Harunobu",
+    "note": "Japanese master; few Wikipedia editions, central to Japan's art"
+  },
+  {
+    "qid": "Q361174",
+    "name": "Tōshūsai Sharaku",
+    "note": "Japanese master; few Wikipedia editions, central to Japan's art"
+  },
+  {
+    "qid": "Q317736",
+    "name": "Utagawa Kuniyoshi",
+    "note": "Japanese master; few Wikipedia editions, central to Japan's art"
+  },
+  {
+    "qid": "Q2838030",
+    "name": "Kawanabe Kyōsai",
+    "note": "Japanese master; few Wikipedia editions, central to Japan's art"
+  },
+  {
+    "qid": "Q467337",
+    "name": "Tsukioka Yoshitoshi",
+    "note": "Japanese master; few Wikipedia editions, central to Japan's art"
+  },
+  {
+    "qid": "Q2034441",
+    "name": "Yokoyama Taikan",
+    "note": "Japanese master; few Wikipedia editions, central to Japan's art"
+  },
+  {
+    "qid": "Q344166",
+    "name": "Kawase Hasui",
+    "note": "Japanese master; few Wikipedia editions, central to Japan's art"
+  },
+  {
+    "qid": "Q2113595",
+    "name": "Hishida Shunsō",
+    "note": "Japanese master; few Wikipedia editions, central to Japan's art"
+  },
+  {
+    "qid": "Q910913",
+    "name": "Seiki Kuroda",
+    "note": "Japanese master; few Wikipedia editions, central to Japan's art"
+  },
+  {
+    "qid": "Q494712",
+    "name": "Kim Hong-do",
+    "note": "Korean master (Joseon or modern); few Wikipedia editions, central to Korea's art"
+  },
+  {
+    "qid": "Q489785",
+    "name": "Jeong Seon",
+    "note": "Korean master (Joseon or modern); few Wikipedia editions, central to Korea's art"
+  },
+  {
+    "qid": "Q484262",
+    "name": "Shin Yun-bok",
+    "note": "Korean master (Joseon or modern); few Wikipedia editions, central to Korea's art"
+  },
+  {
+    "qid": "Q701063",
+    "name": "Jang Seung-eop",
+    "note": "Korean master (Joseon or modern); few Wikipedia editions, central to Korea's art"
+  },
+  {
+    "qid": "Q1036353",
+    "name": "An Gyeon",
+    "note": "Korean master (Joseon or modern); few Wikipedia editions, central to Korea's art"
+  },
+  {
+    "qid": "Q626484",
+    "name": "Kim Jeong-hui",
+    "note": "Korean master (Joseon or modern); few Wikipedia editions, central to Korea's art"
+  },
+  {
+    "qid": "Q3789181",
+    "name": "Lee Jung-seob",
+    "note": "Korean master (Joseon or modern); few Wikipedia editions, central to Korea's art"
+  },
+  {
+    "qid": "Q7138062",
+    "name": "Park Su-geun",
+    "note": "Korean master (Joseon or modern); few Wikipedia editions, central to Korea's art"
+  },
+  {
+    "qid": "Q150312",
+    "name": "Amrita Sher-Gil",
+    "note": "Indian master (Mughal, Pahari, Bengal School or modern); few Wikipedia editions, central to India's art"
+  },
+  {
+    "qid": "Q3348980",
+    "name": "Nandalal Bose",
+    "note": "Indian master (Mughal, Pahari, Bengal School or modern); few Wikipedia editions, central to India's art"
+  },
+  {
+    "qid": "Q3595454",
+    "name": "Jamini Roy",
+    "note": "Indian master (Mughal, Pahari, Bengal School or modern); few Wikipedia editions, central to India's art"
+  },
+  {
+    "qid": "Q2502664",
+    "name": "Ustad Mansur",
+    "note": "Indian master (Mughal, Pahari, Bengal School or modern); few Wikipedia editions, central to India's art"
+  },
+  {
+    "qid": "Q856754",
+    "name": "Bichitr",
+    "note": "Indian master (Mughal, Pahari, Bengal School or modern); few Wikipedia editions, central to India's art"
+  },
+  {
+    "qid": "Q5588580",
+    "name": "Govardhan",
+    "note": "Indian master (Mughal, Pahari, Bengal School or modern); few Wikipedia editions, central to India's art"
+  },
+  {
+    "qid": "Q6752753",
+    "name": "Daswanth",
+    "note": "Indian master (Mughal, Pahari, Bengal School or modern); few Wikipedia editions, central to India's art"
+  },
+  {
+    "qid": "Q1252229",
+    "name": "Nainsukh",
+    "note": "Indian master (Mughal, Pahari, Bengal School or modern); few Wikipedia editions, central to India's art"
+  },
+  {
+    "qid": "Q691796",
+    "name": "Abanindranath Tagore",
+    "note": "Indian master (Mughal, Pahari, Bengal School or modern); few Wikipedia editions, central to India's art"
+  },
+  {
+    "qid": "Q3351097",
+    "name": "Gaganendranath Tagore",
+    "note": "Indian master (Mughal, Pahari, Bengal School or modern); few Wikipedia editions, central to India's art"
+  },
+  {
+    "qid": "Q333453",
+    "name": "Raja Ravi Varma",
+    "note": "Indian master (Mughal, Pahari, Bengal School or modern); few Wikipedia editions, central to India's art"
+  },
+  {
+    "qid": "Q28483",
+    "name": "Abdur Rahman Chughtai",
+    "note": "South Asian modern master; few Wikipedia editions, central to Pakistan's art"
+  },
+  {
+    "qid": "Q2443222",
+    "name": "Zainul Abedin",
+    "note": "South Asian modern master; few Wikipedia editions, central to Bangladesh's art"
+  },
+  {
+    "qid": "Q334875",
+    "name": "Kamāl ud-Dīn Behzād",
+    "note": "Persian master; few Wikipedia editions, central to Iran's art"
+  },
+  {
+    "qid": "Q6712884",
+    "name": "Sultan Muhammad",
+    "note": "Persian master; few Wikipedia editions, central to Iran's art"
+  },
+  {
+    "qid": "Q1937873",
+    "name": "Mir Sayyid Ali",
+    "note": "Persian master; few Wikipedia editions, central to Iran's art"
+  },
+  {
+    "qid": "Q307497",
+    "name": "Abd al-Samad",
+    "note": "Persian master; few Wikipedia editions, central to Iran's art"
+  },
+  {
+    "qid": "Q380726",
+    "name": "Reza Abbasi",
+    "note": "Persian master; few Wikipedia editions, central to Iran's art"
+  },
+  {
+    "qid": "Q1659496",
+    "name": "Kamal-ol-molk",
+    "note": "Persian master; few Wikipedia editions, central to Iran's art"
+  },
+  {
+    "qid": "Q4665830",
+    "name": "Levni",
+    "note": "Ottoman or Turkish master; few Wikipedia editions, central to Turkey's art"
+  },
+  {
+    "qid": "Q4115413",
+    "name": "Matrakçı Nasuh",
+    "note": "Ottoman or Turkish master; few Wikipedia editions, central to Turkey's art"
+  },
+  {
+    "qid": "Q1190012",
+    "name": "Osman Hamdi Bey",
+    "note": "Ottoman or Turkish master; few Wikipedia editions, central to Turkey's art"
+  },
+  {
+    "qid": "Q6103448",
+    "name": "İbrahim Çallı",
+    "note": "Ottoman or Turkish master; few Wikipedia editions, central to Turkey's art"
+  },
+  {
+    "qid": "Q2720307",
+    "name": "Jawad Saleem",
+    "note": "Arab modern master; few Wikipedia editions, central to Iraq's art"
+  },
+  {
+    "qid": "Q3041027",
+    "name": "Mohammed Racim",
+    "note": "North African master; few Wikipedia editions, central to Algeria's art"
+  },
+  {
+    "qid": "Q47737",
+    "name": "Gibran Khalil Gibran",
+    "note": "Arab master; few Wikipedia editions, central to Lebanon's art"
+  },
+  {
+    "qid": "Q4885605",
+    "name": "Ben Enwonwu",
+    "note": "African modern master; few Wikipedia editions, central to Nigeria's art"
+  },
+  {
+    "qid": "Q4697376",
+    "name": "Aina Onabolu",
+    "note": "African modern master; few Wikipedia editions, central to Nigeria's art"
+  },
+  {
+    "qid": "Q281203",
+    "name": "Irma Stern",
+    "note": "African master; few Wikipedia editions, central to South Africa's art"
+  },
+  {
+    "qid": "Q3103960",
+    "name": "Gerard Sekoto",
+    "note": "African master; few Wikipedia editions, central to South Africa's art"
+  },
+  {
+    "qid": "Q7192839",
+    "name": "Pieter Wenning",
+    "note": "African master; few Wikipedia editions, central to South Africa's art"
+  },
+  {
+    "qid": "Q3157630",
+    "name": "Jacob Hendrik Pierneef",
+    "note": "African master; few Wikipedia editions, central to South Africa's art"
+  },
+  {
+    "qid": "Q382165",
+    "name": "Afewerk Tekle",
+    "note": "African master; few Wikipedia editions, central to Ethiopia's art"
+  },
+  {
+    "qid": "Q18811024",
+    "name": "Gebre Kristos Desta",
+    "note": "African master; few Wikipedia editions, central to Ethiopia's art"
+  },
+  {
+    "qid": "Q2662098",
+    "name": "Ibrahim El-Salahi",
+    "note": "African modern master; few Wikipedia editions, central to Sudan's art"
+  },
+  {
+    "qid": "Q610971",
+    "name": "José María Velasco",
+    "note": "Mexican master; few Wikipedia editions, central to Mexico's art"
+  },
+  {
+    "qid": "Q432826",
+    "name": "Saturnino Herrán",
+    "note": "Mexican master; few Wikipedia editions, central to Mexico's art"
+  },
+  {
+    "qid": "Q266092",
+    "name": "Dr. Atl",
+    "note": "Mexican master; few Wikipedia editions, central to Mexico's art"
+  },
+  {
+    "qid": "Q690790",
+    "name": "Rufino Tamayo",
+    "note": "Mexican master; few Wikipedia editions, central to Mexico's art"
+  },
+  {
+    "qid": "Q16574734",
+    "name": "Hermenegildo Bustos",
+    "note": "Mexican master; few Wikipedia editions, central to Mexico's art"
+  },
+  {
+    "qid": "Q527206",
+    "name": "Miguel Cabrera",
+    "note": "Mexican master; few Wikipedia editions, central to Mexico's art"
+  },
+  {
+    "qid": "Q674866",
+    "name": "Cristóbal de Villalpando",
+    "note": "Mexican master; few Wikipedia editions, central to Mexico's art"
+  },
+  {
+    "qid": "Q319532",
+    "name": "Cândido Portinari",
+    "note": "Brazilian master; few Wikipedia editions, central to Brazil's art"
+  },
+  {
+    "qid": "Q465919",
+    "name": "Anita Malfatti",
+    "note": "Brazilian master; few Wikipedia editions, central to Brazil's art"
+  },
+  {
+    "qid": "Q569859",
+    "name": "José Ferraz de Almeida Júnior",
+    "note": "Brazilian master; few Wikipedia editions, central to Brazil's art"
+  },
+  {
+    "qid": "Q727060",
+    "name": "Victor Meirelles",
+    "note": "Brazilian master; few Wikipedia editions, central to Brazil's art"
+  },
+  {
+    "qid": "Q520713",
+    "name": "Joaquín Torres-García",
+    "note": "Latin American master; few Wikipedia editions, central to Uruguay's art"
+  },
+  {
+    "qid": "Q1388990",
+    "name": "Pedro Figari",
+    "note": "Latin American master; few Wikipedia editions, central to Uruguay's art"
+  },
+  {
+    "qid": "Q722644",
+    "name": "Juan Manuel Blanes",
+    "note": "Latin American master; few Wikipedia editions, central to Uruguay's art"
+  },
+  {
+    "qid": "Q474810",
+    "name": "Prilidiano Pueyrredón",
+    "note": "Latin American master; few Wikipedia editions, central to Argentina's art"
+  },
+  {
+    "qid": "Q2533231",
+    "name": "Cándido López",
+    "note": "Latin American master; few Wikipedia editions, central to Argentina's art"
+  },
+  {
+    "qid": "Q817352",
+    "name": "Benito Quinquela Martín",
+    "note": "Latin American master; few Wikipedia editions, central to Argentina's art"
+  },
+  {
+    "qid": "Q1435414",
+    "name": "Xul Solar",
+    "note": "Latin American master; few Wikipedia editions, central to Argentina's art"
+  },
+  {
+    "qid": "Q465342",
+    "name": "Wifredo Lam",
+    "note": "Caribbean master; few Wikipedia editions, central to Cuba's art"
+  },
+  {
+    "qid": "Q4348194",
+    "name": "Amelia Peláez",
+    "note": "Caribbean master; few Wikipedia editions, central to Cuba's art"
+  },
+  {
+    "qid": "Q715363",
+    "name": "Arturo Michelena",
+    "note": "Latin American master; few Wikipedia editions, central to Venezuela's art"
+  },
+  {
+    "qid": "Q655986",
+    "name": "Cristóbal Rojas",
+    "note": "Latin American master; few Wikipedia editions, central to Venezuela's art"
+  },
+  {
+    "qid": "Q2343025",
+    "name": "Armando Reverón",
+    "note": "Latin American master; few Wikipedia editions, central to Venezuela's art"
+  },
+  {
+    "qid": "Q5483574",
+    "name": "Francisco Laso",
+    "note": "Latin American master; few Wikipedia editions, central to Peru's art"
+  },
+  {
+    "qid": "Q2093376",
+    "name": "José Sabogal",
+    "note": "Latin American master; few Wikipedia editions, central to Peru's art"
+  },
+  {
+    "qid": "Q9031305",
+    "name": "Melchor Pérez de Holguín",
+    "note": "Colonial Andean master; few Wikipedia editions, central to Bolivia's art"
+  },
+  {
+    "qid": "Q2681959",
+    "name": "Francisco Oller",
+    "note": "Caribbean master; few Wikipedia editions, central to Puerto Rico's art"
+  },
+  {
+    "qid": "Q6291777",
+    "name": "José Campeche",
+    "note": "Caribbean master; few Wikipedia editions, central to Puerto Rico's art"
+  },
+  {
+    "qid": "Q1375979",
+    "name": "Raden Saleh",
+    "note": "Southeast Asian master; few Wikipedia editions, central to Indonesia's art"
+  },
+  {
+    "qid": "Q2826050",
+    "name": "Affandi",
+    "note": "Southeast Asian master; few Wikipedia editions, central to Indonesia's art"
+  },
+  {
+    "qid": "Q4201116",
+    "name": "Basuki Abdullah",
+    "note": "Southeast Asian master; few Wikipedia editions, central to Indonesia's art"
+  },
+  {
+    "qid": "Q28867",
+    "name": "Juan Luna",
+    "note": "Southeast Asian master; few Wikipedia editions, central to Philippines's art"
+  },
+  {
+    "qid": "Q2391230",
+    "name": "Félix Resurrección Hidalgo",
+    "note": "Southeast Asian master; few Wikipedia editions, central to Philippines's art"
+  },
+  {
+    "qid": "Q1943091",
+    "name": "Fernando Amorsolo",
+    "note": "Southeast Asian master; few Wikipedia editions, central to Philippines's art"
+  },
+  {
+    "qid": "Q16829971",
+    "name": "Damián Domingo",
+    "note": "Southeast Asian master; few Wikipedia editions, central to Philippines's art"
+  },
+  {
+    "qid": "Q1291901",
+    "name": "Tom Roberts",
+    "note": "Australian master; few Wikipedia editions, central to Australia's art"
+  },
+  {
+    "qid": "Q709280",
+    "name": "Arthur Streeton",
+    "note": "Australian master; few Wikipedia editions, central to Australia's art"
+  },
+  {
+    "qid": "Q965809",
+    "name": "Frederick McCubbin",
+    "note": "Australian master; few Wikipedia editions, central to Australia's art"
+  },
+  {
+    "qid": "Q560086",
+    "name": "Albert Namatjira",
+    "note": "Australian master; few Wikipedia editions, central to Australia's art"
+  },
+  {
+    "qid": "Q330420",
+    "name": "Hans Heysen",
+    "note": "Australian master; few Wikipedia editions, central to Australia's art"
+  },
+  {
+    "qid": "Q5006440",
+    "name": "Charles Frederick Goldie",
+    "note": "New Zealand master; few Wikipedia editions, central to New Zealand's art"
+  },
+  {
+    "qid": "Q1264271",
+    "name": "Frances Hodgkins",
+    "note": "New Zealand master; few Wikipedia editions, central to New Zealand's art"
+  },
+  {
+    "qid": "Q5145349",
+    "name": "Colin McCahon",
+    "note": "New Zealand master; few Wikipedia editions, central to New Zealand's art"
+  },
+  {
+    "qid": "Q838",
+    "name": "Andrei Rublev",
+    "note": "Russian icon painter; few Wikipedia editions, central to Russia's art"
+  },
+  {
+    "qid": "Q920111",
+    "name": "Dionisius",
+    "note": "Russian icon painter; few Wikipedia editions, central to Russia's art"
+  },
+  {
+    "qid": "Q319403",
+    "name": "Theophanes the Greek",
+    "note": "Russian icon painter; few Wikipedia editions, central to Russia's art"
+  },
+  {
+    "qid": "Q310896",
+    "name": "Niko Pirosmani",
+    "note": "Caucasian master; few Wikipedia editions, central to Georgia's art"
+  },
+  {
+    "qid": "Q718409",
+    "name": "Martiros Saryan",
+    "note": "Armenian master; few Wikipedia editions, central to Armenia's art"
+  },
+  {
+    "qid": "Q181568",
+    "name": "Hovhannes Aivazovsky",
+    "note": "Armenian master; few Wikipedia editions, central to Armenia's art"
+  },
+  {
+    "qid": "Q1971520",
+    "name": "Minas Avetisyan",
+    "note": "Armenian master; few Wikipedia editions, central to Armenia's art"
+  },
+  {
+    "qid": "Q2511637",
+    "name": "Azim Azimzade",
+    "note": "Caucasian master; few Wikipedia editions, central to Azerbaijan's art"
+  },
+  {
+    "qid": "Q4216829",
+    "name": "Abylkhan Kasteyev",
+    "note": "Central Asian master; few Wikipedia editions, central to Kazakhstan's art"
+  }
+]

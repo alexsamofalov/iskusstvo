@@ -2,6 +2,7 @@ import { sql } from 'drizzle-orm';
 import {
   check,
   index,
+  integer,
   pgTable,
   primaryKey,
   smallint,
@@ -41,10 +42,15 @@ export const artists = pgTable(
     birthYear: smallint('birth_year'),
     deathYear: smallint('death_year'),
     wikidataId: wikidataId(),
+    /** How many Wikipedia editions have an article: what the painter list ranks by. */
+    popularity: integer('popularity'),
+    /** Place on the scraped list of the world's top painters, 1 first; null when not on it. */
+    topRank: integer('top_rank'),
     ...timestamps(),
   },
   (t) => [
     uniqueIndex('artists_slug_key').on(t.slug),
+    index('artists_top_rank_idx').on(t.topRank),
     ...wikidataRules('artists', t.wikidataId),
     check(
       'artists_years_check',

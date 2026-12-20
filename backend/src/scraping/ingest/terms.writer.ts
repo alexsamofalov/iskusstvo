@@ -51,6 +51,14 @@ export class TermsWriter {
       if (row) return this.merge(db, table, row, ref);
     }
 
+    if (kind === 'countries' && ref.isoCode) {
+      const [row] = await db
+        .select(select)
+        .from(countries)
+        .where(eq(countries.isoCode, ref.isoCode.toUpperCase()));
+      if (row) return this.merge(db, table, row, ref);
+    }
+
     let slug = ref.slug ?? slugify(ref.names.en, qid?.toLowerCase() ?? 'term');
     const [bySlug] = await db
       .select(select)
@@ -64,7 +72,14 @@ export class TermsWriter {
 
     const [inserted] = await db
       .insert(table)
-      .values({ slug, names: ref.names, wikidataId: qid ?? null })
+      .values({
+        slug,
+        names: ref.names,
+        wikidataId: qid ?? null,
+        ...(kind === 'countries' && ref.isoCode
+          ? { isoCode: ref.isoCode.toUpperCase() }
+          : {}),
+      })
       .onConflictDoNothing()
       .returning({ id: table.id });
     if (inserted) return inserted.id;

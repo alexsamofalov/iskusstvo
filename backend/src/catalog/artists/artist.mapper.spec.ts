@@ -14,6 +14,8 @@ describe('artist mapper', () => {
       birthYear: 1632,
       deathYear: 1675,
       wikidataId: 'Q41264',
+      popularity: 117,
+      topRank: 26,
       createdAt: date,
       updatedAt: date,
     };
@@ -25,6 +27,7 @@ describe('artist mapper', () => {
       birthYear: 1632,
       deathYear: 1675,
       wikidataId: 'Q41264',
+      topRank: 26,
       locale: 'ru',
     });
   });

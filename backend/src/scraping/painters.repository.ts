@@ -1,5 +1,15 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { asc, eq, inArray, isNotNull } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  eq,
+  inArray,
+  isNotNull,
+  isNull,
+  notInArray,
+  or,
+  sql,
+} from 'drizzle-orm';
 import { DRIZZLE, type Database } from '../db/db.module.js';
 import {
   artists,
@@ -54,17 +64,40 @@ export class PaintersRepository {
     };
   }
 
-  /** The painters to scrape: these Wikidata ids, or every painter that has one. */
-  async painterIds(wikidataIds?: readonly string[]): Promise<string[]> {
-    const rows = await this.db
+  /** Takes painters off the list who are no longer on it. */
+  async clearRanksExcept(qids: readonly string[]): Promise<void> {
+    await this.db
+      .update(artists)
+      .set({ topRank: null })
+      .where(
+        and(
+          isNotNull(artists.topRank),
+          or(
+            isNull(artists.wikidataId),
+            notInArray(artists.wikidataId, [...qids]),
+          ),
+        ),
+      );
+  }
+
+  /**
+   * The painters to scrape, most popular first: these Wikidata ids, or the painters on the
+   * list (step 1), or the first `top` of them.
+   */
+  async painterIds(
+    wikidataIds?: readonly string[],
+    top?: number,
+  ): Promise<string[]> {
+    const query = this.db
       .select({ id: artists.id })
       .from(artists)
       .where(
         wikidataIds?.length
           ? inArray(artists.wikidataId, [...wikidataIds])
-          : isNotNull(artists.wikidataId),
+          : isNotNull(artists.topRank),
       )
-      .orderBy(asc(artists.id));
+      .orderBy(sql`${artists.topRank} ASC NULLS LAST`, asc(artists.id));
+    const rows = await (top ? query.limit(top) : query);
     return rows.map((r) => r.id);
   }
 }
