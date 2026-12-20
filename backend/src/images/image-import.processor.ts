@@ -16,6 +16,7 @@ import { ImageDownloader } from './image-downloader.js';
 import { imageMetrics } from './image-metrics.js';
 import {
   extensionForFormat,
+  fitOriginal,
   InvalidImageError,
   processImage,
 } from './image-pipeline.js';
@@ -53,6 +54,9 @@ interface SourceBytes {
   /** Already on the raw disk under this key: it stays the original (nothing is written). */
   storedAt?: string;
 }
+
+/** What goes to the raw disk: the source itself, or its compressed copy. */
+type StoredOriginal = Pick<SourceBytes, 'body' | 'contentType' | 'storedAt'>;
 
 const PUBLIC_KEY_COLUMNS = [
   'image',
@@ -167,14 +171,17 @@ export class ImageImportProcessor
         if (!winner) throw error;
         // Delete what we wrote; a file that was already in storage isn't ours to delete.
         const written = keysOf(data);
-        if (source.storedAt) written.raw = null;
+        if (written.raw === source.storedAt) written.raw = null;
         await this.deleteFiles(imageId, written, []);
         return await this.becomeAlias(imageId, winner);
       }
 
       if (reprocessing) {
         const aliases = await this.repo.updateAliases(imageId, data);
-        await this.deleteFiles(imageId, keysOf(row), keysOf(data));
+        // Only our own copies are deleted: a file put into raw/ by someone else stays.
+        const old = keysOf(row);
+        if (old.raw && !old.raw.startsWith(rawKey(imageId, ''))) old.raw = null;
+        await this.deleteFiles(imageId, old, keysOf(data));
         this.logger.log(
           `Image ${imageId} reprocessed (${aliases} alias(es) updated)`,
         );
@@ -275,10 +282,19 @@ export class ImageImportProcessor
     source: SourceBytes,
   ): Promise<ReadyImageData> {
     const processed = await processImage(source.body);
-    // A file already in storage stays the original where it is.
-    const raw =
-      source.storedAt ??
-      rawKey(imageId, extensionForFormat(processed.sourceFormat));
+    // An original over the limit is kept as a compressed JPEG copy instead. A file already in
+    // storage otherwise stays the original where it is; a big one is never changed in place.
+    const fitted = await fitOriginal(
+      source.body,
+      this.config.get('IMAGE_ORIGINAL_MAX_BYTES', { infer: true }),
+    );
+    const raw = fitted
+      ? rawKey(imageId, 'jpg')
+      : (source.storedAt ??
+        rawKey(imageId, extensionForFormat(processed.sourceFormat)));
+    const stored: StoredOriginal = fitted
+      ? { body: fitted.body, contentType: fitted.contentType }
+      : source;
     const variants = {
       image: [
         variantKey(imageId, 'image', processed.image.body),
@@ -299,7 +315,7 @@ export class ImageImportProcessor
     } as const;
 
     await Promise.all([
-      this.storeOriginal(raw, source),
+      this.storeOriginal(raw, stored),
       ...Object.values(variants).map(([key, variant]) =>
         this.publicDisk.put(key, variant.body, {
           contentType: variant.contentType,
@@ -323,11 +339,14 @@ export class ImageImportProcessor
     };
   }
 
-  /** Puts a downloaded original on the raw disk; one already in storage is left as it is. */
-  private async storeOriginal(key: string, source: SourceBytes): Promise<void> {
-    if (source.storedAt) return;
-    await this.rawDisk.put(key, source.body, {
-      contentType: source.contentType,
+  /** Puts the original on the raw disk; one already in storage is left as it is. */
+  private async storeOriginal(
+    key: string,
+    original: StoredOriginal,
+  ): Promise<void> {
+    if (original.storedAt === key) return;
+    await this.rawDisk.put(key, original.body, {
+      contentType: original.contentType,
     });
   }
 

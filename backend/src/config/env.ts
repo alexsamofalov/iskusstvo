@@ -32,7 +32,13 @@ export const envSchema = z.object({
     .number()
     .int()
     .positive()
-    .default(50 * 1024 * 1024),
+    .default(200 * 1024 * 1024),
+  /** A bigger original is stored as a compressed JPEG copy of at most this size. */
+  IMAGE_ORIGINAL_MAX_BYTES: z.coerce
+    .number()
+    .int()
+    .min(64 * 1024)
+    .default(5 * 1024 * 1024),
   IMAGE_IMPORT_TIMEOUT_MS: z.coerce.number().int().positive().default(30_000),
   IMAGE_IMPORT_MAX_REDIRECTS: z.coerce.number().int().min(0).max(10).default(3),
   IMAGE_IMPORT_ATTEMPTS: z.coerce.number().int().min(1).max(10).default(3),

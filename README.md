@@ -91,7 +91,7 @@ cron / CronJob   ─┘   .enqueueImport        │ + outbox message image.impor
 
 | Column | Stored as |
 |---|---|
-| `raw_image` | the original bytes, untouched, private (`raw/…`) |
+| `raw_image` | the original bytes, untouched, private (`raw/…`); an original over `IMAGE_ORIGINAL_MAX_BYTES` (5 MB) is stored instead as a JPEG within that size (quality 90 → 70, then scaled down in 10% steps) |
 | `image` | AVIF, fits inside 2560×2560 |
 | `desktop_thumb` / `mobile_thumb` | AVIF, 800 / 480 px wide |
 | `image_social` | JPEG 1200×630 (Open Graph); the whole painting on its dominant color |
@@ -120,9 +120,9 @@ aws --endpoint-url https://s3.iskusstvo.test s3 cp painting.jpg s3://media/raw/u
 make import url="https://s3.iskusstvo.test/media/raw/uploads/painting.jpg"
 ```
 
-- For a URL in our own bucket (public or internal endpoint, query string ignored), the worker **reads the file from storage** instead of downloading it, and **that file becomes the image's original as it is**: no copy under `images/<id>/original.*`. The pipeline never deletes it; reprocessing reads it again.
+- For a URL in our own bucket (public or internal endpoint, query string ignored), the worker **reads the file from storage** instead of downloading it, and **that file becomes the image's original as it is**: no copy under `images/<id>/original.*`. The pipeline never deletes it; reprocessing reads it again. A file over 5 MB is left untouched too, and a compressed copy under `images/<id>/original.jpg` becomes the original.
 - `original_url` is stored in one canonical form (`https://s3.<domain>/<bucket>/raw/<key>`), so the same file is one image.
-- Only `raw/` is accepted: `public/` holds generated files. The same size limit as downloads applies (`IMAGE_IMPORT_MAX_BYTES`).
+- Only `raw/` is accepted: `public/` holds generated files. The same size limit as downloads applies (`IMAGE_IMPORT_MAX_BYTES`, 200 MB: museum masters are large, and are compressed afterwards).
 
 ## Audio import (mp3)
 
