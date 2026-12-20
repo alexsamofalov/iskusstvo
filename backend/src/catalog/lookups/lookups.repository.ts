@@ -106,7 +106,7 @@ export class LookupsRepository {
     const rows = await this.selectMuseums().orderBy(
       sql`${museums.names}->>'en'`,
     );
-    return rows.map(LookupsRepository.toMuseumRow);
+    return rows.map((row) => LookupsRepository.toMuseumRow(row));
   }
 
   async museumsById(ids: readonly string[]): Promise<Map<string, MuseumRow>> {
