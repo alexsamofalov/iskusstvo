@@ -253,4 +253,41 @@ describe('Novels, poems and books GraphQL API (real Postgres)', () => {
     const bad = await gql(`{ books(locale: "xx-1") { edges { cursor } } }`);
     expect(bad.errors?.[0].extensions?.code).toBe('BAD_USER_INPUT');
   });
+
+  it('returns a poem kept as text, marked with its language', async () => {
+    const res = await gql<{
+      poem: {
+        texts: {
+          text: string;
+          isTranslation: boolean;
+          language: { code: string; name: string };
+        }[];
+        ru: { language: { code: string } }[];
+      };
+    }>(
+      `{ poem(slug: "the-wave", locale: "ru") {
+          texts { text isTranslation language { code name } }
+          ru: texts(language: "ru") { language { code } }
+        } }`,
+    );
+    expect(res.errors).toBeUndefined();
+    expect(res.data!.poem.texts).toEqual([
+      {
+        text: 'The wave rises,\nthe wave falls.',
+        isTranslation: false,
+        language: { code: 'en', name: 'Английский' },
+      },
+      {
+        text: 'Волна встаёт,\nволна уходит.',
+        isTranslation: true,
+        language: { code: 'ru', name: 'Русский' },
+      },
+    ]);
+    expect(res.data!.poem.ru).toEqual([{ language: { code: 'ru' } }]);
+
+    const bad = await gql(
+      `{ poem(slug: "the-wave") { texts(language: "Russian") { text } } }`,
+    );
+    expect(bad.errors?.[0].extensions?.code).toBe('BAD_USER_INPUT');
+  });
 });

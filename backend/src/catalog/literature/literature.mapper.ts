@@ -1,6 +1,6 @@
 import { yearRange } from '../shared/graphql/common.mapper.js';
-import type { LocalizedWork } from './literature.repository.js';
-import type { LiteraryWorkModel } from './literature.model.js';
+import type { LocalizedWork, PoemTextRow } from './literature.repository.js';
+import type { LiteraryWorkModel, PoemTextModel } from './literature.model.js';
 
 /** A novel or a poem: both GraphQL types have this shape. */
 export function toWorkModel(
@@ -13,6 +13,18 @@ export function toWorkModel(
     title: row.title,
     description: row.description,
     year: yearRange(row),
+    languageCode: row.languageCode,
+    locale,
+  };
+}
+
+export function toPoemTextModel(
+  row: PoemTextRow,
+  locale: string,
+): PoemTextModel {
+  return {
+    text: row.text,
+    isTranslation: !row.isOriginal,
     languageCode: row.languageCode,
     locale,
   };

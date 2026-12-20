@@ -7,6 +7,7 @@ import {
   novels,
   novelTranslations,
   poemArtists,
+  poemTexts,
   poems,
   poemTranslations,
   type Novel,
@@ -51,6 +52,14 @@ export function worksOf(kind: LiteraryKind) {
 export interface LocalizedWork extends Novel {
   title: string;
   description: string | null;
+}
+
+/** A poem's text in one language. */
+export interface PoemTextRow {
+  languageCode: string;
+  text: string;
+  /** In the poem's own language; any other is a translation. */
+  isOriginal: boolean;
 }
 
 export interface LiteraryWorkFilter {
@@ -151,5 +160,35 @@ export class LiteratureRepository {
       .where(inArray(credits.artistId, [...artistIds]))
       .orderBy(sql`${work.yearFrom} ASC NULLS LAST`, asc(work.id));
     return groupBy(artistIds, rows, (row) => row.artistId, strip('artistId'));
+  }
+
+  /**
+   * The texts of each poem: the original first, then translations by language code; only the
+   * one in `language` when it is given.
+   */
+  async textsByPoem(
+    poemIds: readonly string[],
+    language?: string,
+  ): Promise<Map<string, PoemTextRow[]>> {
+    const isOriginal = sql<boolean>`${poemTexts.languageCode} = ${poems.languageCode}`;
+    const rows = await this.db
+      .select({
+        poemId: poemTexts.poemId,
+        languageCode: poemTexts.languageCode,
+        text: poemTexts.text,
+        isOriginal,
+      })
+      .from(poemTexts)
+      .innerJoin(poems, eq(poems.id, poemTexts.poemId))
+      .where(
+        and(
+          inArray(poemTexts.poemId, [...poemIds]),
+          language === undefined
+            ? undefined
+            : eq(poemTexts.languageCode, language),
+        ),
+      )
+      .orderBy(desc(isOriginal), asc(poemTexts.languageCode));
+    return groupBy(poemIds, rows, (row) => row.poemId, strip('poemId'));
   }
 }

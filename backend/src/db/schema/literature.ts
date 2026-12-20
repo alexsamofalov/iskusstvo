@@ -1,4 +1,13 @@
-import { index, pgTable, text, uniqueIndex } from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
+import {
+  check,
+  index,
+  pgTable,
+  primaryKey,
+  text,
+  uniqueIndex,
+  uuid,
+} from 'drizzle-orm/pg-core';
 import { id, timestamps, yearColumns, yearRules, link } from './columns.js';
 import {
   languages,
@@ -10,9 +19,10 @@ import {
 import { credits } from './artists.js';
 
 /**
- * A literary work (a novel, a poem): the work itself, not an edition. Its text lives only in
- * book files; the work keeps what all its editions share. `languageCode` is the language it
- * was written in, so an edition in another language is a translation.
+ * A literary work (a novel, a poem): the work itself, not an edition. A novel's text lives only
+ * in book files; a poem can also keep its text here (poem_texts). The work keeps what all its
+ * editions share. `languageCode` is the language it was written in, so an edition or a text in
+ * another language is a translation.
  */
 function literaryWork<const T extends string>(table: T) {
   return pgTable(
@@ -72,3 +82,26 @@ export const poemArtists = credits('poem_artists', poem);
 
 export type Novel = typeof novels.$inferSelect;
 export type Poem = typeof poems.$inferSelect;
+
+/**
+ * A poem's text as plain text, one row per language: the original (the poem's own language)
+ * and translations. Poems are short, so they don't need a book file to be read. Line breaks are
+ * kept as written.
+ */
+export const poemTexts = pgTable(
+  'poem_texts',
+  {
+    poemId: uuid('poem_id')
+      .notNull()
+      .references(() => poems.id, { onDelete: 'cascade' }),
+    languageCode: text('language_code')
+      .notNull()
+      .references(() => languages.code),
+    text: text('text').notNull(),
+    ...timestamps(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.poemId, t.languageCode] }),
+    check('poem_texts_text_check', sql`btrim(${t.text}) <> ''`),
+  ],
+);

@@ -16,6 +16,7 @@ import {
   poems,
   poemMoods,
   poemStyles,
+  poemTexts,
   poemTranslations,
   styles,
 } from '../../src/db/schema/index.js';
@@ -117,6 +118,19 @@ export async function seedLiterature(
   await db
     .insert(poemStyles)
     .values([{ ownerId: wavePoem.id, targetId: ukiyoE.id }]);
+  // The Wave: its English original and a Russian translation; the folk poem has no text.
+  await db.insert(poemTexts).values([
+    {
+      poemId: wavePoem.id,
+      languageCode: 'ru',
+      text: 'Волна встаёт,\nволна уходит.',
+    },
+    {
+      poemId: wavePoem.id,
+      languageCode: 'en',
+      text: 'The wave rises,\nthe wave falls.',
+    },
+  ]);
   await db.insert(poemMoods).values([
     { ownerId: folkPoem.id, targetId: catalog.moods.calm.id },
     { ownerId: wavePoem.id, targetId: catalog.moods.dramatic.id },
