@@ -13,6 +13,8 @@ import { ImagesModule } from '../images/images.module.js';
 import { AUDIO_IMPORT_QUEUE } from '../audio/audio.constants.js';
 import { AudioModule } from '../audio/audio.module.js';
 import { DOCUMENT_IMPORT_QUEUE } from '../documents/document.constants.js';
+import { PAINTING_SCRAPE_QUEUE } from '../scraping/scraping.constants.js';
+import { ScrapingModule } from '../scraping/scraping.module.js';
 import { DocumentModule } from '../documents/document.module.js';
 
 export const QUEUES_DASHBOARD_ROUTE = '/admin/queues';
@@ -26,6 +28,7 @@ export const QUEUES_DASHBOARD_ROUTE = '/admin/queues';
     ImagesModule,
     AudioModule,
     DocumentModule,
+    ScrapingModule,
     BullBoardModule.forRootAsync({
       inject: [ConfigService],
       useFactory: (config: ConfigService<Env, true>) => ({
@@ -41,6 +44,7 @@ export const QUEUES_DASHBOARD_ROUTE = '/admin/queues';
       { name: IMAGE_IMPORT_QUEUE, adapter: BullMQAdapter },
       { name: AUDIO_IMPORT_QUEUE, adapter: BullMQAdapter },
       { name: DOCUMENT_IMPORT_QUEUE, adapter: BullMQAdapter },
+      { name: PAINTING_SCRAPE_QUEUE, adapter: BullMQAdapter },
       {
         name: IMAGE_MAINTENANCE_QUEUE,
         adapter: BullMQAdapter,

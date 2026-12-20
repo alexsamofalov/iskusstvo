@@ -155,6 +155,20 @@ make import-book url="https://s3.iskusstvo.test/media/raw/uploads/book.epub"
 - Neither pdf nor epub, a pdf that can't be read, larger than `DOCUMENT_IMPORT_MAX_BYTES` (200 MB), missing, or a 4xx: the import fails at once. Other errors are retried (`DOCUMENT_IMPORT_ATTEMPTS`).
 - GraphQL: `importDocument(url, retryFailed)` (admin key) and `document(id) { status url format pageCount … }`.
 
+## Scraping painters and paintings
+
+Painters and paintings come from open sources (Wikidata, museum open-access APIs). Each source implements one interface (`PaintingSource` in `src/scraping/painting-source.ts`: a painter's paintings, a page at a time) and only maps its records to `ScrapedPainting`; it never writes to the database.
+
+```bash
+make scrape-paintings per-painter=30 wait=1        # step 2: every painter, every source
+make scrape-paintings source=met painter=Q5582     # one source, one painter (Wikidata id)
+```
+
+- **Queue:** `painting-scrape` (Bull Board). One job is one page of one painter from one source; it queues the next page until `per-painter` paintings were taken. Job ids make a re-run a no-op; `force=1` runs again.
+- **Politeness:** every API request waits for its host's slot (one a second by default, shared by all workers through Redis), sends `SCRAPER_USER_AGENT`, and retries network errors, 429 and 5xx with backoff (Retry-After honoured). Set `SCRAPER_USER_AGENT` to something with a contact, as Wikimedia asks.
+- **Merging** (`PaintingIngestService`, one transaction per painting, safe to repeat): a painting is matched by Wikidata id, else by any of its source records, so a museum record and its Wikidata item become one painting. Facts fill what is empty; the museum that keeps a painting is authoritative for its medium, size and inventory number. Titles add missing locales (only catalog languages); styles, keywords, museums and countries are found by Wikidata id or slug, or created. Keyword weights keep the heaviest.
+- **Images:** only public domain or CC0 images are imported, with their license, credit and source page; never over an image the painting already has.
+
 ## Catalog: artists, paintings, music and literature
 
 ```mermaid

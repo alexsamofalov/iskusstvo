@@ -44,11 +44,21 @@ export class HostRateLimiter implements OnApplicationShutdown {
     });
   }
 
-  /** @returns milliseconds until the reserved slot (0 = download now) */
-  async reserve(host: string): Promise<number> {
-    if (this.intervalMs === 0) return 0;
-    const key = `${KEY_PREFIX}:${host.toLowerCase()}`;
-    return Number(await this.redis.eval(RESERVE_SLOT, 1, key, this.intervalMs));
+  /**
+   * @param options.intervalMs another spacing than the configured download rate (an API that
+   *   asks for one request a second); 0 means no limit
+   * @param options.scope keeps a separate budget for the same host (API calls vs downloads)
+   * @returns milliseconds until the reserved slot (0 = go now)
+   */
+  async reserve(
+    host: string,
+    options: { intervalMs?: number; scope?: string } = {},
+  ): Promise<number> {
+    const intervalMs = options.intervalMs ?? this.intervalMs;
+    if (intervalMs === 0) return 0;
+    const scope = options.scope ? `${options.scope}:` : '';
+    const key = `${KEY_PREFIX}:${scope}${host.toLowerCase()}`;
+    return Number(await this.redis.eval(RESERVE_SLOT, 1, key, intervalMs));
   }
 
   async onApplicationShutdown(): Promise<void> {

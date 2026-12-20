@@ -55,6 +55,11 @@ import-book: ## Queue book file imports (pdf, epub): make import-book url="https
 	docker compose exec api pnpm cli documents:import \
 		$(if $(retry),--retry-failed) $(if $(file),--file $(file)) $(url)
 
+scrape-paintings: ## Step 2: queue painters' paintings: make scrape-paintings [per-painter=30] [source=met] [painter=Q5582] [force=1] [wait=1]
+	docker compose exec api pnpm cli scrape:paintings \
+		$(if $(per-painter),--per-painter $(per-painter)) $(if $(source),--source $(source)) \
+		$(if $(painter),--painter $(painter)) $(if $(force),--force) $(if $(wait),--wait)
+
 TEST_RUN = docker compose --progress quiet --profile test run --rm --build backend-test
 
 test: ## Backend unit tests (in the container)

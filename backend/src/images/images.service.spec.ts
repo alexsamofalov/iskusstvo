@@ -29,6 +29,7 @@ function setup() {
     listPage: vi.fn(),
     count: vi.fn(),
     resetFailed: vi.fn(),
+    setRightsIfMissing: vi.fn(),
     findStale: vi.fn(),
     // Runs the callback with a fake transaction handle; a throw is a rollback.
     transaction: vi.fn(async (work: (tx: unknown) => Promise<unknown>) =>
@@ -107,6 +108,24 @@ describe('ImagesService.enqueueImport', () => {
     expect(outbox.add).not.toHaveBeenCalled();
     expect(outbox.notify).not.toHaveBeenCalled();
     expect(repo.resetFailed).not.toHaveBeenCalled();
+  });
+
+  it('records the rights of an image that has none, and keeps those it has', async () => {
+    const { repo, service } = setup();
+    const rights = { license: 'pd' as const, credit: 'The Met' };
+    repo.insertIfAbsent.mockResolvedValue(imageRow());
+    const result = await service.enqueueImport(
+      'https://example.com/painting.jpg',
+      { rights },
+    );
+    expect(repo.setRightsIfMissing).toHaveBeenCalledWith(imageRow().id, rights);
+    expect(result.image).toMatchObject({ license: 'pd', credit: 'The Met' });
+
+    repo.setRightsIfMissing.mockClear();
+    repo.insertIfAbsent.mockResolvedValue(undefined);
+    repo.findByUrl.mockResolvedValue(imageRow({ license: 'cc0' }));
+    await service.enqueueImport('https://example.com/painting.jpg', { rights });
+    expect(repo.setRightsIfMissing).not.toHaveBeenCalled();
   });
 
   it('does not retry a failed image unless asked', async () => {

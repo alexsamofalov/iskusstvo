@@ -14,8 +14,22 @@ import { DocumentService } from './documents/document.definition.js';
 import { DocumentModule } from './documents/document.module.js';
 import { ImagesModule } from './images/images.module.js';
 import { ImagesService } from './images/images.service.js';
+import {
+  runScrapePaintings,
+  SCRAPE_PAINTINGS_USAGE,
+} from './cli/scrape-command.js';
+import { ScrapingModule } from './scraping/scraping.module.js';
+import { ScrapingService } from './scraping/scraping.service.js';
 
-@Module({ imports: [CoreModule, ImagesModule, AudioModule, DocumentModule] })
+@Module({
+  imports: [
+    CoreModule,
+    ImagesModule,
+    AudioModule,
+    DocumentModule,
+    ScrapingModule,
+  ],
+})
 class CliModule {}
 
 type Enqueue = (
@@ -48,13 +62,31 @@ const COMMANDS: Record<
 };
 type CliApp = Awaited<ReturnType<typeof NestFactory.createApplicationContext>>;
 
+/** Commands that run a task with the app rather than importing URLs. */
+const TASKS: Record<
+  string,
+  { usage: string; run: (app: CliApp, args: string[]) => Promise<number> }
+> = {
+  'scrape:paintings': {
+    usage: SCRAPE_PAINTINGS_USAGE,
+    run: (app, args) => {
+      const scraping = app.get(ScrapingService);
+      return runScrapePaintings(args, {
+        queuePaintings: (o) => scraping.queuePaintings(o),
+        waitForIdle: (p) => scraping.waitForIdle(p),
+      });
+    },
+  },
+};
+
 const [command, ...args] = process.argv.slice(2);
 const entry = command ? COMMANDS[command] : undefined;
+const task = command ? TASKS[command] : undefined;
 
-if (!entry) {
+if (!entry && !task) {
   console.error(command ? `Unknown command "${command}"\n` : '');
   console.error(
-    Object.values(COMMANDS)
+    [...Object.values(COMMANDS), ...Object.values(TASKS)]
       .map((c) => c.usage)
       .join('\n\n'),
   );
@@ -68,11 +100,13 @@ const app = await NestFactory.createApplicationContext(CliModule, {
   logger: ['error', 'warn'],
 });
 try {
-  process.exitCode = await runImportCommand(args, {
-    // images:import's help is the default, so it doesn't need passing.
-    usage: entry.usage === USAGE ? undefined : entry.usage,
-    enqueueImport: entry.enqueue(app),
-  });
+  process.exitCode = task
+    ? await task.run(app, args)
+    : await runImportCommand(args, {
+        // images:import's help is the default, so it doesn't need passing.
+        usage: entry!.usage === USAGE ? undefined : entry!.usage,
+        enqueueImport: entry!.enqueue(app),
+      });
 } finally {
   await app.close();
 }

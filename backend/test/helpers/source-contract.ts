@@ -1,0 +1,99 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { IMAGE_LICENSES } from '../../src/db/schema/index.js';
+import type { PaintingSource } from '../../src/scraping/painting-source.js';
+import type {
+  PainterRef,
+  ScrapedPainting,
+  SourcePage,
+} from '../../src/scraping/scraped.js';
+import type {
+  FetchOptions,
+  SourceHttp,
+} from '../../src/scraping/source-http.js';
+
+const FIXTURES = join(import.meta.dirname, '../fixtures/scraping');
+
+/** A recorded response: the first route whose pattern matches the URL (and form body) wins. */
+export type Route = [pattern: RegExp, file: string];
+
+/**
+ * SourceHttp over recorded responses in test/fixtures/scraping/<source>/: no network. An
+ * unrouted URL fails the test, so a source can't silently call something unrecorded.
+ */
+export function fixtureHttp(
+  source: string,
+  routes: Route[],
+): SourceHttp & {
+  calls: string[];
+} {
+  const calls: string[] = [];
+  const read = (url: string, options: FetchOptions = {}) => {
+    const key = options.form
+      ? `${url} ${new URLSearchParams(options.form)}`
+      : url;
+    calls.push(key);
+    const route = routes.find(([pattern]) => pattern.test(key));
+    if (!route) throw new Error(`No fixture for ${key}`);
+    return readFileSync(join(FIXTURES, source, route[1]), 'utf8');
+  };
+  return {
+    calls,
+    text: async (url: string, options?: FetchOptions) => read(url, options),
+    json: async (url: string, options?: FetchOptions) =>
+      JSON.parse(read(url, options)) as unknown,
+  } as unknown as SourceHttp & { calls: string[] };
+}
+
+export const vanGogh: PainterRef = {
+  artistId: '0193f000-0000-7000-8000-0000000000aa',
+  slug: 'vincent-van-gogh',
+  wikidataId: 'Q5582',
+  names: { en: 'Vincent van Gogh', ru: 'Винсент Ван Гог' },
+  birthYear: 1853,
+  deathYear: 1890,
+  sourceIds: { ulan: '500115588' },
+};
+
+const QID = /^Q[1-9][0-9]*$/;
+
+/** What every source must give, whatever it is: checked on every recorded page. */
+export function expectContract(source: PaintingSource, page: SourcePage): void {
+  expect(page.next === undefined || typeof page.next === 'string').toBe(true);
+  const ids = page.items.map((i) => i.record.externalId);
+  expect(new Set(ids).size).toBe(ids.length);
+  for (const item of page.items) expectPainting(source, item);
+}
+
+function expectPainting(source: PaintingSource, item: ScrapedPainting): void {
+  const where = `${source.id} ${item.record.externalId}`;
+  expect(item.record.source, where).toBe(source.id);
+  expect(item.record.externalId, where).not.toBe('');
+  expect(
+    Object.values(item.titles).some((t) => t && t.trim()),
+    `${where}: a title`,
+  ).toBe(true);
+  if (item.wikidataId) expect(item.wikidataId, where).toMatch(QID);
+  if (item.image)
+    expect(IMAGE_LICENSES as readonly string[], `${where}: license`).toContain(
+      item.image.license,
+    );
+  if (item.years)
+    expect(item.years.from, where).toBeLessThanOrEqual(item.years.to);
+  for (const n of [item.widthCm, item.heightCm])
+    if (n !== undefined) expect(n, where).toBeGreaterThan(0);
+  const terms = [
+    ...(item.styles ?? []),
+    ...(item.keywords ?? []),
+    ...(item.museum ? [item.museum] : []),
+  ];
+  for (const term of terms) {
+    expect(term.names.en, `${where}: English name`).toBeTruthy();
+    if (term.wikidataId) expect(term.wikidataId, where).toMatch(QID);
+  }
+  for (const k of item.keywords ?? []) {
+    expect(k.weight, where).toBeGreaterThanOrEqual(1);
+    expect(k.weight, where).toBeLessThanOrEqual(10);
+  }
+  for (const r of item.sameAs ?? []) expect(r.externalId, where).not.toBe('');
+}

@@ -17,7 +17,11 @@ import {
   type Clock,
   type ImageImportJobData,
 } from './images.constants.js';
-import { ImagesRepository, type ListCursor } from './images.repository.js';
+import {
+  ImagesRepository,
+  type ImageRights,
+  type ListCursor,
+} from './images.repository.js';
 import { StorageSource } from '../uploads/storage-source.js';
 import { normalizeSourceUrl } from '../uploads/url-normalize.js';
 
@@ -51,11 +55,29 @@ export class ImagesService {
    * creates a second row or download. A `failed` image is retried only with `retryFailed`.
    * A URL of a file already in our bucket's raw/ area is stored in one canonical form, so the
    * same file is one image whichever endpoint or query string the caller used.
+   * `rights` records the image's license, credit and source page unless it already has some.
    * @throws InvalidSourceUrlError for malformed / non-http(s) URLs
    */
   async enqueueImport(
     url: string,
-    options: { retryFailed?: boolean } = {},
+    options: { retryFailed?: boolean; rights?: ImageRights } = {},
+  ): Promise<EnqueueResult> {
+    const result = await this.enqueue(url, options);
+    if (options.rights && !result.image.license) {
+      await this.repo.setRightsIfMissing(result.image.id, options.rights);
+      result.image = {
+        ...result.image,
+        license: options.rights.license,
+        credit: options.rights.credit ?? null,
+        sourcePageUrl: options.rights.sourcePageUrl ?? null,
+      };
+    }
+    return result;
+  }
+
+  private async enqueue(
+    url: string,
+    options: { retryFailed?: boolean },
   ): Promise<EnqueueResult> {
     const normalized = normalizeSourceUrl(url);
     const storedKey = this.storageSource.rawKeyOf(normalized);
