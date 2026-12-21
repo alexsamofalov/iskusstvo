@@ -9,7 +9,8 @@ coverage, with places for every region and the curated painters of data/painters
 saves it to data/painters.json, and queues their details: names, years, countries,
 professions, movements, portraits, sources, teachers and influences.
   --limit, -n    painters on the list (default 1000)
-  --from-file    use data/painters.json instead of ranking again (a few minutes)
+  --from-file    use data/painters.json instead of ranking again, with the exclude and
+                 countries files applied
   --dry-run      make and save the list, queue nothing
   --force        queue again batches a previous run already did
   --wait, -w     show progress until the queue is empty

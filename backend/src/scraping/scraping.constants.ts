@@ -9,6 +9,8 @@ export interface PaintingScrapeJobData {
   cursor?: string;
   /** How many more paintings to take for this painter from this source. */
   remaining: number;
+  /** How often the job was parked while its source blocked us (capped). */
+  throttledDelays?: number;
 }
 
 export interface PaintingScrapeResult {

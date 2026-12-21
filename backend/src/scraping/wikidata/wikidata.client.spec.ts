@@ -9,6 +9,12 @@ import {
   type WikidataEntity,
 } from './wikidata.client.js';
 
+const uri = (q: string) => ({
+  type: 'uri',
+  value: `http://www.wikidata.org/entity/${q}`,
+});
+const lit = (value: string) => ({ type: 'literal', value });
+
 function setup(...responses: unknown[]) {
   const json = vi.fn();
   for (const r of responses) json.mockResolvedValueOnce(r);
@@ -37,6 +43,77 @@ describe('WikidataClient', () => {
     expect(json).toHaveBeenCalledWith(
       'https://query.wikidata.org/sparql',
       expect.objectContaining({ form: { query: 'SELECT' }, intervalMs: 1000 }),
+    );
+  });
+
+  it('finds items by a museum id, the first item for each id', async () => {
+    const item = (q: string) => ({
+      type: 'uri',
+      value: `http://www.wikidata.org/entity/${q}`,
+    });
+    const { client, json } = setup({
+      results: {
+        bindings: [
+          { id: lit('28560'), item: item('Q1') },
+          { id: lit('28560'), item: item('Q2') },
+          { id: lit('80607'), item: item('Q3') },
+        ],
+      },
+    });
+    const found = await client.itemsByExternalId('P4610', [
+      '28560',
+      '80607',
+      '28560',
+      '1',
+    ]);
+    expect([...found]).toEqual([
+      ['28560', 'Q1'],
+      ['80607', 'Q3'],
+    ]);
+    expect(json.mock.calls[0]![1].form.query).toContain(
+      'VALUES ?id { "28560" "80607" "1" }',
+    );
+    expect(json.mock.calls[0]![1].form.query).toContain('wdt:P4610');
+    await expect(client.itemsByExternalId('P4610', [])).resolves.toEqual(
+      new Map(),
+    );
+    await expect(client.itemsByExternalId('x }', ['1'])).resolves.toEqual(
+      new Map(),
+    );
+    expect(json).toHaveBeenCalledTimes(1);
+  });
+
+  it('finds items by inventory number in a collection, not ambiguous ones', async () => {
+    const item = (q: string) => ({
+      type: 'uri',
+      value: `http://www.wikidata.org/entity/${q}`,
+    });
+    const { client, json } = setup({
+      results: {
+        bindings: [
+          { inv: lit('1958.31'), item: item('Q1') },
+          { inv: lit('1958.32'), item: item('Q2') },
+          { inv: lit('1958.32'), item: item('Q3') },
+          { inv: lit('1958.30'), item: item('Q4') },
+          { inv: lit('1958.30'), item: item('Q4') },
+        ],
+      },
+    });
+    const found = await client.itemsByInventoryNumber('Q657415', [
+      '1958.31',
+      '1958.32',
+      '1958.30',
+    ]);
+    expect([...found]).toEqual([
+      ['1958.31', 'Q1'],
+      ['1958.30', 'Q4'],
+    ]);
+    expect(json.mock.calls[0]![1].form.query).toContain('wdt:P195 wd:Q657415');
+    await expect(client.itemsByInventoryNumber('Q657415', [])).resolves.toEqual(
+      new Map(),
+    );
+    await expect(client.itemsByInventoryNumber('x', ['1'])).resolves.toEqual(
+      new Map(),
     );
   });
 
@@ -99,6 +176,96 @@ describe('WikidataClient', () => {
     expect(
       new URL(json.mock.calls[0]![0] as string).searchParams.get('titles'),
     ).toBe('File:A_b.jpg|File:Gone.jpg|File:NoInfo.jpg');
+  });
+
+  it('reads labels with ISO codes and countries, "mul" as English, cached', async () => {
+    const { client, json } = setup({
+      results: {
+        bindings: [
+          { x: uri('Q183'), label: lit('Germany'), lang: lit('en') },
+          { x: uri('Q183'), iso: lit('DE') },
+          { x: uri('Q190804'), label: lit('Rijksmuseum'), lang: lit('mul') },
+          { x: uri('Q190804'), country: uri('Q55') },
+          // A country is in itself: not its own country.
+          { x: uri('Q183'), country: uri('Q183') },
+        ],
+      },
+    });
+    const labels = await client.labels(['Q183', 'Q190804', 'Q9'], ['en', 'ru']);
+    expect(labels.get('Q183')).toEqual({ names: { en: 'Germany' }, iso: 'DE' });
+    expect(labels.get('Q190804')).toEqual({
+      names: { en: 'Rijksmuseum' },
+      country: 'Q55',
+    });
+    expect(labels.get('Q9')).toEqual({ names: {} });
+    await client.labels(['Q183'], ['en', 'ru']);
+    expect(json).toHaveBeenCalledTimes(1);
+    expect(
+      (json.mock.calls[0]![1] as { form: { query: string } }).form.query,
+    ).toContain('"en", "ru", "mul"');
+  });
+
+  it('takes no "unknown value" country, and asks only about items', async () => {
+    const genid = 'http://www.wikidata.org/.well-known/genid/91e84179';
+    const { client, json } = setup({
+      results: {
+        bindings: [
+          { x: uri('Q132158401'), country: { type: 'uri', value: genid } },
+        ],
+      },
+    });
+    const labels = await client.labels(['Q132158401', genid], ['en']);
+    expect(labels.get('Q132158401')).toEqual({ names: {} });
+    expect(labels.has(genid)).toBe(false);
+    const query = (json.mock.calls[0]![1] as { form: { query: string } }).form
+      .query;
+    expect(query).toContain('wd:Q132158401');
+    expect(query).not.toContain('genid');
+  });
+
+  it('downloads a big Commons file as a 3840 px thumbnail', async () => {
+    const { client, json } = setup({
+      query: {
+        pages: {
+          '1': {
+            title: 'File:Big.jpg',
+            imageinfo: [
+              {
+                url: 'https://upload.wikimedia.org/big.jpg',
+                width: 9000,
+                thumburl:
+                  'https://thumb.wikimedia.org/3840px-big.jpg?utm_source=x',
+                thumbwidth: 3840,
+                descriptionurl: 'd',
+                extmetadata: { License: { value: 'cc0' } },
+              },
+            ],
+          },
+          '2': {
+            title: 'File:Small.jpg',
+            imageinfo: [
+              {
+                url: 'https://upload.wikimedia.org/small.jpg',
+                width: 2000,
+                thumburl: 'https://thumb.wikimedia.org/2000px-small.jpg',
+                thumbwidth: 2000,
+                descriptionurl: 'd',
+              },
+            ],
+          },
+        },
+      },
+    });
+    const files = await client.commonsFiles(['Big.jpg', 'Small.jpg']);
+    expect(files.get('Big.jpg')?.url).toBe(
+      'https://thumb.wikimedia.org/3840px-big.jpg',
+    );
+    expect(files.get('Small.jpg')?.url).toBe(
+      'https://upload.wikimedia.org/small.jpg',
+    );
+    expect(
+      new URL(json.mock.calls[0]![0] as string).searchParams.get('iiurlwidth'),
+    ).toBe('3840');
   });
 
   it('copes with an empty Commons answer', async () => {

@@ -1,12 +1,14 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
 import { DRIZZLE, type Database, type DbExecutor } from '../../db/db.module.js';
 import {
+  artistCountries,
   artistImages,
   artistRelations,
   artists,
   artistSources,
   artistTranslations,
+  countries,
   languages,
   type ArtistRelation,
 } from '../../db/schema/index.js';
@@ -66,6 +68,10 @@ export class PainterIngestService {
             })),
           )
           .onConflictDoNothing();
+      // Earlier runs linked citizenships of states that no longer exist; the present-day
+      // country replaces them.
+      if (details.countries.length)
+        await this.dropHistoricCountries(tx, artistId);
       await this.link(
         tx,
         artistId,
@@ -223,6 +229,27 @@ export class PainterIngestService {
     }
     if (Object.keys(set).length)
       await tx.update(artists).set(set).where(eq(artists.id, id));
+  }
+
+  /** Unlinks countries scraped from Wikidata that have no ISO code (Kingdom of France). */
+  private async dropHistoricCountries(
+    tx: DbExecutor,
+    artistId: string,
+  ): Promise<void> {
+    await tx.delete(artistCountries).where(
+      and(
+        eq(artistCountries.ownerId, artistId),
+        inArray(
+          artistCountries.targetId,
+          tx
+            .select({ id: countries.id })
+            .from(countries)
+            .where(
+              and(isNull(countries.isoCode), isNotNull(countries.wikidataId)),
+            ),
+        ),
+      ),
+    );
   }
 
   private async link(

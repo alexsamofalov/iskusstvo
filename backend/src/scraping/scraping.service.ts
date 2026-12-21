@@ -69,6 +69,7 @@ export class ScrapingService {
             qid: p.qid,
             rank: p.rank,
             popularity: p.sitelinks,
+            ...(p.iso ? { iso: p.iso } : {}),
           })),
         },
         opts: {

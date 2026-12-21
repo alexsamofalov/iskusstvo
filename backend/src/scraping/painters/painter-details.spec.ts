@@ -1,9 +1,12 @@
-import type { WikidataEntity } from '../wikidata/wikidata.client.js';
+import {
+  withMul,
+  type ItemLabel,
+  type WikidataEntity,
+} from '../wikidata/wikidata.client.js';
 import {
   referencedItems,
   toPainterDetails,
-  withMul,
-  type ItemLabel,
+  withCountry,
 } from './painter-details.js';
 
 const item = (id: string) => ({
@@ -30,7 +33,7 @@ const vanGogh: WikidataEntity = {
   claims: {
     P569: [year('+1853')],
     P570: [year('+1890')],
-    P27: [item('Q29999')],
+    P27: [item('Q29999'), item('Q31')],
     P106: [
       item('Q1028181'),
       { ...item('Q1'), rank: 'deprecated' },
@@ -63,6 +66,8 @@ const labels = new Map<string, ItemLabel>([
   ['Q191163', { names: { en: 'landscape art' } }],
   // No English label: left out.
   ['Q42', { names: { ru: 'что-то' } }],
+  // A dissolved state without an ISO code: left out of the countries.
+  ['Q31', { names: { en: 'Dutch Republic' } }],
 ]);
 
 describe('toPainterDetails', () => {
@@ -155,6 +160,7 @@ describe('toPainterDetails', () => {
   it('lists the items whose labels are needed, deprecated claims left out', () => {
     expect(referencedItems(vanGogh)).toEqual([
       'Q29999',
+      'Q31',
       'Q1028181',
       'Q42',
       'Q166713',
@@ -170,5 +176,32 @@ describe('withMul', () => {
       ru: 'Альбрехт Дюрер',
     });
     expect(withMul({ mul: 'X', en: 'Y' })).toEqual({ en: 'Y' });
+  });
+});
+
+describe('withCountry', () => {
+  const d = toPainterDetails(vanGogh, labels, new Map());
+
+  it('puts the chosen present-day country first, named in every locale', () => {
+    expect(withCountry(d, 'BE', ['en', 'ru']).countries).toEqual([
+      { isoCode: 'BE', names: { en: 'Belgium', ru: 'Бельгия' } },
+      {
+        wikidataId: 'Q29999',
+        isoCode: 'NL',
+        names: { en: 'Kingdom of the Netherlands' },
+      },
+    ]);
+  });
+
+  it('does not repeat a country the citizenships have', () => {
+    expect(withCountry(d, 'NL', ['en']).countries).toEqual([
+      { isoCode: 'NL', names: { en: 'Netherlands' } },
+    ]);
+  });
+
+  it('leaves the countries alone without a code, for SU and for unknown codes', () => {
+    expect(withCountry(d, undefined, ['en'])).toBe(d);
+    expect(withCountry(d, 'SU', ['en'])).toBe(d);
+    expect(withCountry(d, 'ZZ', ['en'])).toBe(d);
   });
 });

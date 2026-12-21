@@ -1,0 +1,88 @@
+{
+  "objectID": 336318,
+  "isHighlight": false,
+  "accessionNumber": "48.190.1",
+  "accessionYear": "1948",
+  "isPublicDomain": true,
+  "primaryImage": "https://images.metmuseum.org/CRDImages/dp/original/DP108504.jpg",
+  "primaryImageSmall": "https://images.metmuseum.org/CRDImages/dp/web-large/DP108504.jpg",
+  "additionalImages": [
+    "https://images.metmuseum.org/CRDImages/dp/original/70U20CH2R1.jpg",
+    "https://images.metmuseum.org/CRDImages/dp/original/DR190.jpg"
+  ],
+  "constituents": [
+    {
+      "constituentID": 161947,
+      "role": "Artist",
+      "name": "Vincent van Gogh",
+      "constituentULAN_URL": "http://vocab.getty.edu/page/ulan/500115588",
+      "constituentWikidata_URL": "https://www.wikidata.org/wiki/Q5582",
+      "gender": ""
+    }
+  ],
+  "department": "Drawings and Prints",
+  "objectName": "Drawing",
+  "title": "Street in Saintes-Maries-de-la-Mer",
+  "culture": "",
+  "period": "",
+  "dynasty": "",
+  "reign": "",
+  "portfolio": "",
+  "artistRole": "Artist",
+  "artistPrefix": "",
+  "artistDisplayName": "Vincent van Gogh",
+  "artistDisplayBio": "Dutch, Zundert 1853–1890 Auvers-sur-Oise",
+  "artistSuffix": "",
+  "artistAlphaSort": "Gogh, Vincent van",
+  "artistNationality": "Dutch",
+  "artistBeginDate": "1853",
+  "artistEndDate": "1890",
+  "artistGender": "",
+  "artistWikidata_URL": "https://www.wikidata.org/wiki/Q5582",
+  "artistULAN_URL": "http://vocab.getty.edu/page/ulan/500115588",
+  "objectDate": "ca. July 15, 1888",
+  "objectBeginDate": 1888,
+  "objectEndDate": 1888,
+  "medium": "Reed pen, quill, and brown ink over graphite on wove paper (laid down on wove paper; tack holes in all corners); later additions (by a restorer?) in black chalk, lower and upper right",
+  "dimensions": "Sheet: 9 9/16 x 12 1/2 in. (24.3 x 31.7 cm)",
+  "measurements": [
+    {
+      "elementName": "Sheet",
+      "elementDescription": null,
+      "elementMeasurements": { "Height": 24.3, "Width": 31.7 }
+    }
+  ],
+  "creditLine": "Bequest of Abby Aldrich Rockefeller, 1948",
+  "geographyType": "",
+  "city": "",
+  "state": "",
+  "county": "",
+  "country": "",
+  "region": "",
+  "subregion": "",
+  "locale": "",
+  "locus": "",
+  "excavation": "",
+  "river": "",
+  "classification": "Drawings",
+  "rightsAndReproduction": "",
+  "linkResource": "",
+  "metadataDate": "2026-08-29T04:58:56.01Z",
+  "repository": "Metropolitan Museum of Art, New York, NY",
+  "objectURL": "https://www.metmuseum.org/art/collection/search/336318",
+  "tags": [
+    {
+      "term": "Houses",
+      "AAT_URL": "http://vocab.getty.edu/page/aat/300005433",
+      "Wikidata_URL": "https://www.wikidata.org/wiki/Q3947"
+    },
+    {
+      "term": "Roofs",
+      "AAT_URL": "http://vocab.getty.edu/page/aat/300002098",
+      "Wikidata_URL": "https://www.wikidata.org/wiki/Q83180"
+    }
+  ],
+  "objectWikidata_URL": "https://www.wikidata.org/wiki/Q41449677",
+  "isTimelineWork": true,
+  "GalleryNumber": ""
+}

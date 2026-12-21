@@ -143,6 +143,28 @@ describe('PainterIngestService (Postgres)', () => {
     expect(images).toHaveLength(1);
   });
 
+  it('drops a scraped country that no longer exists, keeping the others', async () => {
+    const historic = { wikidataId: 'Q170072', names: { en: 'Dutch Republic' } };
+    const withHistoric = {
+      ...vanGogh,
+      countries: [...vanGogh.countries, historic],
+    };
+    const { artistId } = await ingest.ingest(withHistoric);
+    const linked = async () =>
+      (
+        await db()
+          .select({ en: sql<string>`${countries.names}->>'en'` })
+          .from(artistCountries)
+          .innerJoin(countries, eq(countries.id, artistCountries.targetId))
+          .where(eq(artistCountries.ownerId, artistId))
+      )
+        .map((r) => r.en)
+        .sort();
+    expect(await linked()).toEqual(['Dutch Republic', 'Netherlands']);
+    await ingest.ingest(vanGogh);
+    expect(await linked()).toEqual(['Netherlands']);
+  });
+
   it('matches an existing country by ISO code instead of making another', async () => {
     const before = await db()
       .select({ n: sql<number>`count(*)::int` })

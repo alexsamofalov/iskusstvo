@@ -1,12 +1,15 @@
 import type { Names } from '../../db/schema/index.js';
+import { regionOf } from './regions.js';
 import type { ImageRef, Localized, SourceRecord, TermRef } from '../scraped.js';
 import {
   freeLicense,
   itemIds,
   stringValue,
   texts,
+  withMul,
   yearValue,
   type CommonsFile,
+  type ItemLabel,
   type WikidataEntity,
 } from '../wikidata/wikidata.client.js';
 
@@ -28,19 +31,37 @@ export interface PainterDetails {
   sitelinks: number;
 }
 
-/** A referenced item's names by language, and its ISO code when it is a country. */
-export interface ItemLabel {
-  names: Localized;
-  iso?: string;
-}
-
 /**
- * Wikidata keeps a name shared by the Latin-script languages once, as "mul" (Albrecht Dürer
- * has no "en" label): it stands in for English when English has none.
+ * Puts the painter's present-day country (the one the list chose: see voteCountry) first,
+ * named in every catalog language. Matched by ISO code, so an existing country is reused.
  */
-export function withMul(names: Record<string, string>): Localized {
-  const { mul, ...rest } = names;
-  return mul && !rest.en ? { ...rest, en: mul } : rest;
+export function withCountry(
+  details: PainterDetails,
+  iso: string | undefined,
+  locales: readonly string[],
+): PainterDetails {
+  // Only present-day countries of the region map: Intl names ZZ "Unknown Region", and would
+  // call the Soviet Union (SU) "Russia".
+  if (!iso || iso.toUpperCase() === 'SU' || regionOf(iso) === 'unknown')
+    return details;
+  const names = Object.fromEntries(
+    locales.flatMap((locale) => {
+      const name = new Intl.DisplayNames([locale], {
+        type: 'region',
+        fallback: 'none',
+      }).of(iso);
+      return name ? [[locale, name]] : [];
+    }),
+  );
+  // A code Intl doesn't know leaves the Wikidata citizenships as they are.
+  if (!names.en) return details;
+  const rest = details.countries.filter(
+    (c) => c.isoCode?.toUpperCase() !== iso.toUpperCase(),
+  );
+  return {
+    ...details,
+    countries: [{ isoCode: iso, names: names as Names }, ...rest],
+  };
 }
 
 /** The items a painter's claims point to, whose labels are needed. */
@@ -124,7 +145,9 @@ export function toPainterDetails(
     names: withMul(texts(entity.labels)),
     birthYear: yearValue(entity, 'P569'),
     deathYear: yearValue(entity, 'P570'),
-    countries: terms('P27'),
+    // Citizenships of present-day countries: "Kingdom of France" or "Duchy of Bavaria" tell a
+    // reader less than the modern country the list gives (see withCountry).
+    countries: terms('P27').filter((t) => t.isoCode),
     professions: terms('P106', MAX_PROFESSIONS),
     movements: terms('P135'),
     genres: terms('P136'),

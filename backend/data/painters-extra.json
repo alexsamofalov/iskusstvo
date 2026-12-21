@@ -237,12 +237,14 @@
   {
     "qid": "Q484262",
     "name": "Shin Yun-bok",
-    "note": "Korean master (Joseon or modern); few Wikipedia editions, central to Korea's art"
+    "note": "Korean master (Joseon or modern); few Wikipedia editions, central to Korea's art",
+    "iso": "KR"
   },
   {
     "qid": "Q701063",
     "name": "Jang Seung-eop",
-    "note": "Korean master (Joseon or modern); few Wikipedia editions, central to Korea's art"
+    "note": "Korean master (Joseon or modern); few Wikipedia editions, central to Korea's art",
+    "iso": "KR"
   },
   {
     "qid": "Q1036353",
@@ -267,7 +269,8 @@
   {
     "qid": "Q150312",
     "name": "Amrita Sher-Gil",
-    "note": "Indian master (Mughal, Pahari, Bengal School or modern); few Wikipedia editions, central to India's art"
+    "note": "Indian master (Mughal, Pahari, Bengal School or modern); few Wikipedia editions, central to India's art",
+    "iso": "IN"
   },
   {
     "qid": "Q3348980",
@@ -297,7 +300,8 @@
   {
     "qid": "Q6752753",
     "name": "Daswanth",
-    "note": "Indian master (Mughal, Pahari, Bengal School or modern); few Wikipedia editions, central to India's art"
+    "note": "Indian master (Mughal, Pahari, Bengal School or modern); few Wikipedia editions, central to India's art",
+    "iso": "IN"
   },
   {
     "qid": "Q1252229",
@@ -387,7 +391,8 @@
   {
     "qid": "Q3041027",
     "name": "Mohammed Racim",
-    "note": "North African master; few Wikipedia editions, central to Algeria's art"
+    "note": "North African master; few Wikipedia editions, central to Algeria's art",
+    "iso": "DZ"
   },
   {
     "qid": "Q47737",
@@ -417,7 +422,8 @@
   {
     "qid": "Q7192839",
     "name": "Pieter Wenning",
-    "note": "African master; few Wikipedia editions, central to South Africa's art"
+    "note": "African master; few Wikipedia editions, central to South Africa's art",
+    "iso": "ZA"
   },
   {
     "qid": "Q3157630",
@@ -472,7 +478,8 @@
   {
     "qid": "Q674866",
     "name": "Cristóbal de Villalpando",
-    "note": "Mexican master; few Wikipedia editions, central to Mexico's art"
+    "note": "Mexican master; few Wikipedia editions, central to Mexico's art",
+    "iso": "MX"
   },
   {
     "qid": "Q319532",
@@ -572,12 +579,14 @@
   {
     "qid": "Q2681959",
     "name": "Francisco Oller",
-    "note": "Caribbean master; few Wikipedia editions, central to Puerto Rico's art"
+    "note": "Caribbean master; few Wikipedia editions, central to Puerto Rico's art",
+    "iso": "PR"
   },
   {
     "qid": "Q6291777",
     "name": "José Campeche",
-    "note": "Caribbean master; few Wikipedia editions, central to Puerto Rico's art"
+    "note": "Caribbean master; few Wikipedia editions, central to Puerto Rico's art",
+    "iso": "PR"
   },
   {
     "qid": "Q1375979",
@@ -602,7 +611,8 @@
   {
     "qid": "Q2391230",
     "name": "Félix Resurrección Hidalgo",
-    "note": "Southeast Asian master; few Wikipedia editions, central to Philippines's art"
+    "note": "Southeast Asian master; few Wikipedia editions, central to Philippines's art",
+    "iso": "PH"
   },
   {
     "qid": "Q1943091",
@@ -698,5 +708,11 @@
     "qid": "Q4216829",
     "name": "Abylkhan Kasteyev",
     "note": "Central Asian master; few Wikipedia editions, central to Kazakhstan's art"
+  },
+  {
+    "qid": "Q3324919",
+    "name": "Aurélia de Souza",
+    "note": "Portuguese painter; born in Valparaíso, which put her in Chile",
+    "iso": "PT"
   }
 ]

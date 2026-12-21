@@ -1,0 +1,94 @@
+{
+  "preference": null,
+  "pagination": {
+    "total": 300,
+    "limit": 10,
+    "offset": 0,
+    "total_pages": 30,
+    "current_page": 1
+  },
+  "data": [
+    {
+      "_score": 687.1116,
+      "id": 40610,
+      "title": "Vincent van Gogh",
+      "birth_date": 1853,
+      "ulan_id": 500115588
+    },
+    {
+      "_score": 567.0538,
+      "id": 47301,
+      "title": "Imitator of Vincent van Gogh",
+      "birth_date": 1853,
+      "ulan_id": null
+    },
+    {
+      "_score": 308.49744,
+      "id": 34811,
+      "title": "Frans Hals",
+      "birth_date": 1575,
+      "ulan_id": null
+    },
+    {
+      "_score": 254.64882,
+      "id": 35670,
+      "title": "Henri Matisse",
+      "birth_date": 1869,
+      "ulan_id": null
+    },
+    {
+      "_score": 39.860672,
+      "id": 93381,
+      "title": "Van Gogh Museum",
+      "birth_date": null,
+      "ulan_id": null
+    },
+    {
+      "_score": 22.12412,
+      "id": 997,
+      "title": "Vincent Arcilesi",
+      "birth_date": 1932,
+      "ulan_id": null
+    },
+    {
+      "_score": 22.12412,
+      "id": 15553,
+      "title": "Vincent Longo",
+      "birth_date": 1923,
+      "ulan_id": null
+    },
+    {
+      "_score": 22.12412,
+      "id": 27500,
+      "title": "William Vincent",
+      "birth_date": null,
+      "ulan_id": null
+    },
+    {
+      "_score": 22.12412,
+      "id": 57877,
+      "title": "Vincent Shine",
+      "birth_date": 1962,
+      "ulan_id": null
+    },
+    {
+      "_score": 22.12412,
+      "id": 44829,
+      "title": "Vincent Smith",
+      "birth_date": 1929,
+      "ulan_id": null
+    }
+  ],
+  "info": {
+    "license_text": "The data in this response is licensed under a Creative Commons Zero (CC0) 1.0 designation and the Terms and Conditions of artic.edu.",
+    "license_links": [
+      "https://creativecommons.org/publicdomain/zero/1.0/",
+      "https://www.artic.edu/terms"
+    ],
+    "version": "1.17"
+  },
+  "config": {
+    "iiif_url": "https://www.artic.edu/iiif/2",
+    "website_url": "https://www.artic.edu"
+  }
+}

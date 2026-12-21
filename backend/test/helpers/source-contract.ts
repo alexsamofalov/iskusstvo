@@ -14,7 +14,10 @@ import type {
 
 const FIXTURES = join(import.meta.dirname, '../fixtures/scraping');
 
-/** A recorded response: the first route whose pattern matches the URL (and form body) wins. */
+/**
+ * A recorded response: the first route whose pattern matches the URL (and form body) wins.
+ * The file name may use the pattern's groups: [/objects\/(\d+)/, 'object-$1.json'].
+ */
 export type Route = [pattern: RegExp, file: string];
 
 /**
@@ -33,13 +36,30 @@ export function fixtureHttp(
       ? `${url} ${new URLSearchParams(options.form)}`
       : url;
     calls.push(key);
-    const route = routes.find(([pattern]) => pattern.test(key));
-    if (!route) throw new Error(`No fixture for ${key}`);
-    return readFileSync(join(FIXTURES, source, route[1]), 'utf8');
+    for (const [pattern, file] of routes) {
+      const match = pattern.exec(key);
+      if (match)
+        return readFileSync(
+          join(
+            FIXTURES,
+            source,
+            file.replace(/\$(\d)/g, (_, i: string) => match[Number(i)] ?? ''),
+          ),
+          'utf8',
+        );
+    }
+    throw new Error(`No fixture for ${key}`);
   };
   return {
     calls,
     text: async (url: string, options?: FetchOptions) => read(url, options),
+    // In two halves, so a parser must handle a record split between chunks.
+    chunks: async function* (url: string, options?: FetchOptions) {
+      const text = read(url, options);
+      const half = Math.floor(text.length / 2);
+      yield text.slice(0, half);
+      yield text.slice(half);
+    },
     json: async (url: string, options?: FetchOptions) =>
       JSON.parse(read(url, options)) as unknown,
   } as unknown as SourceHttp & { calls: string[] };

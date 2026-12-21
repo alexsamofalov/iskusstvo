@@ -34,7 +34,9 @@ catalog/            the read-only catalog, one folder per feature:
   lookups/  media/  styles, moods, museums, keywords, languages… / imported files by id
   sources/          where artists and paintings came from (provenance)
   artists/  paintings/  music/  literature/  books/
-cli.ts              `cli images:import | audio:import | documents:import`
+scraping/           painters and paintings from open sources: the ranking (painters/), one file
+                    per painting source (sources/), merging into the catalog (ingest/), queues
+cli.ts              `cli images:import | audio:import | documents:import | scrape:*`
 ```
 
 A catalog feature folder holds its repository, its DataLoaders, its GraphQL models, mappers and
@@ -170,10 +172,30 @@ make scrape-paintings source=met painter=Q5582     # one source, one painter (Wi
 
 **Step 1, the painter list** (`src/scraping/painters/`, about 3 minutes to rank, 6 to fetch):
 
-- **Ranking:** Wikidata painters and printmakers with more than 10 Wikipedia articles, ranked by that count (`artists.popularity`). A painter needs paintings with an image on Wikidata to count: 5 in Western Europe and North America, 3 in Eastern Europe, 1 elsewhere, where fewer paintings have items. This keeps out the famous for something else.
-- **The whole world:** about 600 places go to the global ranking. Each other region has places of its own (`REGION_QUOTAS` in `regions.ts`: Eastern Europe 110, East Asia 90…). A region with fewer painters gives its places back. `backend/data/painters-extra.json` adds the masters Wikipedia under-counts (Chinese, Persian, Mughal, African, Latin American…), each with a note. The region comes from the country that citizenship, birth place, death place and the state's capital agree on.
+- **Ranking:** Wikidata painters and printmakers with more than 10 Wikipedia articles, ranked by that count (`artists.popularity`). Only paintings count, not prints, so a printmaker without paintings drops off. A painter needs paintings with an image on Wikidata to count: 5 in Western Europe and North America, 3 in Eastern Europe, 1 elsewhere, where fewer paintings have items. This keeps out the famous for something else.
+- **The whole world:** about 600 places go to the global ranking. Each other region has places of its own (`REGION_QUOTAS` in `regions.ts`: Eastern Europe 110, East Asia 90…). A region with fewer painters gives its places back. Three hand-kept files in `backend/data/` correct Wikidata:
+  - `painters-extra.json` adds the masters Wikipedia under-counts (Chinese, Persian, Mughal, African, Latin American…), each with a note.
+  - `painters-exclude.json` drops people Wikidata calls painters who are famous for something else (kings, novelists, inventors), each with a reason.
+  - `painters-countries.json` sets a country by art history where Wikidata's facts mislead (van Dyck, Flemish, died in London).
+- **Country:** the present-day country that citizenship, death place, birth place, work locations and the state's capital agree on, each weighted, unless a file above sets it. It decides the region, and it is the painter's first country in the catalog. Citizenships of states that no longer exist (Kingdom of France, Duchy of Bavaria) are left out.
 - **List:** `backend/data/painters.json`, one painter per line with rank, region and why they are on it. `artists.top_rank` keeps the place, and a painter who drops off the list loses it. The CLI prints the count per region and per country.
 - **Details** (`painter-scrape` queue, 50 painters a job): names in every catalog language (Wikidata's `mul` names stand in for English), birth and death years, countries, professions, movements (styles), genres (keywords), a public-domain or CC0 portrait from Commons, and sources (Wikidata, each Wikipedia article, Getty ULAN, RKD). A painter already in the catalog is matched by Wikidata id or name, and keeps the facts it has. Once every batch is done, one job links teachers and influences among the painters we have.
+
+**Step 2, the paintings** (`src/scraping/sources/`, one file per source; `source=` takes the id):
+
+| Source (`id`) | What it reads | A painter's works found by | Images |
+|---|---|---|---|
+| Wikidata + Commons (`wikidata`) | SPARQL, then the items and their Commons files | creator (P170), the most-linked first | The file's own license: PD or CC0 only, at most 3840 px |
+| The Met (`met`) | `v1.1/search` and `v1/objects` | name search, then the artist's Wikidata id | CC0 (`isPublicDomain`) |
+| Art Institute of Chicago (`artic`) | the artworks API (≤ 60 requests a minute) | the artist by Getty ULAN id, else name and birth year | CC0, IIIF at 3000 px |
+| Cleveland Museum of Art (`cleveland`) | the open access API, curators' descriptions included | name, checked against the creator line's birth year | CC0, 3400 px |
+| Rijksmuseum (`rijksmuseum`) | Linked Art search and objects; English and Dutch texts | name search, then the maker's ULAN or Wikidata id | Public domain mark, IIIF at 3000 px |
+| National Gallery of Art (`nga`) | its open data CSVs on GitHub (no search API) | Wikidata id, in an index of its ~4,000 paintings | CC0, IIIF at 3000 px |
+
+- **Paintings only:** prints (woodblock prints included), drawings, photographs and objects are left out, and so are works "after", "workshop of", "follower of" or "imitator of" the painter. Wikidata counts paintings, hanging scrolls, handscrolls, miniatures, album leaves and icons; the museums, the works they class as paintings.
+- **Wikidata ids for museum records:** a record that doesn't name its Wikidata item gets it from Wikidata, by the museum's id property (P3634 Met, P4610 AIC, P11110 Cleveland, P13234 Rijksmuseum, P4683 NGA) or by inventory number in that museum. One query a page; without an answer the record goes in as it is.
+- **The NGA index:** the first `nga` job of a month downloads some 230 MB of CSV as a stream (about 80 seconds) and keeps the paintings index, about 2 MB gzipped, in Redis (`scraping:nga-index:v1`) for 30 days, for every worker.
+- **Keywords:** Wikidata's genres (weight 8), main subjects (7) and depicted things (5); the museums' subject tags (4 to 6). Styles: Wikidata's movements, AIC and NGA styles.
 
 - **Queue:** `painting-scrape` (Bull Board). One job is one page of one painter from one source; it queues the next page until `per-painter` paintings were taken. Job ids make a re-run a no-op; `force=1` runs again.
 - **Politeness:** every API request waits for its host's slot (one a second by default, shared by all workers through Redis), sends `SCRAPER_USER_AGENT`, and retries network errors, 429 and 5xx with backoff (Retry-After honoured). Set `SCRAPER_USER_AGENT` to something with a contact, as Wikimedia asks.

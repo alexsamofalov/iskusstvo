@@ -1,21 +1,47 @@
 import { existsSync } from 'node:fs';
 import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import type { CuratedPainter, RankedPainter } from './painter-ranking.js';
+import {
+  withFixes,
+  type CountryOverride,
+  type CuratedPainter,
+  type ExcludedPainter,
+  type RankedPainter,
+} from './painter-ranking.js';
 
 /** backend/data: the curated additions (committed) and the last list made (a snapshot). */
 const DATA = join(process.cwd(), 'data');
 export const LIST_FILE = join(DATA, 'painters.json');
 export const EXTRA_FILE = join(DATA, 'painters-extra.json');
+export const EXCLUDE_FILE = join(DATA, 'painters-exclude.json');
+export const COUNTRIES_FILE = join(DATA, 'painters-countries.json');
 
-export async function readCurated(): Promise<CuratedPainter[]> {
-  return existsSync(EXTRA_FILE)
-    ? (JSON.parse(await readFile(EXTRA_FILE, 'utf8')) as CuratedPainter[])
+/** A hand-kept file of data/, or nothing when it is missing. */
+async function readOptional<T>(file: string): Promise<T[]> {
+  return existsSync(file)
+    ? (JSON.parse(await readFile(file, 'utf8')) as T[])
     : [];
 }
 
+export const readCurated = () => readOptional<CuratedPainter>(EXTRA_FILE);
+export const readExcluded = () => readOptional<ExcludedPainter>(EXCLUDE_FILE);
+export const readCountries = () =>
+  readOptional<CountryOverride>(COUNTRIES_FILE);
+
 export async function readList(): Promise<RankedPainter[]> {
   return JSON.parse(await readFile(LIST_FILE, 'utf8')) as RankedPainter[];
+}
+
+/**
+ * The saved list with today's hand-kept files applied (exclusions, countries), ranks
+ * renumbered: corrections without ranking again.
+ */
+export async function readFixedList(): Promise<RankedPainter[]> {
+  const fixed = withFixes(await readList(), await readCurated(), {
+    excluded: await readExcluded(),
+    countries: await readCountries(),
+  });
+  return fixed.map((p, i) => ({ ...p, rank: i + 1 }));
 }
 
 export async function writeList(list: RankedPainter[]): Promise<void> {

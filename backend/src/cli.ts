@@ -21,8 +21,10 @@ import {
   SCRAPE_PAINTINGS_USAGE,
 } from './cli/scrape-command.js';
 import {
+  readCountries,
   readCurated,
-  readList,
+  readExcluded,
+  readFixedList,
   summarize,
   writeList,
 } from './scraping/painters/painter-list.js';
@@ -92,9 +94,12 @@ const TASKS: Record<
             curated.map((c) => c.qid),
             progress,
           );
-          return selectPainters(candidates, curated, limit);
+          return selectPainters(candidates, curated, limit, {
+            excluded: await readExcluded(),
+            countries: await readCountries(),
+          });
         },
-        readList,
+        readList: readFixedList,
         writeList,
         summarize,
         queuePainters: async (list, force) => {

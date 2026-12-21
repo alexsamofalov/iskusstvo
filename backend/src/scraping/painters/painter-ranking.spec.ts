@@ -68,6 +68,33 @@ describe('selectPainters', () => {
     expect(list.filter((p) => p.region === 'central-asia')).toHaveLength(1);
   });
 
+  it('leaves out the excluded and takes the curated country', () => {
+    const list = selectPainters(
+      [c('Q1', 900, 9, 'FR'), c('Q2', 800, 9, 'FR'), c('Q3', 700, 9, 'ES')],
+      [{ qid: 'Q3', name: 'Hidalgo', note: 'Filipino', iso: 'PH' }],
+      10,
+      {
+        excluded: [{ qid: 'Q1', name: 'A king', reason: 'royal' }],
+        countries: [{ qid: 'Q2', name: 'van Dyck', iso: 'BE', why: 'Flemish' }],
+      },
+    );
+    expect(list.map((p) => p.qid)).toEqual(['Q2', 'Q3']);
+    expect(list[0]).toMatchObject({ iso: 'BE', region: 'western-europe' });
+    expect(list[1]).toMatchObject({
+      iso: 'PH',
+      region: 'southeast-asia-oceania',
+    });
+  });
+
+  it('places a curated painter without data by their country', () => {
+    const [p] = selectPainters(
+      [],
+      [{ qid: 'Q9', name: 'Shin Yun-bok', note: 'n', iso: 'KR' }],
+      5,
+    );
+    expect(p).toMatchObject({ iso: 'KR', region: 'east-asia', sitelinks: 0 });
+  });
+
   it('always includes the curated painters, even without data', () => {
     const list = selectPainters(
       western,
@@ -97,6 +124,16 @@ describe('voteCountry', () => {
     expect(voteCountry({ historic: 'SU' })).toBe('SU');
     expect(voteCountry({ capital: 'PT BR' })).toBe('PT');
     expect(voteCountry({ citizenship: '' })).toBeUndefined();
+    // Rubens: born in Siegen, died in Antwerp, worked in Antwerp, Italy and Spain.
+    expect(voteCountry({ birth: 'DE', death: 'BE', work: 'BE IT ES' })).toBe(
+      'BE',
+    );
+    // Friedrich: a subject of Swedish Pomerania, born and died in what is Germany now.
+    expect(voteCountry({ citizenship: 'SE', birth: 'DE', death: 'DE' })).toBe(
+      'DE',
+    );
+    // Three citizenships weigh as one.
+    expect(voteCountry({ citizenship: 'RU DE FR', birth: 'RU' })).toBe('RU');
   });
 });
 
@@ -111,11 +148,18 @@ describe('PainterRanking.fetchCandidates', () => {
       ])
       // Painting counts: Q2 has none.
       .mockResolvedValueOnce([{ a: 'Q1', n: '40' }])
-      // Facts.
+      // Names.
       .mockResolvedValueOnce([
-        { a: 'Q1', name: 'Rembrandt', birth: 'NL', citizenship: '' },
-        { a: 'Q7', mulName: 'Shitao', capital: 'CN' },
-      ]);
+        { a: 'Q1', name: 'Rembrandt' },
+        { a: 'Q7', mulName: 'Shitao' },
+      ])
+      // Country signals, in order: citizenship, death, birth, work, capital, historic.
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([{ a: 'Q1', iso: 'NL' }])
+      .mockResolvedValueOnce([{ a: 'Q1', iso: 'NL' }])
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([{ a: 'Q7', iso: 'CN' }])
+      .mockResolvedValueOnce([]);
     const ranking = new PainterRanking({ sparql } as unknown as WikidataClient);
     const progress = vi.fn();
     const found = await ranking.fetchCandidates(10, ['Q7'], progress);
@@ -139,6 +183,42 @@ describe('PainterRanking.fetchCandidates', () => {
     ]);
     expect(progress).toHaveBeenCalledWith(
       '3 candidates with more than 10 Wikipedia articles',
+    );
+  });
+  it('splits a batch whose query fails, down to a few painters', async () => {
+    const qids = Array.from({ length: 12 }, (_, i) => `Q${i + 1}`);
+    const asked: number[] = [];
+    const sparql = vi.fn(async (query: string) => {
+      if (query.includes('wikibase:sitelinks'))
+        return qids.map((a) => ({ a, links: '100' }));
+      const painters = query
+        .match(/wd:Q\d+/g)!
+        .filter((q) => qids.includes(q.slice(3)));
+      if (query.includes('COUNT(DISTINCT ?p)')) {
+        asked.push(painters.length);
+        // Wikidata times out on more than 3 painters at once.
+        if (painters.length > 3)
+          throw new Error('The operation was aborted due to timeout');
+        return painters.map((q) => ({ a: q.slice(3), n: '7' }));
+      }
+      return [];
+    });
+    const ranking = new PainterRanking({ sparql } as unknown as WikidataClient);
+    const found = await ranking.fetchCandidates(10, [], () => {});
+    expect(found.map((c) => c.works)).toEqual(Array(12).fill(7));
+    // 12 → 6 + 6 → 3 + 3 + 3 + 3.
+    expect(asked).toEqual([12, 6, 3, 3, 6, 3, 3]);
+  });
+
+  it('gives up when even the smallest batch fails', async () => {
+    const sparql = vi.fn(async (query: string) => {
+      if (query.includes('wikibase:sitelinks'))
+        return [{ a: 'Q1', links: '100' }];
+      throw new Error('The operation was aborted due to timeout');
+    });
+    const ranking = new PainterRanking({ sparql } as unknown as WikidataClient);
+    await expect(ranking.fetchCandidates(10, [], () => {})).rejects.toThrow(
+      'timeout',
     );
   });
 });

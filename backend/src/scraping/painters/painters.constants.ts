@@ -8,7 +8,8 @@ export const PAINTER_BATCH_JOB = 'batch';
 export const PAINTER_RELATIONS_JOB = 'relations';
 
 export interface PainterBatchJobData {
-  painters: (PainterRank & { qid: string })[];
+  /** iso: the present-day country the list chose for them. */
+  painters: (PainterRank & { qid: string; iso?: string })[];
 }
 
 export interface PainterRelationsJobData {

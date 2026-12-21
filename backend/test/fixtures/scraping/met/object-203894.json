@@ -1,0 +1,80 @@
+{
+  "objectID": 203894,
+  "isHighlight": false,
+  "accessionNumber": "64.101.1224",
+  "accessionYear": "1964",
+  "isPublicDomain": true,
+  "primaryImage": "https://images.metmuseum.org/CRDImages/es/original/194829.jpg",
+  "primaryImageSmall": "https://images.metmuseum.org/CRDImages/es/web-large/194829.jpg",
+  "additionalImages": [
+    "https://images.metmuseum.org/CRDImages/es/original/194830.jpg"
+  ],
+  "constituents": [
+    {
+      "constituentID": 34686,
+      "role": "Maker",
+      "name": "Clockmaker: Vincent van Amelonsen",
+      "constituentULAN_URL": "",
+      "constituentWikidata_URL": "",
+      "gender": ""
+    }
+  ],
+  "department": "European Sculpture and Decorative Arts",
+  "objectName": "Longcase clock",
+  "title": "Longcase clock",
+  "culture": "",
+  "period": "",
+  "dynasty": "",
+  "reign": "",
+  "portfolio": "",
+  "artistRole": "Maker",
+  "artistPrefix": "Clockmaker:",
+  "artistDisplayName": "Vincent van Amelonsen",
+  "artistDisplayBio": "Dutch",
+  "artistSuffix": "",
+  "artistAlphaSort": "Amelonsen, Vincent van",
+  "artistNationality": "Dutch",
+  "artistBeginDate": "1700",
+  "artistEndDate": "1800",
+  "artistGender": "",
+  "artistWikidata_URL": "",
+  "artistULAN_URL": "",
+  "objectDate": "ca. 1740",
+  "objectBeginDate": 1735,
+  "objectEndDate": 1745,
+  "medium": "Walnut and walnut veneer",
+  "dimensions": "Overall: 78 1/2 × 17 1/2 × 10 1/4 in. (199.4 × 44.5 × 26 cm)",
+  "measurements": [
+    {
+      "elementName": "Overall",
+      "elementDescription": null,
+      "elementMeasurements": {
+        "Depth": 26.035051,
+        "Height": 199.3904,
+        "Width": 44.45009
+      }
+    }
+  ],
+  "creditLine": "Gift of Irwin Untermyer, 1964",
+  "geographyType": "",
+  "city": "",
+  "state": "",
+  "county": "",
+  "country": "",
+  "region": "",
+  "subregion": "",
+  "locale": "",
+  "locus": "",
+  "excavation": "",
+  "river": "",
+  "classification": "Horology",
+  "rightsAndReproduction": "",
+  "linkResource": "",
+  "metadataDate": "2026-08-06T04:51:07.753Z",
+  "repository": "Metropolitan Museum of Art, New York, NY",
+  "objectURL": "https://www.metmuseum.org/art/collection/search/203894",
+  "tags": null,
+  "objectWikidata_URL": "",
+  "isTimelineWork": false,
+  "GalleryNumber": ""
+}

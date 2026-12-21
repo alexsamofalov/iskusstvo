@@ -1,4 +1,4 @@
-import type { Database } from '../../db/db.module.js';
+import type { CatalogLocales } from '../catalog-locales.js';
 import type {
   WikidataClient,
   WikidataEntity,
@@ -25,10 +25,12 @@ const durer: WikidataEntity = {
 function setup() {
   const wikidata = {
     entities: vi.fn().mockResolvedValue(new Map([['Q5580', durer]])),
-    sparql: vi.fn().mockResolvedValue([
-      { x: 'Q183', label: 'Germany', lang: 'en', iso: 'DE' },
-      { x: 'Q2', label: 'Renaissance', lang: 'mul' },
-    ]),
+    labels: vi.fn().mockResolvedValue(
+      new Map([
+        ['Q183', { names: { en: 'Germany' }, iso: 'DE' }],
+        ['Q2', { names: { en: 'Renaissance' } }],
+      ]),
+    ),
     commonsFiles: vi
       .fn()
       .mockResolvedValue(
@@ -40,13 +42,11 @@ function setup() {
         ]),
       ),
   };
-  const db = {
-    select: () => ({ from: async () => [{ code: 'en' }, { code: 'ru' }] }),
-  } as unknown as Database;
+  const locales = { list: vi.fn().mockResolvedValue(['en', 'ru']) };
   return {
     service: new PainterDetailsService(
       wikidata as unknown as WikidataClient,
-      db,
+      locales as unknown as CatalogLocales,
     ),
     wikidata,
   };
@@ -69,9 +69,8 @@ describe('PainterDetailsService', () => {
       movements: [{ wikidataId: 'Q2', names: { en: 'Renaissance' } }],
       portrait: { url: 'u', license: 'pd' },
     });
-    // Labels are cached between batches.
-    await service.fetch(['Q5580']);
-    expect(wikidata.sparql).toHaveBeenCalledTimes(1);
+    expect(wikidata.labels).toHaveBeenCalledWith(['Q183', 'Q2'], ['en', 'ru']);
+    await expect(service.catalogLocales()).resolves.toEqual(['en', 'ru']);
   });
 
   it('lists teachers and influences as pairs', async () => {

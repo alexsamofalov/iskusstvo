@@ -10,6 +10,7 @@ const details = (qid: string, sitelinks = 10) =>
 function setup() {
   const detailsService = {
     fetch: vi.fn().mockResolvedValue([details('Q1', 0), details('Q2', 99)]),
+    catalogLocales: vi.fn().mockResolvedValue(['en']),
     relations: vi
       .fn()
       .mockResolvedValue([{ artist: 'Q1', related: 'Q2', kind: 'teacher' }]),

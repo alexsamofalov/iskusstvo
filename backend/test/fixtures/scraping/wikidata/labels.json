@@ -1,0 +1,1452 @@
+{
+  "head": { "vars": ["x", "label", "lang", "iso", "country"] },
+  "results": {
+    "bindings": [
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q188740"
+        },
+        "country": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q30"
+        }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q214867"
+        },
+        "country": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q30"
+        }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q221507"
+        },
+        "country": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q142"
+        }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q1051928"
+        },
+        "country": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q55"
+        }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q2107098"
+        },
+        "country": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q142"
+        }
+      },
+      {
+        "x": { "type": "uri", "value": "http://www.wikidata.org/entity/Q405" },
+        "label": { "xml:lang": "ru", "type": "literal", "value": "Луна" },
+        "lang": { "type": "literal", "value": "ru" }
+      },
+      {
+        "x": { "type": "uri", "value": "http://www.wikidata.org/entity/Q405" },
+        "label": { "xml:lang": "fr", "type": "literal", "value": "Lune" },
+        "lang": { "type": "literal", "value": "fr" }
+      },
+      {
+        "x": { "type": "uri", "value": "http://www.wikidata.org/entity/Q405" },
+        "label": { "xml:lang": "ja", "type": "literal", "value": "月" },
+        "lang": { "type": "literal", "value": "ja" }
+      },
+      {
+        "x": { "type": "uri", "value": "http://www.wikidata.org/entity/Q405" },
+        "label": { "xml:lang": "it", "type": "literal", "value": "Luna" },
+        "lang": { "type": "literal", "value": "it" }
+      },
+      {
+        "x": { "type": "uri", "value": "http://www.wikidata.org/entity/Q405" },
+        "label": { "xml:lang": "en", "type": "literal", "value": "Moon" },
+        "lang": { "type": "literal", "value": "en" }
+      },
+      {
+        "x": { "type": "uri", "value": "http://www.wikidata.org/entity/Q405" },
+        "label": { "xml:lang": "nl", "type": "literal", "value": "Maan" },
+        "lang": { "type": "literal", "value": "nl" }
+      },
+      {
+        "x": { "type": "uri", "value": "http://www.wikidata.org/entity/Q405" },
+        "label": { "xml:lang": "de", "type": "literal", "value": "Mond" },
+        "lang": { "type": "literal", "value": "de" }
+      },
+      {
+        "x": { "type": "uri", "value": "http://www.wikidata.org/entity/Q523" },
+        "label": { "xml:lang": "en", "type": "literal", "value": "star" },
+        "lang": { "type": "literal", "value": "en" }
+      },
+      {
+        "x": { "type": "uri", "value": "http://www.wikidata.org/entity/Q523" },
+        "label": { "xml:lang": "it", "type": "literal", "value": "stella" },
+        "lang": { "type": "literal", "value": "it" }
+      },
+      {
+        "x": { "type": "uri", "value": "http://www.wikidata.org/entity/Q523" },
+        "label": { "xml:lang": "ru", "type": "literal", "value": "звезда" },
+        "lang": { "type": "literal", "value": "ru" }
+      },
+      {
+        "x": { "type": "uri", "value": "http://www.wikidata.org/entity/Q523" },
+        "label": { "xml:lang": "fr", "type": "literal", "value": "étoile" },
+        "lang": { "type": "literal", "value": "fr" }
+      },
+      {
+        "x": { "type": "uri", "value": "http://www.wikidata.org/entity/Q523" },
+        "label": { "xml:lang": "de", "type": "literal", "value": "Stern" },
+        "lang": { "type": "literal", "value": "de" }
+      },
+      {
+        "x": { "type": "uri", "value": "http://www.wikidata.org/entity/Q523" },
+        "label": { "xml:lang": "ja", "type": "literal", "value": "恒星" },
+        "lang": { "type": "literal", "value": "ja" }
+      },
+      {
+        "x": { "type": "uri", "value": "http://www.wikidata.org/entity/Q523" },
+        "label": { "xml:lang": "nl", "type": "literal", "value": "ster" },
+        "lang": { "type": "literal", "value": "nl" }
+      },
+      {
+        "x": { "type": "uri", "value": "http://www.wikidata.org/entity/Q527" },
+        "label": { "xml:lang": "en", "type": "literal", "value": "sky" },
+        "lang": { "type": "literal", "value": "en" }
+      },
+      {
+        "x": { "type": "uri", "value": "http://www.wikidata.org/entity/Q527" },
+        "label": { "xml:lang": "ja", "type": "literal", "value": "空" },
+        "lang": { "type": "literal", "value": "ja" }
+      },
+      {
+        "x": { "type": "uri", "value": "http://www.wikidata.org/entity/Q527" },
+        "label": { "xml:lang": "ru", "type": "literal", "value": "небо" },
+        "lang": { "type": "literal", "value": "ru" }
+      },
+      {
+        "x": { "type": "uri", "value": "http://www.wikidata.org/entity/Q527" },
+        "label": { "xml:lang": "de", "type": "literal", "value": "Himmel" },
+        "lang": { "type": "literal", "value": "de" }
+      },
+      {
+        "x": { "type": "uri", "value": "http://www.wikidata.org/entity/Q527" },
+        "label": { "xml:lang": "it", "type": "literal", "value": "cielo" },
+        "lang": { "type": "literal", "value": "it" }
+      },
+      {
+        "x": { "type": "uri", "value": "http://www.wikidata.org/entity/Q527" },
+        "label": { "xml:lang": "fr", "type": "literal", "value": "ciel" },
+        "lang": { "type": "literal", "value": "fr" }
+      },
+      {
+        "x": { "type": "uri", "value": "http://www.wikidata.org/entity/Q527" },
+        "label": {
+          "xml:lang": "nl",
+          "type": "literal",
+          "value": "hemelgewelf"
+        },
+        "lang": { "type": "literal", "value": "nl" }
+      },
+      {
+        "x": { "type": "uri", "value": "http://www.wikidata.org/entity/Q575" },
+        "label": { "xml:lang": "de", "type": "literal", "value": "Nacht" },
+        "lang": { "type": "literal", "value": "de" }
+      },
+      {
+        "x": { "type": "uri", "value": "http://www.wikidata.org/entity/Q575" },
+        "label": { "xml:lang": "en", "type": "literal", "value": "night" },
+        "lang": { "type": "literal", "value": "en" }
+      },
+      {
+        "x": { "type": "uri", "value": "http://www.wikidata.org/entity/Q575" },
+        "label": { "xml:lang": "it", "type": "literal", "value": "notte" },
+        "lang": { "type": "literal", "value": "it" }
+      },
+      {
+        "x": { "type": "uri", "value": "http://www.wikidata.org/entity/Q575" },
+        "label": { "xml:lang": "fr", "type": "literal", "value": "nuit" },
+        "lang": { "type": "literal", "value": "fr" }
+      },
+      {
+        "x": { "type": "uri", "value": "http://www.wikidata.org/entity/Q575" },
+        "label": { "xml:lang": "nl", "type": "literal", "value": "nacht" },
+        "lang": { "type": "literal", "value": "nl" }
+      },
+      {
+        "x": { "type": "uri", "value": "http://www.wikidata.org/entity/Q575" },
+        "label": { "xml:lang": "ru", "type": "literal", "value": "ночь" },
+        "lang": { "type": "literal", "value": "ru" }
+      },
+      {
+        "x": { "type": "uri", "value": "http://www.wikidata.org/entity/Q575" },
+        "label": { "xml:lang": "ja", "type": "literal", "value": "夜" },
+        "lang": { "type": "literal", "value": "ja" }
+      },
+      {
+        "x": { "type": "uri", "value": "http://www.wikidata.org/entity/Q8074" },
+        "label": { "xml:lang": "nl", "type": "literal", "value": "wolk" },
+        "lang": { "type": "literal", "value": "nl" }
+      },
+      {
+        "x": { "type": "uri", "value": "http://www.wikidata.org/entity/Q8074" },
+        "label": { "xml:lang": "de", "type": "literal", "value": "Wolke" },
+        "lang": { "type": "literal", "value": "de" }
+      },
+      {
+        "x": { "type": "uri", "value": "http://www.wikidata.org/entity/Q8074" },
+        "label": { "xml:lang": "en", "type": "literal", "value": "cloud" },
+        "lang": { "type": "literal", "value": "en" }
+      },
+      {
+        "x": { "type": "uri", "value": "http://www.wikidata.org/entity/Q8074" },
+        "label": { "xml:lang": "ja", "type": "literal", "value": "雲" },
+        "lang": { "type": "literal", "value": "ja" }
+      },
+      {
+        "x": { "type": "uri", "value": "http://www.wikidata.org/entity/Q8074" },
+        "label": { "xml:lang": "fr", "type": "literal", "value": "nuage" },
+        "lang": { "type": "literal", "value": "fr" }
+      },
+      {
+        "x": { "type": "uri", "value": "http://www.wikidata.org/entity/Q8074" },
+        "label": { "xml:lang": "it", "type": "literal", "value": "nuvola" },
+        "lang": { "type": "literal", "value": "it" }
+      },
+      {
+        "x": { "type": "uri", "value": "http://www.wikidata.org/entity/Q8074" },
+        "label": { "xml:lang": "ru", "type": "literal", "value": "облако" },
+        "lang": { "type": "literal", "value": "ru" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q15026"
+        },
+        "label": { "xml:lang": "nl", "type": "literal", "value": "stoel" },
+        "lang": { "type": "literal", "value": "nl" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q15026"
+        },
+        "label": { "xml:lang": "en", "type": "literal", "value": "chair" },
+        "lang": { "type": "literal", "value": "en" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q15026"
+        },
+        "label": { "xml:lang": "de", "type": "literal", "value": "Stuhl" },
+        "lang": { "type": "literal", "value": "de" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q15026"
+        },
+        "label": { "xml:lang": "fr", "type": "literal", "value": "chaise" },
+        "lang": { "type": "literal", "value": "fr" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q15026"
+        },
+        "label": { "xml:lang": "ru", "type": "literal", "value": "стул" },
+        "lang": { "type": "literal", "value": "ru" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q15026"
+        },
+        "label": { "xml:lang": "it", "type": "literal", "value": "sedia" },
+        "lang": { "type": "literal", "value": "it" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q15026"
+        },
+        "label": { "xml:lang": "ja", "type": "literal", "value": "椅子" },
+        "lang": { "type": "literal", "value": "ja" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q134307"
+        },
+        "label": { "xml:lang": "nl", "type": "literal", "value": "portret" },
+        "lang": { "type": "literal", "value": "nl" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q134307"
+        },
+        "label": { "xml:lang": "en", "type": "literal", "value": "portrait" },
+        "lang": { "type": "literal", "value": "en" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q134307"
+        },
+        "label": { "xml:lang": "ja", "type": "literal", "value": "肖像" },
+        "lang": { "type": "literal", "value": "ja" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q134307"
+        },
+        "label": { "xml:lang": "fr", "type": "literal", "value": "portrait" },
+        "lang": { "type": "literal", "value": "fr" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q134307"
+        },
+        "label": { "xml:lang": "it", "type": "literal", "value": "ritratto" },
+        "lang": { "type": "literal", "value": "it" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q134307"
+        },
+        "label": { "xml:lang": "ru", "type": "literal", "value": "портрет" },
+        "lang": { "type": "literal", "value": "ru" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q134307"
+        },
+        "label": { "xml:lang": "de", "type": "literal", "value": "Porträt" },
+        "lang": { "type": "literal", "value": "de" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q146911"
+        },
+        "label": { "xml:lang": "de", "type": "literal", "value": "Zypressen" },
+        "lang": { "type": "literal", "value": "de" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q146911"
+        },
+        "label": { "xml:lang": "ru", "type": "literal", "value": "Кипарис" },
+        "lang": { "type": "literal", "value": "ru" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q146911"
+        },
+        "label": { "xml:lang": "en", "type": "literal", "value": "Cupressus" },
+        "lang": { "type": "literal", "value": "en" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q146911"
+        },
+        "label": { "xml:lang": "fr", "type": "literal", "value": "cyprès" },
+        "lang": { "type": "literal", "value": "fr" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q146911"
+        },
+        "label": { "xml:lang": "it", "type": "literal", "value": "Cupressus" },
+        "lang": { "type": "literal", "value": "it" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q146911"
+        },
+        "label": { "xml:lang": "ja", "type": "literal", "value": "イトスギ属" },
+        "lang": { "type": "literal", "value": "ja" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q146911"
+        },
+        "label": { "xml:lang": "mul", "type": "literal", "value": "Cupressus" },
+        "lang": { "type": "literal", "value": "mul" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q146911"
+        },
+        "label": { "xml:lang": "nl", "type": "literal", "value": "Cupressus" },
+        "lang": { "type": "literal", "value": "nl" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q166713"
+        },
+        "label": {
+          "xml:lang": "it",
+          "type": "literal",
+          "value": "post-impressionismo"
+        },
+        "lang": { "type": "literal", "value": "it" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q166713"
+        },
+        "label": {
+          "xml:lang": "ru",
+          "type": "literal",
+          "value": "постимпрессионизм"
+        },
+        "lang": { "type": "literal", "value": "ru" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q166713"
+        },
+        "label": {
+          "xml:lang": "en",
+          "type": "literal",
+          "value": "Post-impressionism"
+        },
+        "lang": { "type": "literal", "value": "en" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q166713"
+        },
+        "label": {
+          "xml:lang": "de",
+          "type": "literal",
+          "value": "Post-Impressionismus"
+        },
+        "lang": { "type": "literal", "value": "de" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q166713"
+        },
+        "label": {
+          "xml:lang": "fr",
+          "type": "literal",
+          "value": "postimpressionnisme"
+        },
+        "lang": { "type": "literal", "value": "fr" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q166713"
+        },
+        "label": {
+          "xml:lang": "ja",
+          "type": "literal",
+          "value": "ポスト印象派"
+        },
+        "lang": { "type": "literal", "value": "ja" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q166713"
+        },
+        "label": {
+          "xml:lang": "nl",
+          "type": "literal",
+          "value": "postimpressionisme"
+        },
+        "lang": { "type": "literal", "value": "nl" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q188669"
+        },
+        "label": { "xml:lang": "ru", "type": "literal", "value": "камин" },
+        "lang": { "type": "literal", "value": "ru" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q188669"
+        },
+        "label": { "xml:lang": "en", "type": "literal", "value": "fireplace" },
+        "lang": { "type": "literal", "value": "en" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q188669"
+        },
+        "label": { "xml:lang": "it", "type": "literal", "value": "camino" },
+        "lang": { "type": "literal", "value": "it" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q188669"
+        },
+        "label": { "xml:lang": "de", "type": "literal", "value": "Kamin" },
+        "lang": { "type": "literal", "value": "de" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q188669"
+        },
+        "label": { "xml:lang": "fr", "type": "literal", "value": "âtre" },
+        "lang": { "type": "literal", "value": "fr" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q188669"
+        },
+        "label": { "xml:lang": "ja", "type": "literal", "value": "暖炉" },
+        "lang": { "type": "literal", "value": "ja" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q188669"
+        },
+        "label": { "xml:lang": "nl", "type": "literal", "value": "open haard" },
+        "lang": { "type": "literal", "value": "nl" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q188740"
+        },
+        "label": {
+          "xml:lang": "en",
+          "type": "literal",
+          "value": "Museum of Modern Art"
+        },
+        "lang": { "type": "literal", "value": "en" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q188740"
+        },
+        "label": {
+          "xml:lang": "ru",
+          "type": "literal",
+          "value": "Музей современного искусства"
+        },
+        "lang": { "type": "literal", "value": "ru" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q188740"
+        },
+        "label": {
+          "xml:lang": "de",
+          "type": "literal",
+          "value": "Museum of Modern Art"
+        },
+        "lang": { "type": "literal", "value": "de" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q188740"
+        },
+        "label": {
+          "xml:lang": "fr",
+          "type": "literal",
+          "value": "Museum of Modern Art"
+        },
+        "lang": { "type": "literal", "value": "fr" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q188740"
+        },
+        "label": {
+          "xml:lang": "it",
+          "type": "literal",
+          "value": "Museum of Modern Art"
+        },
+        "lang": { "type": "literal", "value": "it" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q188740"
+        },
+        "label": {
+          "xml:lang": "ja",
+          "type": "literal",
+          "value": "ニューヨーク近代美術館"
+        },
+        "lang": { "type": "literal", "value": "ja" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q188740"
+        },
+        "label": {
+          "xml:lang": "mul",
+          "type": "literal",
+          "value": "Museum of Modern Art"
+        },
+        "lang": { "type": "literal", "value": "mul" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q188740"
+        },
+        "label": {
+          "xml:lang": "nl",
+          "type": "literal",
+          "value": "Museum of Modern Art New York"
+        },
+        "lang": { "type": "literal", "value": "nl" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q191163"
+        },
+        "label": { "xml:lang": "fr", "type": "literal", "value": "paysage" },
+        "lang": { "type": "literal", "value": "fr" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q191163"
+        },
+        "label": { "xml:lang": "ru", "type": "literal", "value": "пейзаж" },
+        "lang": { "type": "literal", "value": "ru" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q191163"
+        },
+        "label": {
+          "xml:lang": "de",
+          "type": "literal",
+          "value": "Landschaftsmalerei"
+        },
+        "lang": { "type": "literal", "value": "de" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q191163"
+        },
+        "label": {
+          "xml:lang": "en",
+          "type": "literal",
+          "value": "landscape painting"
+        },
+        "lang": { "type": "literal", "value": "en" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q191163"
+        },
+        "label": {
+          "xml:lang": "it",
+          "type": "literal",
+          "value": "pittura paesaggistica"
+        },
+        "lang": { "type": "literal", "value": "it" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q191163"
+        },
+        "label": { "xml:lang": "ja", "type": "literal", "value": "風景画" },
+        "lang": { "type": "literal", "value": "ja" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q191163"
+        },
+        "label": {
+          "xml:lang": "nl",
+          "type": "literal",
+          "value": "landschapschilderkunst"
+        },
+        "lang": { "type": "literal", "value": "nl" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q200539"
+        },
+        "label": { "xml:lang": "nl", "type": "literal", "value": "jurk" },
+        "lang": { "type": "literal", "value": "nl" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q200539"
+        },
+        "label": { "xml:lang": "de", "type": "literal", "value": "Kleid" },
+        "lang": { "type": "literal", "value": "de" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q200539"
+        },
+        "label": { "xml:lang": "en", "type": "literal", "value": "dress" },
+        "lang": { "type": "literal", "value": "en" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q200539"
+        },
+        "label": { "xml:lang": "ja", "type": "literal", "value": "ドレス" },
+        "lang": { "type": "literal", "value": "ja" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q200539"
+        },
+        "label": { "xml:lang": "ru", "type": "literal", "value": "платье" },
+        "lang": { "type": "literal", "value": "ru" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q200539"
+        },
+        "label": { "xml:lang": "fr", "type": "literal", "value": "robe" },
+        "lang": { "type": "literal", "value": "fr" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q200539"
+        },
+        "label": {
+          "xml:lang": "it",
+          "type": "literal",
+          "value": "abito da donna"
+        },
+        "lang": { "type": "literal", "value": "it" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q214867"
+        },
+        "label": {
+          "xml:lang": "en",
+          "type": "literal",
+          "value": "National Gallery of Art"
+        },
+        "lang": { "type": "literal", "value": "en" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q214867"
+        },
+        "label": {
+          "xml:lang": "de",
+          "type": "literal",
+          "value": "National Gallery of Art"
+        },
+        "lang": { "type": "literal", "value": "de" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q214867"
+        },
+        "label": {
+          "xml:lang": "fr",
+          "type": "literal",
+          "value": "National Gallery of Art"
+        },
+        "lang": { "type": "literal", "value": "fr" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q214867"
+        },
+        "label": {
+          "xml:lang": "it",
+          "type": "literal",
+          "value": "National Gallery of Art"
+        },
+        "lang": { "type": "literal", "value": "it" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q214867"
+        },
+        "label": {
+          "xml:lang": "ja",
+          "type": "literal",
+          "value": "ナショナル・ギャラリー・オブ・アート"
+        },
+        "lang": { "type": "literal", "value": "ja" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q214867"
+        },
+        "label": {
+          "xml:lang": "mul",
+          "type": "literal",
+          "value": "National Gallery of Art"
+        },
+        "lang": { "type": "literal", "value": "mul" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q214867"
+        },
+        "label": {
+          "xml:lang": "nl",
+          "type": "literal",
+          "value": "National Gallery of Art"
+        },
+        "lang": { "type": "literal", "value": "nl" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q214867"
+        },
+        "label": {
+          "xml:lang": "ru",
+          "type": "literal",
+          "value": "Национальная галерея искусства"
+        },
+        "lang": { "type": "literal", "value": "ru" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q221507"
+        },
+        "label": {
+          "xml:lang": "nl",
+          "type": "literal",
+          "value": "Saint-Rémy-de-Provence"
+        },
+        "lang": { "type": "literal", "value": "nl" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q296955"
+        },
+        "label": {
+          "xml:lang": "it",
+          "type": "literal",
+          "value": "colore a olio"
+        },
+        "lang": { "type": "literal", "value": "it" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q296955"
+        },
+        "label": { "xml:lang": "ja", "type": "literal", "value": "油絵具" },
+        "lang": { "type": "literal", "value": "ja" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q296955"
+        },
+        "label": { "xml:lang": "nl", "type": "literal", "value": "olieverf" },
+        "lang": { "type": "literal", "value": "nl" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q296955"
+        },
+        "label": {
+          "xml:lang": "ru",
+          "type": "literal",
+          "value": "масляные краски"
+        },
+        "lang": { "type": "literal", "value": "ru" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q221507"
+        },
+        "label": {
+          "xml:lang": "ru",
+          "type": "literal",
+          "value": "Сен-Реми-де-Прованс"
+        },
+        "lang": { "type": "literal", "value": "ru" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q221507"
+        },
+        "label": {
+          "xml:lang": "de",
+          "type": "literal",
+          "value": "Saint-Rémy-de-Provence"
+        },
+        "lang": { "type": "literal", "value": "de" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q221507"
+        },
+        "label": {
+          "xml:lang": "en",
+          "type": "literal",
+          "value": "Saint-Rémy-de-Provence"
+        },
+        "lang": { "type": "literal", "value": "en" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q221507"
+        },
+        "label": {
+          "xml:lang": "fr",
+          "type": "literal",
+          "value": "Saint-Rémy-de-Provence"
+        },
+        "lang": { "type": "literal", "value": "fr" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q221507"
+        },
+        "label": {
+          "xml:lang": "it",
+          "type": "literal",
+          "value": "Saint-Rémy-de-Provence"
+        },
+        "lang": { "type": "literal", "value": "it" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q221507"
+        },
+        "label": {
+          "xml:lang": "ja",
+          "type": "literal",
+          "value": "サン＝レミ＝ド＝プロヴァンス"
+        },
+        "lang": { "type": "literal", "value": "ja" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q221507"
+        },
+        "label": {
+          "xml:lang": "mul",
+          "type": "literal",
+          "value": "Saint-Rémy-de-Provence"
+        },
+        "lang": { "type": "literal", "value": "mul" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q296955"
+        },
+        "label": { "xml:lang": "de", "type": "literal", "value": "Ölfarbe" },
+        "lang": { "type": "literal", "value": "de" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q296955"
+        },
+        "label": { "xml:lang": "en", "type": "literal", "value": "oil paint" },
+        "lang": { "type": "literal", "value": "en" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q296955"
+        },
+        "label": {
+          "xml:lang": "fr",
+          "type": "literal",
+          "value": "peinture à l'huile"
+        },
+        "lang": { "type": "literal", "value": "fr" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q1047337"
+        },
+        "label": { "xml:lang": "de", "type": "literal", "value": "Genreszene" },
+        "lang": { "type": "literal", "value": "de" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q1047337"
+        },
+        "label": { "xml:lang": "en", "type": "literal", "value": "genre art" },
+        "lang": { "type": "literal", "value": "en" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q1047337"
+        },
+        "label": {
+          "xml:lang": "fr",
+          "type": "literal",
+          "value": "scène de genre"
+        },
+        "lang": { "type": "literal", "value": "fr" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q1047337"
+        },
+        "label": {
+          "xml:lang": "it",
+          "type": "literal",
+          "value": "arte di genere"
+        },
+        "lang": { "type": "literal", "value": "it" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q1047337"
+        },
+        "label": { "xml:lang": "ja", "type": "literal", "value": "風俗美術" },
+        "lang": { "type": "literal", "value": "ja" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q1047337"
+        },
+        "label": { "xml:lang": "nl", "type": "literal", "value": "genrekunst" },
+        "lang": { "type": "literal", "value": "nl" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q1047337"
+        },
+        "label": {
+          "xml:lang": "ru",
+          "type": "literal",
+          "value": "бытовой жанр"
+        },
+        "lang": { "type": "literal", "value": "ru" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q1051928"
+        },
+        "label": {
+          "xml:lang": "de",
+          "type": "literal",
+          "value": "Kröller-Müller Museum"
+        },
+        "lang": { "type": "literal", "value": "de" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q1051928"
+        },
+        "label": {
+          "xml:lang": "en",
+          "type": "literal",
+          "value": "Kröller-Müller Museum"
+        },
+        "lang": { "type": "literal", "value": "en" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q1051928"
+        },
+        "label": {
+          "xml:lang": "fr",
+          "type": "literal",
+          "value": "musée Kröller-Müller"
+        },
+        "lang": { "type": "literal", "value": "fr" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q1051928"
+        },
+        "label": {
+          "xml:lang": "it",
+          "type": "literal",
+          "value": "Museo Kröller-Müller"
+        },
+        "lang": { "type": "literal", "value": "it" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q1051928"
+        },
+        "label": {
+          "xml:lang": "ja",
+          "type": "literal",
+          "value": "クレラー・ミュラー美術館"
+        },
+        "lang": { "type": "literal", "value": "ja" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q1051928"
+        },
+        "label": {
+          "xml:lang": "nl",
+          "type": "literal",
+          "value": "Kröller Müller Museum"
+        },
+        "lang": { "type": "literal", "value": "nl" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q1051928"
+        },
+        "label": {
+          "xml:lang": "ru",
+          "type": "literal",
+          "value": "Музей Крёллер-Мюллер"
+        },
+        "lang": { "type": "literal", "value": "ru" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q1051928"
+        },
+        "label": {
+          "xml:lang": "mul",
+          "type": "literal",
+          "value": "Kröller Müller Museum"
+        },
+        "lang": { "type": "literal", "value": "mul" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q2107098"
+        },
+        "label": { "xml:lang": "en", "type": "literal", "value": "Alpilles" },
+        "lang": { "type": "literal", "value": "en" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q2107098"
+        },
+        "label": { "xml:lang": "de", "type": "literal", "value": "Alpilles" },
+        "lang": { "type": "literal", "value": "de" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q2107098"
+        },
+        "label": {
+          "xml:lang": "fr",
+          "type": "literal",
+          "value": "Massif des Alpilles"
+        },
+        "lang": { "type": "literal", "value": "fr" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q2107098"
+        },
+        "label": { "xml:lang": "it", "type": "literal", "value": "Alpilles" },
+        "lang": { "type": "literal", "value": "it" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q2107098"
+        },
+        "label": {
+          "xml:lang": "ja",
+          "type": "literal",
+          "value": "アルピーユ山脈"
+        },
+        "lang": { "type": "literal", "value": "ja" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q2107098"
+        },
+        "label": { "xml:lang": "nl", "type": "literal", "value": "Alpilles" },
+        "lang": { "type": "literal", "value": "nl" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q2191986"
+        },
+        "label": {
+          "xml:lang": "it",
+          "type": "literal",
+          "value": "persona anziana"
+        },
+        "lang": { "type": "literal", "value": "it" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q2191986"
+        },
+        "label": { "xml:lang": "nl", "type": "literal", "value": "ouderen" },
+        "lang": { "type": "literal", "value": "nl" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q2191986"
+        },
+        "label": { "xml:lang": "de", "type": "literal", "value": "Alte" },
+        "lang": { "type": "literal", "value": "de" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q2191986"
+        },
+        "label": { "xml:lang": "ja", "type": "literal", "value": "高齢者" },
+        "lang": { "type": "literal", "value": "ja" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q2191986"
+        },
+        "label": {
+          "xml:lang": "en",
+          "type": "literal",
+          "value": "elderly people"
+        },
+        "lang": { "type": "literal", "value": "en" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q2191986"
+        },
+        "label": {
+          "xml:lang": "fr",
+          "type": "literal",
+          "value": "personne âgée"
+        },
+        "lang": { "type": "literal", "value": "fr" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q2191986"
+        },
+        "label": {
+          "xml:lang": "ru",
+          "type": "literal",
+          "value": "пожилые люди"
+        },
+        "lang": { "type": "literal", "value": "ru" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q6581097"
+        },
+        "label": { "xml:lang": "en", "type": "literal", "value": "male" },
+        "lang": { "type": "literal", "value": "en" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q6581097"
+        },
+        "label": { "xml:lang": "it", "type": "literal", "value": "maschio" },
+        "lang": { "type": "literal", "value": "it" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q6581097"
+        },
+        "label": { "xml:lang": "de", "type": "literal", "value": "männlich" },
+        "lang": { "type": "literal", "value": "de" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q6581097"
+        },
+        "label": { "xml:lang": "fr", "type": "literal", "value": "masculin" },
+        "lang": { "type": "literal", "value": "fr" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q6581097"
+        },
+        "label": { "xml:lang": "nl", "type": "literal", "value": "mannelijk" },
+        "lang": { "type": "literal", "value": "nl" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q6581097"
+        },
+        "label": { "xml:lang": "ja", "type": "literal", "value": "男性" },
+        "lang": { "type": "literal", "value": "ja" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q6581097"
+        },
+        "label": {
+          "xml:lang": "ru",
+          "type": "literal",
+          "value": "мужской пол"
+        },
+        "lang": { "type": "literal", "value": "ru" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q12321255"
+        },
+        "label": { "xml:lang": "it", "type": "literal", "value": "tela" },
+        "lang": { "type": "literal", "value": "it" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q12321255"
+        },
+        "label": { "xml:lang": "ru", "type": "literal", "value": "холст" },
+        "lang": { "type": "literal", "value": "ru" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q12321255"
+        },
+        "label": { "xml:lang": "fr", "type": "literal", "value": "toile" },
+        "lang": { "type": "literal", "value": "fr" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q12321255"
+        },
+        "label": { "xml:lang": "en", "type": "literal", "value": "canvas" },
+        "lang": { "type": "literal", "value": "en" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q12321255"
+        },
+        "label": { "xml:lang": "de", "type": "literal", "value": "Leinwand" },
+        "lang": { "type": "literal", "value": "de" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q12321255"
+        },
+        "label": { "xml:lang": "ja", "type": "literal", "value": "キャンバス" },
+        "lang": { "type": "literal", "value": "ja" }
+      },
+      {
+        "x": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q12321255"
+        },
+        "label": {
+          "xml:lang": "nl",
+          "type": "literal",
+          "value": "schildersdoek"
+        },
+        "lang": { "type": "literal", "value": "nl" }
+      }
+    ]
+  }
+}

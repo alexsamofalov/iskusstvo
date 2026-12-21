@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { WikidataClient } from '../wikidata/wikidata.client.js';
+import { ARTWORK_TYPES } from '../wikidata/vocabulary.js';
+import { WikidataClient, type SparqlRow } from '../wikidata/wikidata.client.js';
 import { MIN_WORKS, REGION_QUOTAS, regionOf, type Region } from './regions.js';
 
 /** A painter considered for the list. */
@@ -31,30 +32,38 @@ export interface CuratedPainter {
   qid: string;
   name: string;
   note: string;
+  /** Their country (ISO 3166-1 alpha-2) when Wikidata's data gives a wrong one or none. */
+  iso?: string;
+}
+
+/**
+ * A painter's country by art history, where Wikidata's facts point elsewhere: van Dyck died in
+ * London but was Flemish. Wikidata has no "national school".
+ */
+export interface CountryOverride {
+  qid: string;
+  name: string;
+  iso: string;
+  why: string;
+}
+
+/** Someone Wikidata calls a painter who is famous for something else (a king, a novelist). */
+export interface ExcludedPainter {
+  qid: string;
+  name: string;
+  reason: string;
 }
 
 /**
  * Occupations of candidates: painter, printmaker. Calligrapher alone brings in emperors and
  * poets; the calligrapher-painters of East Asia are painters on Wikidata too, or curated.
+ * Printmakers stay candidates (Wikidata calls some painters only that), but the ranking counts
+ * paintings alone (ARTWORK_TYPES has no prints): a printmaker without them falls off the list.
  */
 const OCCUPATIONS = ['Q1028181', 'Q11569986'];
-/**
- * What counts as a painting: painting, hanging scroll, handscroll, woodblock and woodcut
- * prints, print, miniature, album leaf, icon. East Asian and Persian works are rarely typed
- * "painting".
- */
-export const ARTWORK_TYPES = [
-  'Q3305213',
-  'Q2188827',
-  'Q5647631',
-  'Q28913685',
-  'Q18219090',
-  'Q11060274',
-  'Q282129',
-  'Q28104579',
-  'Q132137',
-];
 const BATCH = 80;
+/** The smallest batch a failing query is split down to before the ranking gives up. */
+const MIN_SPLIT = 5;
 /**
  * A country's ISO code, or that of the country it is part of: Wikidata's "Netherlands" (Q55)
  * has none, the Kingdom of the Netherlands has NL.
@@ -63,16 +72,48 @@ const MODERN_ISO = 'wdt:P361?/wdt:P297';
 /** Dissolved states (the Dutch Republic, the Soviet Union) say little about the region today. */
 const NOT_DISSOLVED = (v: string) => `FILTER NOT EXISTS { ?${v} wdt:P576 [] }`;
 
+/** The corrections of the hand-kept files: who is left out, and countries set by hand. */
+export interface PainterFixes {
+  excluded?: readonly ExcludedPainter[];
+  countries?: readonly CountryOverride[];
+}
+
+/**
+ * Applies the hand-kept files to painters: the excluded are dropped, and a country set by hand
+ * (in the curated or the countries file) replaces Wikidata's, with its region.
+ */
+export function withFixes<
+  T extends { qid: string; iso?: string | null; region: Region },
+>(
+  painters: readonly T[],
+  curated: readonly CuratedPainter[],
+  fixes: PainterFixes,
+): T[] {
+  const skip = new Set((fixes.excluded ?? []).map((e) => e.qid));
+  const fixed = new Map([
+    ...curated.filter((c) => c.iso).map((c) => [c.qid, c.iso!] as const),
+    ...(fixes.countries ?? []).map((o) => [o.qid, o.iso] as const),
+  ]);
+  return painters
+    .filter((p) => !skip.has(p.qid))
+    .map((p) => {
+      const iso = fixed.get(p.qid);
+      return iso ? { ...p, iso, region: regionOf(iso) } : p;
+    });
+}
+
 /**
  * Picks the painters of the list: Wikidata's painters ranked by sitelinks, with enough
  * paintings to be painters, global top first and per-region places so every part of the world
  * is in it, plus the curated ones. Pure: see `fetchCandidates` for the data.
  */
 export function selectPainters(
-  candidates: readonly Candidate[],
+  all: readonly Candidate[],
   curated: readonly CuratedPainter[],
   limit: number,
+  fixes: PainterFixes = {},
 ): RankedPainter[] {
+  const candidates = withFixes(all, curated, fixes);
   const byQid = new Map(candidates.map((c) => [c.qid, c]));
   const chosen = new Map<string, Omit<RankedPainter, 'rank'>>();
   for (const c of curated) {
@@ -84,7 +125,8 @@ export function selectPainters(
         name: c.name,
         sitelinks: 0,
         works: 0,
-        region: 'unknown',
+        iso: c.iso,
+        region: regionOf(c.iso),
       }),
       reason: 'curated',
       note: c.note,
@@ -130,18 +172,33 @@ export function selectPainters(
     .map((c, i) => ({ ...c, rank: i + 1 }));
 }
 
+/** Where each country signal comes from: a SPARQL pattern binding ?iso for painter ?a. */
+const COUNTRY_SIGNALS = {
+  citizenship: `?a wdt:P27 ?x . ?x ${MODERN_ISO} ?iso . ${NOT_DISSOLVED('x')}`,
+  death: `?a wdt:P20/wdt:P17 ?x . ?x ${MODERN_ISO} ?iso . ${NOT_DISSOLVED('x')}`,
+  birth: `?a wdt:P19/wdt:P17 ?x . ?x ${MODERN_ISO} ?iso . ${NOT_DISSOLVED('x')}`,
+  work: `?a wdt:P937/wdt:P17? ?x . ?x ${MODERN_ISO} ?iso . ${NOT_DISSOLVED('x')}`,
+  capital: `?a wdt:P27/wdt:P36/wdt:P17 ?x . ?x ${MODERN_ISO} ?iso . ${NOT_DISSOLVED('x')}`,
+  historic: `?a wdt:P27/wdt:P297 ?iso .`,
+};
+type CountrySignal = keyof typeof COUNTRY_SIGNALS;
+
 const COUNTRY_WEIGHTS = {
-  citizenship: 3,
+  citizenship: 2,
+  death: 2,
   birth: 2,
-  death: 1,
+  work: 1.5,
   capital: 1,
   historic: 0.5,
 };
 
 /**
- * The country that most signals agree on, each signal holding space-separated ISO codes:
- * Wikidata sometimes links a namesake place (a Genoa in Colombia) or a state with several
- * capitals over time, so no one signal is trusted alone. Ties go to the earlier signal.
+ * The country that most signals agree on, each signal holding space-separated ISO codes and
+ * its weight shared among them (three citizenships count as one). No one signal is trusted
+ * alone: Wikidata links namesake places (a Genoa in Colombia) and states with several capitals,
+ * a birth place says little of where a painter worked (Rubens, born in Germany, was Flemish),
+ * and a citizenship can be a province's state (Friedrich, of Swedish Pomerania). Where they
+ * died and worked tip it. Ties go to the earlier signal.
  */
 export function voteCountry(
   signals: Partial<Record<keyof typeof COUNTRY_WEIGHTS, string>>,
@@ -150,11 +207,15 @@ export function voteCountry(
   let order = 0;
   const first = new Map<string, number>();
   for (const [signal, weight] of Object.entries(COUNTRY_WEIGHTS)) {
-    for (const iso of (
-      signals[signal as keyof typeof COUNTRY_WEIGHTS] ?? ''
-    ).split(/\s+/)) {
-      if (!iso) continue;
-      votes.set(iso, (votes.get(iso) ?? 0) + weight);
+    const codes = [
+      ...new Set(
+        (signals[signal as keyof typeof COUNTRY_WEIGHTS] ?? '')
+          .split(/\s+/)
+          .filter(Boolean),
+      ),
+    ];
+    for (const iso of codes) {
+      votes.set(iso, (votes.get(iso) ?? 0) + weight / codes.length);
       if (!first.has(iso)) first.set(iso, order++);
     }
   }
@@ -192,15 +253,14 @@ export class PainterRanking {
     const works = new Map<string, number>();
     const types = ARTWORK_TYPES.map((q) => `wd:${q}`).join(' ');
     for (let i = 0; i < qids.length; i += BATCH) {
-      const values = qids
-        .slice(i, i + BATCH)
-        .map((q) => `wd:${q}`)
-        .join(' ');
-      const counted = await this.wikidata.sparql(`
+      const counted = await this.inHalves(
+        qids.slice(i, i + BATCH),
+        (values) => `
         SELECT ?a (COUNT(DISTINCT ?p) AS ?n) WHERE {
           VALUES ?a { ${values} } VALUES ?t { ${types} }
           ?p wdt:P170 ?a ; wdt:P31 ?t ; wdt:P18 ?img .
-        } GROUP BY ?a`);
+        } GROUP BY ?a`,
+      );
       for (const r of counted) works.set(r.a!, Number(r.n));
       if ((i / BATCH) % 10 === 0)
         progress(
@@ -213,34 +273,44 @@ export class PainterRanking {
     );
     const facts = new Map<string, { name: string; iso?: string }>();
     for (let i = 0; i < keep.length; i += BATCH) {
-      const values = keep
-        .slice(i, i + BATCH)
-        .map((q) => `wd:${q}`)
-        .join(' ');
-      const rows = await this.wikidata.sparql(`
-        SELECT ?a (SAMPLE(?en) AS ?name) (SAMPLE(?mul) AS ?mulName)
-          (GROUP_CONCAT(DISTINCT ?c) AS ?citizenship) (GROUP_CONCAT(DISTINCT ?b) AS ?birth)
-          (GROUP_CONCAT(DISTINCT ?d) AS ?death) (GROUP_CONCAT(DISTINCT ?k) AS ?capital)
-          (GROUP_CONCAT(DISTINCT ?h) AS ?historic) WHERE {
+      const batch = keep.slice(i, i + BATCH);
+      const names = await this.inHalves(
+        batch,
+        (values) => `
+        SELECT ?a (SAMPLE(?en) AS ?name) (SAMPLE(?mul) AS ?mulName) WHERE {
           VALUES ?a { ${values} }
           OPTIONAL { ?a rdfs:label ?en FILTER(lang(?en) = "en") }
           OPTIONAL { ?a rdfs:label ?mul FILTER(lang(?mul) = "mul") }
-          OPTIONAL { ?a wdt:P27 ?cc . ?cc ${MODERN_ISO} ?c . ${NOT_DISSOLVED('cc')} }
-          OPTIONAL { ?a wdt:P19/wdt:P17 ?bc . ?bc ${MODERN_ISO} ?b . ${NOT_DISSOLVED('bc')} }
-          OPTIONAL { ?a wdt:P20/wdt:P17 ?dc . ?dc ${MODERN_ISO} ?d . ${NOT_DISSOLVED('dc')} }
-          OPTIONAL { ?a wdt:P27/wdt:P36/wdt:P17 ?kc . ?kc ${MODERN_ISO} ?k . ${NOT_DISSOLVED('kc')} }
-          OPTIONAL { ?a wdt:P27/wdt:P297 ?h }
-        } GROUP BY ?a`);
-      for (const r of rows)
-        facts.set(r.a!, {
-          name: r.name || r.mulName || r.a!,
-          iso: voteCountry({
-            citizenship: r.citizenship,
-            birth: r.birth,
-            death: r.death,
-            capital: r.capital,
-            historic: r.historic,
-          }),
+        } GROUP BY ?a`,
+      );
+      // One query per signal: together their OPTIONALs multiply into a timeout.
+      const signals: Partial<Record<CountrySignal, Map<string, string[]>>> = {};
+      for (const [signal, pattern] of Object.entries(COUNTRY_SIGNALS) as [
+        CountrySignal,
+        string,
+      ][]) {
+        const rows = await this.inHalves(
+          batch,
+          (values) =>
+            `SELECT DISTINCT ?a ?iso WHERE { VALUES ?a { ${values} } ${pattern} }`,
+        );
+        const byPainter = new Map<string, string[]>();
+        for (const r of rows)
+          byPainter.set(r.a!, [...(byPainter.get(r.a!) ?? []), r.iso!]);
+        signals[signal] = byPainter;
+      }
+      const nameOf = new Map(names.map((r) => [r.a!, r.name || r.mulName]));
+      for (const qid of batch)
+        facts.set(qid, {
+          name: nameOf.get(qid) || qid,
+          iso: voteCountry(
+            Object.fromEntries(
+              Object.entries(signals).map(([k, m]) => [
+                k,
+                (m.get(qid) ?? []).join(' '),
+              ]),
+            ),
+          ),
         });
     }
     progress(`${keep.length} candidates have paintings on Wikidata`);
@@ -256,5 +326,30 @@ export class PainterRanking {
         region: regionOf(f?.iso),
       };
     });
+  }
+
+  /**
+   * Runs a query for a batch of painters; when it fails (Wikidata times out on some heavy
+   * batches, retries included), runs it again for each half, down to MIN_SPLIT painters.
+   */
+  private async inHalves(
+    qids: readonly string[],
+    query: (values: string) => string,
+  ): Promise<SparqlRow[]> {
+    try {
+      return await this.wikidata.sparql(
+        query(qids.map((q) => `wd:${q}`).join(' ')),
+      );
+    } catch (error) {
+      if (qids.length <= MIN_SPLIT) throw error;
+      const half = Math.ceil(qids.length / 2);
+      this.logger.warn(
+        `Query for ${qids.length} painters failed (${(error as Error).message}): splitting it`,
+      );
+      return [
+        ...(await this.inHalves(qids.slice(0, half), query)),
+        ...(await this.inHalves(qids.slice(half), query)),
+      ];
+    }
   }
 }

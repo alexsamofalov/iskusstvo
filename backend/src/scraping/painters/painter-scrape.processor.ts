@@ -2,6 +2,7 @@ import { Processor, WorkerHost } from '@nestjs/bullmq';
 import { Logger } from '@nestjs/common';
 import type { Job } from 'bullmq';
 import { WIKIBASE_BATCH } from '../wikidata/wikidata.client.js';
+import { withCountry } from './painter-details.js';
 import { PainterDetailsService } from './painter-details.service.js';
 import { PainterIngestService } from './painter-ingest.service.js';
 import {
@@ -50,12 +51,13 @@ export class PainterScrapeProcessor extends WorkerHost {
     const { painters } = job.data as PainterBatchJobData;
     const ranks = new Map(painters.map((p) => [p.qid, p]));
     const details = await this.details.fetch(painters.map((p) => p.qid));
+    const locales = await this.details.catalogLocales();
     let created = 0;
     let failed = 0;
     for (const d of details) {
       try {
         const rank = ranks.get(d.qid)!;
-        const r = await this.ingest.ingest(d, {
+        const r = await this.ingest.ingest(withCountry(d, rank.iso, locales), {
           rank: rank.rank,
           // The live count, unless Wikidata returned none.
           popularity: d.sitelinks || rank.popularity,

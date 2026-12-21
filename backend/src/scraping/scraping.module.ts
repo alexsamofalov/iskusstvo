@@ -11,6 +11,7 @@ import { PAINTING_SCRAPE_QUEUE } from './scraping.constants.js';
 import { ScrapingService } from './scraping.service.js';
 import { SourceHttp } from './source-http.js';
 import { SOURCE_CLASSES } from './sources/index.js';
+import { NgaIndexStore, RedisNgaIndexStore } from './sources/nga-index.js';
 import { PainterDetailsService } from './painters/painter-details.service.js';
 import { PainterIngestService } from './painters/painter-ingest.service.js';
 import { PainterRanking } from './painters/painter-ranking.js';
@@ -20,6 +21,7 @@ import {
   PAINTER_SCRAPE_QUEUE,
 } from './painters/painters.constants.js';
 import { WikidataClient } from './wikidata/wikidata.client.js';
+import { CatalogLocales } from './catalog-locales.js';
 
 const DAY_S = 24 * 60 * 60;
 
@@ -48,9 +50,11 @@ const DAY_S = 24 * 60 * 60;
   providers: [
     SourceHttp,
     WikidataClient,
+    CatalogLocales,
     PainterRanking,
     PaintersRepository,
     ScrapingService,
+    { provide: NgaIndexStore, useClass: RedisNgaIndexStore },
     ...SOURCE_CLASSES,
     {
       provide: PAINTING_SOURCES,
@@ -62,6 +66,7 @@ const DAY_S = 24 * 60 * 60;
     ScrapingService,
     PainterRanking,
     WikidataClient,
+    CatalogLocales,
     PaintersRepository,
     SourceHttp,
     PAINTING_SOURCES,
