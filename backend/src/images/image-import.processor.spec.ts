@@ -11,6 +11,7 @@ import {
   ImageImportProcessor,
   isPermanent,
   MAX_RETRY_AFTER_DELAYS,
+  TOO_MANY_REQUESTS_WAIT_MS,
 } from './image-import.processor.js';
 import { StoredFileNotFoundError } from '../uploads/import-worker.js';
 import { InvalidImageError } from './image-pipeline.js';
@@ -85,7 +86,11 @@ function setup(env: Record<string, string> = {}) {
     updateAliases: vi.fn().mockResolvedValue(0),
   };
   const downloader = { download: vi.fn() };
-  const limiter = { reserve: vi.fn().mockResolvedValue(0) };
+  const limiter = {
+    reserve: vi.fn().mockResolvedValue(0),
+    pause: vi.fn().mockResolvedValue(undefined),
+    pausedFor: vi.fn().mockResolvedValue(0),
+  };
   const publicDisk = new InMemoryDisk({
     publicUrl: 'https://s3.test/media/public/',
   });
@@ -683,6 +688,43 @@ describe('ImageImportProcessor', () => {
       expect(repo.markFailed).toHaveBeenCalled();
     });
 
+    it('waits a doubling minute after a 429 that names no time, and pauses the whole host', async () => {
+      const { repo, downloader, limiter, processor } = setup();
+      downloader.download.mockRejectedValue(
+        new DownloadError(
+          'Source responded with HTTP 429',
+          true,
+          undefined,
+          429,
+        ),
+      );
+      const j = job({ data: { retryAfterDelays: 2 } });
+      const before = Date.now();
+      await expect(processor.process(j, 'token-1')).rejects.toBeInstanceOf(
+        DelayedError,
+      );
+      const [until] = j.moveToDelayed.mock.calls[0];
+      expect(until).toBeGreaterThanOrEqual(
+        before + 4 * TOO_MANY_REQUESTS_WAIT_MS,
+      );
+      expect(limiter.pause).toHaveBeenCalledWith(
+        'example.com',
+        4 * TOO_MANY_REQUESTS_WAIT_MS,
+      );
+      expect(repo.markFailed).not.toHaveBeenCalled();
+    });
+
+    it('pauses the host and waits when its firewall blocks us (403)', async () => {
+      const { downloader, limiter, processor } = setup();
+      downloader.download.mockRejectedValue(
+        new DownloadError('Source responded with HTTP 403', true, 900_000, 403),
+      );
+      await expect(processor.process(job(), 'token-1')).rejects.toBeInstanceOf(
+        DelayedError,
+      );
+      expect(limiter.pause).toHaveBeenCalledWith('example.com', 900_000);
+    });
+
     it('needs the job token to move the job (not available outside a worker)', async () => {
       const { downloader, processor } = setup();
       const error = busy();
@@ -732,6 +774,23 @@ describe('ImageImportProcessor', () => {
       });
       expect(limiter.reserve).not.toHaveBeenCalled();
       expect(j.data).not.toHaveProperty('hostSlotAt'); // a later retry queues for a slot again
+    });
+
+    it('reserves a new slot when woken up while the host is paused (a 429 since)', async () => {
+      const { downloader, limiter, processor } = setup();
+      limiter.pausedFor.mockResolvedValue(30_000);
+      limiter.reserve.mockResolvedValue(31_000);
+      const j = job({ data: { hostSlotAt: Date.now() } });
+      const before = Date.now();
+
+      await expect(processor.process(j, 'token-1')).rejects.toBeInstanceOf(
+        DelayedError,
+      );
+      expect(limiter.reserve).toHaveBeenCalledWith('example.com');
+      expect(j.moveToDelayed.mock.calls[0][0]).toBeGreaterThanOrEqual(
+        before + 31_000,
+      );
+      expect(downloader.download).not.toHaveBeenCalled();
     });
 
     it('does not rate-limit outside a worker (no job token)', async () => {

@@ -58,6 +58,32 @@ export const envSchema = z.object({
     .default(10 * 60 * 1000),
   /** Downloads per second per source host (be polite to museums and Wikimedia). 0 = unlimited. */
   IMAGE_HOST_RATE_PER_SEC: z.coerce.number().min(0).default(2),
+  /**
+   * Per-host exceptions, "host=per-second" separated by commas. Wikimedia answers bulk
+   * downloads at 2/s with HTTP 429.
+   */
+  IMAGE_HOST_RATES: z
+    .string()
+    .default('upload.wikimedia.org=0.5,thumb.wikimedia.org=0.5,www.artic.edu=1')
+    .transform((value, ctx) => {
+      const rates: Record<string, number> = {};
+      for (const pair of value
+        .split(',')
+        .map((p) => p.trim())
+        .filter(Boolean)) {
+        const [host, rate] = pair.split('=');
+        const perSecond = Number(rate);
+        if (!host || !(perSecond >= 0)) {
+          ctx.addIssue({
+            code: 'custom',
+            message: `Bad host rate "${pair}" (want host=per-second)`,
+          });
+          return z.NEVER;
+        }
+        rates[host.toLowerCase()] = perSecond;
+      }
+      return rates;
+    }),
 
   /**
    * Sent to every source API. Wikimedia asks for a way to reach the operator: set it to
