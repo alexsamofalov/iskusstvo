@@ -16,6 +16,44 @@ professions, movements, portraits, sources, teachers and influences.
   --wait, -w     show progress until the queue is empty
   --help, -h     show this help`;
 
+export const SCRAPE_COMPOSERS_USAGE = `Usage: cli scrape:composers [--limit 100] [--from-file] [--dry-run] [--force] [--wait]
+
+Step 1 for music: makes the list of the top classical composers from Wikidata (who died by
+1955, with at least 5 compositions there, ranked by Wikipedia coverage, plus the curated
+composers of data/composers-extra.json), saves it to data/composers.json, and queues their
+details: names, years, countries, professions, movements, portraits, sources, teachers.
+  --limit, -n    composers on the list (default 100)
+  --from-file    use data/composers.json instead of ranking again, with the exclude and
+                 countries files applied
+  --dry-run      make and save the list, queue nothing
+  --force        queue again batches a previous run already did
+  --wait, -w     show progress until the queue is empty
+  --help, -h     show this help`;
+
+/** What differs between the people commands: painters, composers. */
+export interface PeopleCommand {
+  /** Plural: "painters". */
+  noun: string;
+  /** The list's file, for messages: data/painters.json. */
+  file: string;
+  usage: string;
+  defaultLimit: number;
+}
+
+export const PAINTERS_COMMAND: PeopleCommand = {
+  noun: 'painters',
+  file: 'data/painters.json',
+  usage: SCRAPE_PAINTERS_USAGE,
+  defaultLimit: 1000,
+};
+
+export const COMPOSERS_COMMAND: PeopleCommand = {
+  noun: 'composers',
+  file: 'data/composers.json',
+  usage: SCRAPE_COMPOSERS_USAGE,
+  defaultLimit: 100,
+};
+
 export interface ScrapePaintersDeps {
   rank(
     limit: number,
@@ -35,19 +73,28 @@ export interface ScrapePaintersDeps {
   err?: (line: string) => void;
 }
 
-/** @returns process exit code: 0 ok, 1 failure, 2 usage error */
+/**
+ * `scrape:painters`, and `scrape:composers` with COMPOSERS_COMMAND.
+ * @returns process exit code: 0 ok, 1 failure, 2 usage error
+ */
 export async function runScrapePainters(
   argv: string[],
   deps: ScrapePaintersDeps,
+  people: PeopleCommand = PAINTERS_COMMAND,
 ): Promise<number> {
   const out = deps.out ?? ((l: string) => console.log(l));
   const err = deps.err ?? ((l: string) => console.error(l));
+  const usage = people.usage;
   let values;
   try {
     ({ values } = parseArgs({
       args: argv,
       options: {
-        limit: { type: 'string', short: 'n', default: '1000' },
+        limit: {
+          type: 'string',
+          short: 'n',
+          default: String(people.defaultLimit),
+        },
         'from-file': { type: 'boolean' },
         'dry-run': { type: 'boolean' },
         force: { type: 'boolean' },
@@ -56,29 +103,27 @@ export async function runScrapePainters(
       },
     }));
   } catch (error) {
-    err(`${(error as Error).message}\n\n${SCRAPE_PAINTERS_USAGE}`);
+    err(`${(error as Error).message}\n\n${usage}`);
     return 2;
   }
   if (values.help) {
-    out(SCRAPE_PAINTERS_USAGE);
+    out(usage);
     return 0;
   }
   const limit = Number(values.limit);
   if (!Number.isInteger(limit) || limit < 1 || limit > 10_000) {
-    err(
-      `--limit must be a whole number from 1 to 10000\n\n${SCRAPE_PAINTERS_USAGE}`,
-    );
+    err(`--limit must be a whole number from 1 to 10000\n\n${usage}`);
     return 2;
   }
   try {
     let list: RankedPainter[];
     if (values['from-file']) {
       list = (await deps.readList()).slice(0, limit);
-      out(`${list.length} painters read from data/painters.json`);
+      out(`${list.length} ${people.noun} read from ${people.file}`);
     } else {
       list = await deps.rank(limit, out);
       await deps.writeList(list);
-      out('List saved to data/painters.json');
+      out(`List saved to ${people.file}`);
     }
     for (const line of deps.summarize(list)) out(line);
     if (values['dry-run']) return 0;

@@ -119,6 +119,32 @@ describe('toPainterDetails', () => {
     ]);
   });
 
+  it('keeps a composer’s MusicBrainz and IMSLP ids as sources', () => {
+    const composer = {
+      ...vanGogh,
+      id: 'Q7315',
+      claims: {
+        P434: [str('9ddd7abc-9e1b-471d-8031-583bc6bc8be9')],
+        P839: [str('Category:Tchaikovsky, Pyotr')],
+      },
+      sitelinks: {},
+    };
+    expect(
+      toPainterDetails(composer, new Map(), new Map()).sources.slice(1),
+    ).toEqual([
+      {
+        source: 'musicbrainz',
+        externalId: '9ddd7abc-9e1b-471d-8031-583bc6bc8be9',
+        url: 'https://musicbrainz.org/artist/9ddd7abc-9e1b-471d-8031-583bc6bc8be9',
+      },
+      {
+        source: 'imslp',
+        externalId: 'Category:Tchaikovsky, Pyotr',
+        url: 'https://imslp.org/wiki/Category:Tchaikovsky,_Pyotr',
+      },
+    ]);
+  });
+
   it('keeps the portrait only when it is public domain or CC0', () => {
     const file = {
       title: 'File:Self-portrait - Vincent van Gogh.jpg',

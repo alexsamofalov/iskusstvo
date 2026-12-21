@@ -64,6 +64,11 @@ scrape-painters: ## Step 1: rank the top painters and queue their details: make 
 		$(if $(limit),--limit $(limit)) $(if $(from-file),--from-file) $(if $(dry-run),--dry-run) \
 		$(if $(force),--force) $(if $(wait),--wait)
 
+scrape-composers: ## Step 1 for music: rank the top classical composers and queue their details: make scrape-composers [limit=100] [from-file=1] [dry-run=1] [force=1] [wait=1]
+	docker compose exec api pnpm cli scrape:composers \
+		$(if $(limit),--limit $(limit)) $(if $(from-file),--from-file) $(if $(dry-run),--dry-run) \
+		$(if $(force),--force) $(if $(wait),--wait)
+
 scrape-paintings: ## Step 2: queue painters' paintings: make scrape-paintings [per-painter=30] [source=met] [painter=Q5582] [top=100] [force=1] [wait=1]
 	docker compose exec api pnpm cli scrape:paintings \
 		$(if $(per-painter),--per-painter $(per-painter)) $(if $(source),--source $(source)) \

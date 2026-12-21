@@ -1,5 +1,9 @@
 import type { RankedPainter } from '../scraping/painters/painter-ranking.js';
-import { runScrapePainters, runScrapePaintings } from './scrape-command.js';
+import {
+  COMPOSERS_COMMAND,
+  runScrapePainters,
+  runScrapePaintings,
+} from './scrape-command.js';
 
 function deps() {
   const lines: string[] = [];
@@ -113,6 +117,24 @@ function painterDeps(list = [painter(1), painter(2), painter(3)]) {
     err: (l: string) => lines.push(l),
   };
 }
+
+describe('scrape:composers', () => {
+  it('ranks 100 composers by default and names their file', async () => {
+    const d = painterDeps();
+    expect(await runScrapePainters([], d, COMPOSERS_COMMAND)).toBe(0);
+    expect(d.rank).toHaveBeenCalledWith(100, expect.any(Function));
+    expect(d.lines).toContain('List saved to data/composers.json');
+  });
+
+  it('reads data/composers.json with --from-file, and shows its help', async () => {
+    const d = painterDeps();
+    await runScrapePainters(['--from-file', '--dry-run'], d, COMPOSERS_COMMAND);
+    expect(d.lines[0]).toMatch(/composers read from data\/composers\.json$/);
+    const help = painterDeps();
+    await runScrapePainters(['-h'], help, COMPOSERS_COMMAND);
+    expect(help.lines[0]).toContain('cli scrape:composers');
+  });
+});
 
 describe('scrape:painters', () => {
   it('ranks, saves the list, prints the summary and queues it', async () => {

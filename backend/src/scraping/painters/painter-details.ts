@@ -76,6 +76,31 @@ export function portraitFile(entity: WikidataEntity): string | undefined {
 
 const MAX_PROFESSIONS = 6;
 
+/** A person's ids in other databases that become source records: art and music ones. */
+const PERSON_IDS = [
+  {
+    property: 'P245',
+    source: 'ulan',
+    url: (id: string) => `http://vocab.getty.edu/page/ulan/${id}`,
+  },
+  {
+    property: 'P650',
+    source: 'rkd',
+    url: (id: string) => `https://rkd.nl/explore/artists/${id}`,
+  },
+  {
+    property: 'P434',
+    source: 'musicbrainz',
+    url: (id: string) => `https://musicbrainz.org/artist/${id}`,
+  },
+  {
+    property: 'P839',
+    source: 'imslp',
+    url: (id: string) =>
+      encodeURI(`https://imslp.org/wiki/${id.replaceAll(' ', '_')}`),
+  },
+];
+
 /**
  * Maps a painter's Wikidata item. Terms without an English label are left out (every lookup
  * needs one). The portrait only counts when Commons says it is public domain or CC0.
@@ -105,8 +130,6 @@ export function toPainterDetails(
   const license = freeLicense(found?.license);
 
   const sitelinks = Object.entries(entity.sitelinks ?? {});
-  const ulan = stringValue(entity, 'P245');
-  const rkd = stringValue(entity, 'P650');
   const sources: SourceRecord[] = [
     {
       source: 'wikidata',
@@ -120,24 +143,10 @@ export function toPainterDetails(
         externalId: `${site.slice(0, -4)}:${link.title}`,
         url: link.url,
       })),
-    ...(ulan
-      ? [
-          {
-            source: 'ulan',
-            externalId: ulan,
-            url: `http://vocab.getty.edu/page/ulan/${ulan}`,
-          },
-        ]
-      : []),
-    ...(rkd
-      ? [
-          {
-            source: 'rkd',
-            externalId: rkd,
-            url: `https://rkd.nl/explore/artists/${rkd}`,
-          },
-        ]
-      : []),
+    ...PERSON_IDS.flatMap(({ property, source, url }) => {
+      const id = stringValue(entity, property);
+      return id ? [{ source, externalId: id, url: url(id) }] : [];
+    }),
   ];
 
   return {

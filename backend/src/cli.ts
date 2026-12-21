@@ -22,12 +22,19 @@ import { DocumentModule } from './documents/document.module.js';
 import { ImagesModule } from './images/images.module.js';
 import { ImagesService } from './images/images.service.js';
 import {
+  COMPOSERS_COMMAND,
   runScrapePainters,
   runScrapePaintings,
+  SCRAPE_COMPOSERS_USAGE,
   SCRAPE_PAINTERS_USAGE,
   SCRAPE_PAINTINGS_USAGE,
 } from './cli/scrape-command.js';
 import {
+  COMPOSER_PROFILE,
+  selectComposers,
+} from './scraping/composers/composer-ranking.js';
+import {
+  listFiles,
   readCountries,
   readCurated,
   readExcluded,
@@ -144,6 +151,43 @@ const TASKS: Record<
         },
         waitForIdle: (p) => scraping.waitForIdle(p, 5000, 'painters'),
       });
+    },
+  },
+  'scrape:composers': {
+    usage: SCRAPE_COMPOSERS_USAGE,
+    run: (app, args) => {
+      const scraping = app.get(ScrapingService);
+      const files = listFiles('composers');
+      return runScrapePainters(
+        args,
+        {
+          rank: async (limit, progress) => {
+            const curated = await files.readCurated();
+            const candidates = await app.get(PainterRanking).fetchCandidates(
+              10,
+              curated.map((c) => c.qid),
+              progress,
+              COMPOSER_PROFILE,
+            );
+            return selectComposers(candidates, curated, limit, {
+              excluded: await files.readExcluded(),
+              countries: await files.readCountries(),
+            });
+          },
+          readList: files.readFixedList,
+          writeList: files.writeList,
+          summarize: (list) => summarize(list, 'composers'),
+          queuePainters: async (list, force) => {
+            await app.get(PaintersRepository).clearRanksExcept(
+              list.map((p) => p.qid),
+              'composers',
+            );
+            return scraping.queuePainters(list, force, 'composers');
+          },
+          waitForIdle: (p) => scraping.waitForIdle(p, 5000, 'painters'),
+        },
+        COMPOSERS_COMMAND,
+      );
     },
   },
   'scrape:paintings': {
