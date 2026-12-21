@@ -1,11 +1,11 @@
 import { InjectQueue, Processor, WorkerHost } from '@nestjs/bullmq';
 import { Inject, Logger, OnApplicationBootstrap } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { DelayedError, UnrecoverableError, type Job, type Queue } from 'bullmq';
+import { UnrecoverableError, type Job, type Queue } from 'bullmq';
 import type { Env } from '../config/env.js';
 import { PaintingIngestService } from './ingest/painting-ingest.service.js';
 import { PaintersRepository } from './painters.repository.js';
-import { SourceThrottledError } from './source-http.js';
+import { fetchOrPark } from './park-throttled.js';
 import { PAINTING_SOURCES, type PaintingSource } from './painting-source.js';
 import type { ScrapedPainting } from './scraped.js';
 import { WikidataClient } from './wikidata/wikidata.client.js';
@@ -24,9 +24,6 @@ import {
  * fails to merge is logged and skipped: one odd record doesn't stop the page. A failing source
  * request fails the job, and BullMQ retries it.
  */
-/** How often a job may be parked while its source blocks us: 16 × 15 min = 4 hours. */
-export const MAX_THROTTLED_DELAYS = 16;
-
 @Processor(PAINTING_SCRAPE_QUEUE)
 export class PaintingScrapeProcessor
   extends WorkerHost
@@ -105,31 +102,22 @@ export class PaintingScrapeProcessor
     return result;
   }
 
-  /**
-   * The page, or the job parked until the source lets us in again: a block isn't the job's
-   * fault, so it doesn't use up an attempt (capped, then it fails as usual).
-   */
-  private async pageOf(
+  /** The page, or the job parked while the source blocks us (see fetchOrPark). */
+  private pageOf(
     job: Job<PaintingScrapeJobData>,
     token: string | undefined,
     source: PaintingSource,
     painter: NonNullable<Awaited<ReturnType<PaintersRepository['painterRef']>>>,
   ) {
-    try {
-      return await source.paintingsBy(painter, job.data.cursor);
-    } catch (error) {
-      const delays = job.data.throttledDelays ?? 0;
-      if (
-        !(error instanceof SourceThrottledError) ||
-        !token ||
-        delays >= MAX_THROTTLED_DELAYS
-      )
-        throw error;
-      await job.updateData({ ...job.data, throttledDelays: delays + 1 });
-      await job.moveToDelayed(Date.now() + error.retryAfterMs, token);
-      this.logger.log(`${source.id} ${painter.slug}: ${error.message}; parked`);
-      throw new DelayedError();
-    }
+    return fetchOrPark(
+      job,
+      token,
+      () => source.paintingsBy(painter, job.data.cursor),
+      (error) =>
+        this.logger.log(
+          `${source.id} ${painter.slug}: ${error.message}; parked`,
+        ),
+    );
   }
 
   /**

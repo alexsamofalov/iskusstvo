@@ -3,10 +3,8 @@ import { DelayedError, UnrecoverableError } from 'bullmq';
 import { configService } from '../../test/helpers/env.js';
 import type { PaintingIngestService } from './ingest/painting-ingest.service.js';
 import type { PaintersRepository } from './painters.repository.js';
-import {
-  MAX_THROTTLED_DELAYS,
-  PaintingScrapeProcessor,
-} from './painting-scrape.processor.js';
+import { MAX_THROTTLED_DELAYS } from './park-throttled.js';
+import { PaintingScrapeProcessor } from './painting-scrape.processor.js';
 import { SourceThrottledError } from './source-http.js';
 import type { PaintingSource } from './painting-source.js';
 import type { PainterRef, ScrapedPainting } from './scraped.js';
