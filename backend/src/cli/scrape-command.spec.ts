@@ -3,6 +3,7 @@ import {
   COMPOSERS_COMMAND,
   runScrapePainters,
   runScrapePaintings,
+  runScrapeRecordings,
 } from './scrape-command.js';
 
 function deps() {
@@ -117,6 +118,35 @@ function painterDeps(list = [painter(1), painter(2), painter(3)]) {
     err: (l: string) => lines.push(l),
   };
 }
+
+describe('scrape:recordings', () => {
+  it('queues 20 per composer by default, from the sources given', async () => {
+    const d = { ...deps(), queueRecordings: vi.fn().mockResolvedValue(1) };
+    expect(
+      await runScrapeRecordings(
+        ['-c', 'Q7315', '-s', 'commons', '-s', 'archive', '--wait'],
+        d,
+      ),
+    ).toBe(0);
+    expect(d.queueRecordings).toHaveBeenCalledWith({
+      sources: ['commons', 'archive'],
+      composers: ['Q7315'],
+      perComposer: 20,
+      force: undefined,
+    });
+    expect(d.lines[0]).toBe(
+      '1 job(s) queued (one per composer; the next source follows)',
+    );
+    expect(d.waitForIdle).toHaveBeenCalled();
+  });
+
+  it('refuses a bad limit or id', async () => {
+    const d = { ...deps(), queueRecordings: vi.fn() };
+    expect(await runScrapeRecordings(['--per-composer', '0'], d)).toBe(2);
+    expect(await runScrapeRecordings(['-c', 'Tchaikovsky'], d)).toBe(2);
+    expect(d.queueRecordings).not.toHaveBeenCalled();
+  });
+});
 
 describe('scrape:composers', () => {
   it('ranks 100 composers by default and names their file', async () => {

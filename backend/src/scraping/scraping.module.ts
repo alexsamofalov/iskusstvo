@@ -1,5 +1,6 @@
 import { BullModule } from '@nestjs/bullmq';
 import { Module } from '@nestjs/common';
+import { AudioModule } from '../audio/audio.module.js';
 import { ImagesModule } from '../images/images.module.js';
 import { UploadsWorkerModule } from '../uploads/uploads.module.js';
 import { PaintingIngestService } from './ingest/painting-ingest.service.js';
@@ -22,6 +23,15 @@ import {
 } from './painters/painters.constants.js';
 import { WikidataClient } from './wikidata/wikidata.client.js';
 import { CatalogLocales } from './catalog-locales.js';
+import { RecordingIngestService } from './recordings/recording-ingest.service.js';
+import { RecordingScrapeProcessor } from './recordings/recording-scrape.processor.js';
+import { RecordingScrapingService } from './recordings/recording-scraping.service.js';
+import {
+  RECORDING_SOURCES,
+  type RecordingSource,
+} from './recordings/recording-source.js';
+import { RECORDING_SCRAPE_QUEUE } from './recordings/recordings.constants.js';
+import { RECORDING_SOURCE_CLASSES } from './recordings/sources/index.js';
 
 const DAY_S = 24 * 60 * 60;
 
@@ -37,6 +47,15 @@ const DAY_S = 24 * 60 * 60;
       },
     }),
     BullModule.registerFlowProducer({ name: PAINTER_FLOW }),
+    BullModule.registerQueue({
+      name: RECORDING_SCRAPE_QUEUE,
+      defaultJobOptions: {
+        attempts: 3,
+        backoff: { type: 'exponential', delay: 60_000 },
+        removeOnComplete: { age: 7 * DAY_S },
+        removeOnFail: { age: 30 * DAY_S },
+      },
+    }),
     BullModule.registerQueue({
       name: PAINTING_SCRAPE_QUEUE,
       defaultJobOptions: {
@@ -61,9 +80,18 @@ const DAY_S = 24 * 60 * 60;
       inject: SOURCE_CLASSES,
       useFactory: (...sources: PaintingSource[]) => sources,
     },
+    ...RECORDING_SOURCE_CLASSES,
+    {
+      provide: RECORDING_SOURCES,
+      inject: RECORDING_SOURCE_CLASSES,
+      useFactory: (...sources: RecordingSource[]) => sources,
+    },
+    RecordingScrapingService,
   ],
   exports: [
     ScrapingService,
+    RecordingScrapingService,
+    RECORDING_SOURCES,
     PainterRanking,
     WikidataClient,
     CatalogLocales,
@@ -77,8 +105,10 @@ export class ScrapingModule {}
 
 /** Consumers: only loaded by the worker process. */
 @Module({
-  imports: [ScrapingModule, ImagesModule],
+  imports: [ScrapingModule, ImagesModule, AudioModule],
   providers: [
+    RecordingIngestService,
+    RecordingScrapeProcessor,
     TermsWriter,
     PaintingIngestService,
     PaintingScrapeProcessor,
@@ -86,6 +116,11 @@ export class ScrapingModule {}
     PainterIngestService,
     PainterScrapeProcessor,
   ],
-  exports: [PaintingIngestService, PainterIngestService, TermsWriter],
+  exports: [
+    PaintingIngestService,
+    PainterIngestService,
+    RecordingIngestService,
+    TermsWriter,
+  ],
 })
 export class ScrapingWorkerModule {}

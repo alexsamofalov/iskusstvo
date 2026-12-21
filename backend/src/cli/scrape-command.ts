@@ -1,5 +1,6 @@
 import { parseArgs } from 'node:util';
 import type { RankedPainter } from '../scraping/painters/painter-ranking.js';
+import type { QueueRecordingsOptions } from '../scraping/recordings/recording-scraping.service.js';
 import type { QueuePaintingsOptions } from '../scraping/scraping.service.js';
 
 export const SCRAPE_PAINTERS_USAGE = `Usage: cli scrape:painters [--limit 1000] [--from-file] [--dry-run] [--force] [--wait]
@@ -163,66 +164,168 @@ export interface ScrapeCommandDeps {
   err?: (line: string) => void;
 }
 
-/** @returns process exit code: 0 ok, 1 failure, 2 usage error */
-export async function runScrapePaintings(
+/** What step 2 queues: one person's works per source. */
+interface WorksQuery {
+  sources?: string[];
+  /** Wikidata ids of the people; their list when empty. */
+  people: string[];
+  top?: number;
+  /** Works per person. */
+  per: number;
+  force?: boolean;
+}
+
+/** What differs between the step 2 commands: paintings, recordings. */
+interface WorksCommand {
+  usage: string;
+  /** The option naming a person, and its short form: painter/p, composer/c. */
+  person: string;
+  short: string;
+  defaultPer: number;
+  queued: string;
+}
+
+/**
+ * The step 2 commands: parses the sources, people, top and limit, queues, and waits.
+ * @returns process exit code: 0 ok, 1 failure, 2 usage error
+ */
+async function runWorksCommand(
   argv: string[],
-  deps: ScrapeCommandDeps,
+  command: WorksCommand,
+  queue: (query: WorksQuery) => Promise<number>,
+  deps: Pick<ScrapeCommandDeps, 'waitForIdle' | 'out' | 'err'>,
 ): Promise<number> {
   const out = deps.out ?? ((l: string) => console.log(l));
   const err = deps.err ?? ((l: string) => console.error(l));
+  const { usage, person } = command;
+  const perOption = `per-${person}`;
   let values;
   try {
     ({ values } = parseArgs({
       args: argv,
       options: {
         source: { type: 'string', short: 's', multiple: true },
-        painter: { type: 'string', short: 'p', multiple: true },
+        [person]: { type: 'string', short: command.short, multiple: true },
         top: { type: 'string', short: 't' },
-        'per-painter': { type: 'string', short: 'n', default: '30' },
+        [perOption]: {
+          type: 'string',
+          short: 'n',
+          default: String(command.defaultPer),
+        },
         force: { type: 'boolean' },
         wait: { type: 'boolean', short: 'w' },
         help: { type: 'boolean', short: 'h' },
       },
     }));
   } catch (error) {
-    err(`${(error as Error).message}\n\n${SCRAPE_PAINTINGS_USAGE}`);
+    err(`${(error as Error).message}\n\n${usage}`);
     return 2;
   }
   if (values.help) {
-    out(SCRAPE_PAINTINGS_USAGE);
+    out(usage);
     return 0;
   }
-  const perPainter = Number(values['per-painter']);
-  const painters = values.painter ?? [];
-  if (!Number.isInteger(perPainter) || perPainter < 1) {
-    err(
-      `--per-painter must be a positive whole number\n\n${SCRAPE_PAINTINGS_USAGE}`,
-    );
+  const per = Number(values[perOption]);
+  const people = (values[person] as string[] | undefined) ?? [];
+  if (!Number.isInteger(per) || per < 1) {
+    err(`--${perOption} must be a positive whole number\n\n${usage}`);
     return 2;
   }
   const top = values.top === undefined ? undefined : Number(values.top);
   if (top !== undefined && (!Number.isInteger(top) || top < 1)) {
-    err(`--top must be a positive whole number\n\n${SCRAPE_PAINTINGS_USAGE}`);
+    err(`--top must be a positive whole number\n\n${usage}`);
     return 2;
   }
-  const bad = painters.filter((q) => !/^Q[1-9][0-9]*$/.test(q));
+  const bad = people.filter((q) => !/^Q[1-9][0-9]*$/.test(q));
   if (bad.length) {
-    err(`Not a Wikidata id: ${bad.join(', ')}\n\n${SCRAPE_PAINTINGS_USAGE}`);
+    err(`Not a Wikidata id: ${bad.join(', ')}\n\n${usage}`);
     return 2;
   }
   try {
-    const queued = await deps.queuePaintings({
-      sources: values.source,
-      painters,
-      perPainter,
-      force: values.force,
+    const queued = await queue({
+      sources: values.source as string[] | undefined,
+      people,
+      per,
+      force: values.force as boolean | undefined,
       ...(top ? { top } : {}),
     });
-    out(`${queued} job(s) queued (one per painter and source)`);
+    out(`${queued} ${command.queued}`);
     if (values.wait) await deps.waitForIdle((c) => out(progressLine(c)));
     return 0;
   } catch (error) {
     err((error as Error).message);
     return 1;
   }
+}
+
+/** @returns process exit code: 0 ok, 1 failure, 2 usage error */
+export function runScrapePaintings(
+  argv: string[],
+  deps: ScrapeCommandDeps,
+): Promise<number> {
+  return runWorksCommand(
+    argv,
+    {
+      usage: SCRAPE_PAINTINGS_USAGE,
+      person: 'painter',
+      short: 'p',
+      defaultPer: 30,
+      queued: 'job(s) queued (one per painter and source)',
+    },
+    ({ sources, people, top, per, force }) =>
+      deps.queuePaintings({
+        sources,
+        painters: people,
+        perPainter: per,
+        force,
+        ...(top ? { top } : {}),
+      }),
+    deps,
+  );
+}
+
+export const SCRAPE_RECORDINGS_USAGE = `Usage: cli scrape:recordings [--source commons] [--composer Q7315] [--top 10] [--per-composer 20] [--force] [--wait]
+
+Step 2 for music: queues each composer's recordings, public domain or CC0 only, as mp3:
+Wikimedia Commons first, then the Internet Archive while more are wanted. The worker merges
+them into the catalog (tracks, albums) and queues their mp3s.
+  --source, -s        a source id, tried in the order given; repeat for several (default: all)
+  --composer, -c      a composer's Wikidata id; repeat for several (default: the composers list)
+  --top, -t           only the first N composers of the list
+  --per-composer, -n  new recordings to take per composer (default 20)
+  --force             queue again pages a previous run already did
+  --wait, -w          show progress until the queue is empty
+  --help, -h          show this help`;
+
+export interface ScrapeRecordingsDeps extends Pick<
+  ScrapeCommandDeps,
+  'waitForIdle' | 'out' | 'err'
+> {
+  queueRecordings(options: QueueRecordingsOptions): Promise<number>;
+}
+
+/** @returns process exit code: 0 ok, 1 failure, 2 usage error */
+export function runScrapeRecordings(
+  argv: string[],
+  deps: ScrapeRecordingsDeps,
+): Promise<number> {
+  return runWorksCommand(
+    argv,
+    {
+      usage: SCRAPE_RECORDINGS_USAGE,
+      person: 'composer',
+      short: 'c',
+      defaultPer: 20,
+      queued: 'job(s) queued (one per composer; the next source follows)',
+    },
+    ({ sources, people, top, per, force }) =>
+      deps.queueRecordings({
+        sources,
+        composers: people,
+        perComposer: per,
+        force,
+        ...(top ? { top } : {}),
+      }),
+    deps,
+  );
 }

@@ -284,7 +284,7 @@ export class WikidataClient {
 }
 
 /** Text of a Commons metadata value (it holds HTML), or undefined when empty. */
-function plain(html: string | undefined): string | undefined {
+export function plain(html: string | undefined): string | undefined {
   const text = html
     ?.replace(/<[^>]*>/g, ' ')
     .replace(/&amp;/g, '&')

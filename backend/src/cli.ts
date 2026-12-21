@@ -25,7 +25,9 @@ import {
   COMPOSERS_COMMAND,
   runScrapePainters,
   runScrapePaintings,
+  runScrapeRecordings,
   SCRAPE_COMPOSERS_USAGE,
+  SCRAPE_RECORDINGS_USAGE,
   SCRAPE_PAINTERS_USAGE,
   SCRAPE_PAINTINGS_USAGE,
 } from './cli/scrape-command.js';
@@ -49,6 +51,7 @@ import {
 import { PaintersRepository } from './scraping/painters.repository.js';
 import { ScrapingModule } from './scraping/scraping.module.js';
 import { ScrapingService } from './scraping/scraping.service.js';
+import { RecordingScrapingService } from './scraping/recordings/recording-scraping.service.js';
 
 @Module({
   imports: [
@@ -188,6 +191,16 @@ const TASKS: Record<
         },
         COMPOSERS_COMMAND,
       );
+    },
+  },
+  'scrape:recordings': {
+    usage: SCRAPE_RECORDINGS_USAGE,
+    run: (app, args) => {
+      const recordings = app.get(RecordingScrapingService);
+      return runScrapeRecordings(args, {
+        queueRecordings: (o) => recordings.queueRecordings(o),
+        waitForIdle: (p) => recordings.waitForIdle(p),
+      });
     },
   },
   'scrape:paintings': {

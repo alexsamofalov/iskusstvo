@@ -1,0 +1,28 @@
+{
+ "entities": {
+  "Q132682": {
+   "type": "item",
+   "id": "Q132682",
+   "claims": {
+    "P373": [
+     {
+      "mainsnak": {
+       "snaktype": "value",
+       "property": "P373",
+       "hash": "8beaf809a2aa19299c292a0fc34bc41c74263d75",
+       "datavalue": {
+        "value": "Modest Mussorgsky",
+        "type": "string"
+       },
+       "datatype": "string"
+      },
+      "type": "statement",
+      "id": "q132682$42961643-D284-48F4-94D7-9E52914A1144",
+      "rank": "normal"
+     }
+    ]
+   }
+  }
+ },
+ "success": 1
+}

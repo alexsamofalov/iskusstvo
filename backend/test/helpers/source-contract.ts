@@ -3,6 +3,10 @@ import { join } from 'node:path';
 import { IMAGE_LICENSES } from '../../src/db/schema/index.js';
 import type { PaintingSource } from '../../src/scraping/painting-source.js';
 import type {
+  RecordingPage,
+  RecordingSource,
+} from '../../src/scraping/recordings/recording-source.js';
+import type {
   PainterRef,
   ScrapedPainting,
   SourcePage,
@@ -116,4 +120,45 @@ function expectPainting(source: PaintingSource, item: ScrapedPainting): void {
     expect(k.weight, where).toBeLessThanOrEqual(10);
   }
   for (const r of item.sameAs ?? []) expect(r.externalId, where).not.toBe('');
+}
+
+export const tchaikovsky: PainterRef = {
+  artistId: '0193f000-0000-7000-8000-0000000000bb',
+  slug: 'pyotr-ilyich-tchaikovsky',
+  wikidataId: 'Q7315',
+  names: { en: 'Pyotr Ilyich Tchaikovsky', ru: 'Пётр Ильич Чайковский' },
+  birthYear: 1840,
+  deathYear: 1893,
+  sourceIds: {},
+};
+
+/** What every recording source must give: free mp3s with a title, ids unique on a page. */
+export function expectRecordingContract(
+  source: RecordingSource,
+  page: RecordingPage,
+): void {
+  expect(page.next === undefined || typeof page.next === 'string').toBe(true);
+  const ids = page.items.map((i) => i.record.externalId);
+  expect(new Set(ids).size).toBe(ids.length);
+  for (const item of page.items) {
+    const where = `${source.id} ${item.record.externalId}`;
+    expect(item.record.source, where).toBe(source.id);
+    expect(item.record.externalId, where).not.toBe('');
+    expect(
+      Object.values(item.titles).some((t) => t && t.trim()),
+      `${where}: a title`,
+    ).toBe(true);
+    expect(item.audio.url, where).toMatch(/^https:\/\//);
+    expect(IMAGE_LICENSES as readonly string[], `${where}: license`).toContain(
+      item.audio.license,
+    );
+    if (item.album) {
+      expect(item.album.record.externalId, where).not.toBe('');
+      expect(item.albumPosition, where).toBeGreaterThan(0);
+      if (item.album.cover)
+        expect(IMAGE_LICENSES as readonly string[], where).toContain(
+          item.album.cover.license,
+        );
+    }
+  }
 }

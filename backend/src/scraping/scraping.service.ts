@@ -122,30 +122,42 @@ export class ScrapingService {
   }
 
   /** Waits until the queue (paintings, or painters) has nothing waiting, delayed or running. */
-  async waitForIdle(
+  waitForIdle(
     onProgress: (counts: Record<string, number>) => void,
     pollMs = 5000,
     which: 'paintings' | 'painters' = 'paintings',
   ): Promise<void> {
-    const queue = which === 'painters' ? this.painterQueue : this.queue;
-    for (;;) {
-      const counts = await queue.getJobCounts(
-        'waiting-children',
-        'waiting',
-        'delayed',
-        'active',
-        'completed',
-        'failed',
-      );
-      onProgress(counts);
-      if (
-        !counts.waiting &&
-        !counts.delayed &&
-        !counts.active &&
-        !counts['waiting-children']
-      )
-        return;
-      await new Promise((r) => setTimeout(r, pollMs));
-    }
+    return waitForQueueIdle(
+      which === 'painters' ? this.painterQueue : this.queue,
+      onProgress,
+      pollMs,
+    );
+  }
+}
+
+/** Polls a queue until it has nothing waiting, delayed or running, reporting its counts. */
+export async function waitForQueueIdle(
+  queue: Queue,
+  onProgress: (counts: Record<string, number>) => void,
+  pollMs = 5000,
+): Promise<void> {
+  for (;;) {
+    const counts = await queue.getJobCounts(
+      'waiting-children',
+      'waiting',
+      'delayed',
+      'active',
+      'completed',
+      'failed',
+    );
+    onProgress(counts);
+    if (
+      !counts.waiting &&
+      !counts.delayed &&
+      !counts.active &&
+      !counts['waiting-children']
+    )
+      return;
+    await new Promise((r) => setTimeout(r, pollMs));
   }
 }

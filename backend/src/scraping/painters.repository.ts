@@ -89,22 +89,24 @@ export class PaintersRepository {
   }
 
   /**
-   * The painters to scrape, most popular first: these Wikidata ids, or the painters on the
-   * list (step 1), or the first `top` of them.
+   * The people to scrape, most popular first: these Wikidata ids, or the people on the list
+   * (painters by default; step 1), or the first `top` of them.
    */
   async painterIds(
     wikidataIds?: readonly string[],
     top?: number,
+    list: RankList = 'painters',
   ): Promise<string[]> {
+    const rank = artists[RANK_COLUMNS[list]];
     const query = this.db
       .select({ id: artists.id })
       .from(artists)
       .where(
         wikidataIds?.length
           ? inArray(artists.wikidataId, [...wikidataIds])
-          : isNotNull(artists.topRank),
+          : isNotNull(rank),
       )
-      .orderBy(sql`${artists.topRank} ASC NULLS LAST`, asc(artists.id));
+      .orderBy(sql`${rank} ASC NULLS LAST`, asc(artists.id));
     const rows = await (top ? query.limit(top) : query);
     return rows.map((r) => r.id);
   }

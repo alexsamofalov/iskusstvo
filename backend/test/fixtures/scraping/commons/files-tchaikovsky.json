@@ -1,0 +1,2666 @@
+{
+ "batchcomplete": "",
+ "query": {
+  "pages": {
+   "57245450": {
+    "pageid": 57245450,
+    "ns": 6,
+    "title": "File:1946. Весенние мелодии.webm",
+    "imagerepository": "local",
+    "videoinfo": [
+     {
+      "size": 111086905,
+      "width": 720,
+      "height": 544,
+      "duration": 546.643,
+      "url": "https://upload.wikimedia.org/wikipedia/commons/2/28/1946._%D0%92%D0%B5%D1%81%D0%B5%D0%BD%D0%BD%D0%B8%D0%B5_%D0%BC%D0%B5%D0%BB%D0%BE%D0%B4%D0%B8%D0%B8.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "descriptionurl": "https://commons.wikimedia.org/wiki/File:1946._%D0%92%D0%B5%D1%81%D0%B5%D0%BD%D0%BD%D0%B8%D0%B5_%D0%BC%D0%B5%D0%BB%D0%BE%D0%B4%D0%B8%D0%B8.webm",
+      "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/57245450",
+      "extmetadata": {
+       "DateTime": {
+        "value": "2017-03-20 11:53:04",
+        "source": "mediawiki-metadata",
+        "hidden": ""
+       },
+       "ObjectName": {
+        "value": "1946. Весенние мелодии",
+        "source": "mediawiki-metadata"
+       },
+       "CommonsMetadataExtension": {
+        "value": 1.2,
+        "source": "extension",
+        "hidden": ""
+       },
+       "Categories": {
+        "value": "Soyuzmultfilm films|WebM videos|PD-Russia|Uploaded with video2commons|Audio files of music by Pyotr Ilyich Tchaikovsky|Videos of animated films of the Soviet Union|1946 animated films of the Soviet Union",
+        "source": "commons-categories",
+        "hidden": ""
+       },
+       "Assessments": {
+        "value": "",
+        "source": "commons-categories",
+        "hidden": ""
+       },
+       "ImageDescription": {
+        "value": "<a href=\"https://ru.wikipedia.org/wiki/%D0%92%D0%B5%D1%81%D0%B5%D0%BD%D0%BD%D0%B8%D0%B5_%D0%BC%D0%B5%D0%BB%D0%BE%D0%B4%D0%B8%D0%B8_(%D0%BC%D1%83%D0%BB%D1%8C%D1%82%D1%84%D0%B8%D0%BB%D1%8C%D0%BC)\" class=\"extiw\" title=\"ru:Весенние мелодии (мультфильм)\">ru:Весенние мелодии (мультфильм)</a>",
+        "source": "commons-desc-page"
+       },
+       "DateTimeOriginal": {
+        "value": "1946",
+        "source": "commons-desc-page"
+       },
+       "Credit": {
+        "value": "<a rel=\"nofollow\" class=\"external free\" href=\"http://zuzka.arjlover.net/multiki/vesennie.melodii.avi\">http://zuzka.arjlover.net/multiki/vesennie.melodii.avi</a>",
+        "source": "commons-desc-page"
+       },
+       "Artist": {
+        "value": "Soyuzmultfilm",
+        "source": "commons-desc-page"
+       },
+       "LicenseShortName": {
+        "value": "Public domain",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "UsageTerms": {
+        "value": "Public domain",
+        "source": "commons-desc-page"
+       },
+       "AttributionRequired": {
+        "value": "false",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "Copyrighted": {
+        "value": "False",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "Restrictions": {
+        "value": "",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "License": {
+        "value": "pd",
+        "source": "commons-templates",
+        "hidden": ""
+       }
+      },
+      "mime": "video/webm",
+      "derivatives": [
+       {
+        "src": "https://upload.wikimedia.org/wikipedia/commons/transcoded/2/28/1946._%D0%92%D0%B5%D1%81%D0%B5%D0%BD%D0%BD%D0%B8%D0%B5_%D0%BC%D0%B5%D0%BB%D0%BE%D0%B4%D0%B8%D0%B8.webm/1946._%D0%92%D0%B5%D1%81%D0%B5%D0%BD%D0%BD%D0%B8%D0%B5_%D0%BC%D0%B5%D0%BB%D0%BE%D0%B4%D0%B8%D0%B8.webm.3x1080p.vp9.fmp4.mpd",
+        "type": "application/dash+xml",
+        "transcodekey": "3x1080p.vp9.fmp4.mpd",
+        "width": 720,
+        "height": 544,
+        "bandwidth": -1
+       },
+       {
+        "src": "https://upload.wikimedia.org/wikipedia/commons/transcoded/2/28/1946._%D0%92%D0%B5%D1%81%D0%B5%D0%BD%D0%BD%D0%B8%D0%B5_%D0%BC%D0%B5%D0%BB%D0%BE%D0%B4%D0%B8%D0%B8.webm/1946._%D0%92%D0%B5%D1%81%D0%B5%D0%BD%D0%BD%D0%B8%D0%B5_%D0%BC%D0%B5%D0%BB%D0%BE%D0%B4%D0%B8%D0%B8.webm.3x1080p.vp9.fmp4.m3u8",
+        "type": "application/vnd.apple.mpegurl; charset=utf-8",
+        "transcodekey": "3x1080p.vp9.fmp4.mpd",
+        "width": 720,
+        "height": 544,
+        "bandwidth": -1
+       },
+       {
+        "src": "https://upload.wikimedia.org/wikipedia/commons/transcoded/2/28/1946._%D0%92%D0%B5%D1%81%D0%B5%D0%BD%D0%BD%D0%B8%D0%B5_%D0%BC%D0%B5%D0%BB%D0%BE%D0%B4%D0%B8%D0%B8.webm/1946._%D0%92%D0%B5%D1%81%D0%B5%D0%BD%D0%BD%D0%B8%D0%B5_%D0%BC%D0%B5%D0%BB%D0%BE%D0%B4%D0%B8%D0%B8.webm.3x1080p.vp9.mpd",
+        "type": "application/dash+xml",
+        "transcodekey": "3x1080p.vp9.mpd",
+        "width": 720,
+        "height": 544,
+        "bandwidth": -1
+       },
+       {
+        "src": "https://upload.wikimedia.org/wikipedia/commons/transcoded/2/28/1946._%D0%92%D0%B5%D1%81%D0%B5%D0%BD%D0%BD%D0%B8%D0%B5_%D0%BC%D0%B5%D0%BB%D0%BE%D0%B4%D0%B8%D0%B8.webm/1946._%D0%92%D0%B5%D1%81%D0%B5%D0%BD%D0%BD%D0%B8%D0%B5_%D0%BC%D0%B5%D0%BB%D0%BE%D0%B4%D0%B8%D0%B8.webm.240p.vp9.webm",
+        "type": "video/webm; codecs=\"vp9, opus\"",
+        "transcodekey": "240p.vp9.webm",
+        "width": 318,
+        "height": 240,
+        "bandwidth": 292248
+       },
+       {
+        "src": "https://upload.wikimedia.org/wikipedia/commons/transcoded/2/28/1946._%D0%92%D0%B5%D1%81%D0%B5%D0%BD%D0%BD%D0%B8%D0%B5_%D0%BC%D0%B5%D0%BB%D0%BE%D0%B4%D0%B8%D0%B8.webm/1946._%D0%92%D0%B5%D1%81%D0%B5%D0%BD%D0%BD%D0%B8%D0%B5_%D0%BC%D0%B5%D0%BB%D0%BE%D0%B4%D0%B8%D0%B8.webm.360p.mpeg4.mov",
+        "type": "video/quicktime; codecs=\"mp4v\"",
+        "transcodekey": "360p.mpeg4.mov",
+        "width": 476,
+        "height": 360,
+        "bandwidth": 968000
+       },
+       {
+        "src": "https://upload.wikimedia.org/wikipedia/commons/transcoded/2/28/1946._%D0%92%D0%B5%D1%81%D0%B5%D0%BD%D0%BD%D0%B8%D0%B5_%D0%BC%D0%B5%D0%BB%D0%BE%D0%B4%D0%B8%D0%B8.webm/1946._%D0%92%D0%B5%D1%81%D0%B5%D0%BD%D0%BD%D0%B8%D0%B5_%D0%BC%D0%B5%D0%BB%D0%BE%D0%B4%D0%B8%D0%B8.webm.480p.vp9.webm",
+        "type": "video/webm; codecs=\"vp9, opus\"",
+        "transcodekey": "480p.vp9.webm",
+        "width": 636,
+        "height": 480,
+        "bandwidth": 747400
+       }
+      ]
+     }
+    ]
+   },
+   "46889842": {
+    "pageid": 46889842,
+    "ns": 6,
+    "title": "File:Beecham cajkovskij quarta sinfonia intro primo movimento\".ogg",
+    "imagerepository": "local",
+    "videoinfo": [
+     {
+      "size": 1770078,
+      "width": 0,
+      "height": 0,
+      "duration": 75.9437641723356,
+      "url": "https://upload.wikimedia.org/wikipedia/commons/7/7f/Beecham_cajkovskij_quarta_sinfonia_intro_primo_movimento%22.ogg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "descriptionurl": "https://commons.wikimedia.org/wiki/File:Beecham_cajkovskij_quarta_sinfonia_intro_primo_movimento%22.ogg",
+      "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/46889842",
+      "extmetadata": {
+       "DateTime": {
+        "value": "2016-02-09 21:10:02",
+        "source": "mediawiki-metadata",
+        "hidden": ""
+       },
+       "ObjectName": {
+        "value": "Beecham cajkovskij quarta sinfonia intro primo movimento\"",
+        "source": "mediawiki-metadata"
+       },
+       "CommonsMetadataExtension": {
+        "value": 1.2,
+        "source": "extension",
+        "hidden": ""
+       },
+       "Categories": {
+        "value": "Symphony No. 4 (Tchaikovsky)|Thomas Beecham|PD EU Audio|Audio files of music by Pyotr Ilyich Tchaikovsky",
+        "source": "commons-categories",
+        "hidden": ""
+       },
+       "Assessments": {
+        "value": "",
+        "source": "commons-categories",
+        "hidden": ""
+       },
+       "ImageDescription": {
+        "value": "Introduzione del primo movimento (Andante sostenuto—Moderato con anima) battute 1-26  della Sinfonia n.4 di  <a href=\"https://it.wikipedia.org/wiki/P%C3%ABtr_Il%27i%C4%8D_%C4%8Cajkovskij\" class=\"extiw\" title=\"it:Pëtr Il'ič Čajkovskij\">Pëtr Il'ič Čajkovskij</a>, diretta da sir Thomas Beecham con la Royal Philharmonic Orchestra nel 1957.",
+        "source": "commons-desc-page"
+       },
+       "DateTimeOriginal": {
+        "value": "1957",
+        "source": "commons-desc-page"
+       },
+       "Credit": {
+        "value": "Clipped from <a href=\"//commons.wikimedia.org/wiki/File:Tchaikovsky_-_Symphony_No_4_-_Thomas_Beecham_(1957).ogg\" title=\"File:Tchaikovsky - Symphony No 4 - Thomas Beecham (1957).ogg\">Tchaikovsky - Symphony No 4 - Thomas Beecham (1957).ogg</a>",
+        "source": "commons-desc-page"
+       },
+       "Artist": {
+        "value": "Pëtr Il'ič Čajkovskij (1840–1893)",
+        "source": "commons-desc-page"
+       },
+       "LicenseShortName": {
+        "value": "Public domain",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "UsageTerms": {
+        "value": "Public domain",
+        "source": "commons-desc-page"
+       },
+       "AttributionRequired": {
+        "value": "false",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "Copyrighted": {
+        "value": "False",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "Restrictions": {
+        "value": "",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "License": {
+        "value": "pd",
+        "source": "commons-templates",
+        "hidden": ""
+       }
+      },
+      "mime": "application/ogg",
+      "derivatives": [
+       {
+        "src": "https://upload.wikimedia.org/wikipedia/commons/transcoded/7/7f/Beecham_cajkovskij_quarta_sinfonia_intro_primo_movimento%22.ogg/Beecham_cajkovskij_quarta_sinfonia_intro_primo_movimento%22.ogg.mp3",
+        "type": "audio/mpeg",
+        "transcodekey": "mp3",
+        "width": 0,
+        "height": 0,
+        "bandwidth": 198296
+       }
+      ]
+     }
+    ]
+   },
+   "157650683": {
+    "pageid": 157650683,
+    "ns": 6,
+    "title": "File:Capriccio Italien.ogg",
+    "imagerepository": "local",
+    "videoinfo": [
+     {
+      "size": 14547179,
+      "width": 0,
+      "height": 0,
+      "duration": 899.9935,
+      "url": "https://upload.wikimedia.org/wikipedia/commons/4/42/Capriccio_Italien.ogg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "descriptionurl": "https://commons.wikimedia.org/wiki/File:Capriccio_Italien.ogg",
+      "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/157650683",
+      "extmetadata": {
+       "DateTime": {
+        "value": "2025-01-08 10:13:53",
+        "source": "mediawiki-metadata",
+        "hidden": ""
+       },
+       "ObjectName": {
+        "value": "Capriccio Italien",
+        "source": "mediawiki-metadata"
+       },
+       "CommonsMetadataExtension": {
+        "value": 1.2,
+        "source": "extension",
+        "hidden": ""
+       },
+       "Categories": {
+        "value": "Self-published work|Audio files of music by Pyotr Ilyich Tchaikovsky",
+        "source": "commons-categories",
+        "hidden": ""
+       },
+       "Assessments": {
+        "value": "",
+        "source": "commons-categories",
+        "hidden": ""
+       },
+       "ImageDescription": {
+        "value": "Something I made using MuseScore based on a PDF I found of Tchaikosky's Capriccio Italien, Op. 45",
+        "source": "commons-desc-page"
+       },
+       "DateTimeOriginal": {
+        "value": "2025-01-08",
+        "source": "commons-desc-page"
+       },
+       "Credit": {
+        "value": "<span class=\"int-own-work\" lang=\"en\">Own work</span>",
+        "source": "commons-desc-page"
+       },
+       "Artist": {
+        "value": "<a href=\"//commons.wikimedia.org/wiki/User:Omega13a\" title=\"User:Omega13a\">Omega13a</a>",
+        "source": "commons-desc-page"
+       },
+       "LicenseShortName": {
+        "value": "CC BY 4.0",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "UsageTerms": {
+        "value": "Creative Commons Attribution 4.0",
+        "source": "commons-desc-page"
+       },
+       "AttributionRequired": {
+        "value": "true",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "LicenseUrl": {
+        "value": "https://creativecommons.org/licenses/by/4.0",
+        "source": "commons-desc-page"
+       },
+       "Copyrighted": {
+        "value": "True",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "Restrictions": {
+        "value": "",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "License": {
+        "value": "cc-by-4.0",
+        "source": "commons-templates",
+        "hidden": ""
+       }
+      },
+      "mime": "application/ogg",
+      "derivatives": [
+       {
+        "src": "https://upload.wikimedia.org/wikipedia/commons/transcoded/4/42/Capriccio_Italien.ogg/Capriccio_Italien.ogg.mp3",
+        "type": "audio/mpeg",
+        "transcodekey": "mp3",
+        "width": 0,
+        "height": 0,
+        "bandwidth": 210784
+       },
+       {
+        "src": "https://upload.wikimedia.org/wikipedia/commons/transcoded/4/42/Capriccio_Italien.ogg/Capriccio_Italien.ogg.ogg",
+        "type": "audio/ogg; codecs=\"vorbis\"",
+        "transcodekey": "ogg",
+        "width": 0,
+        "height": 0,
+        "bandwidth": 108680
+       }
+      ]
+     }
+    ]
+   },
+   "46344427": {
+    "pageid": 46344427,
+    "ns": 6,
+    "title": "File:Caruso - Tchaikovsky Pimpinella (1913).ogg",
+    "imagerepository": "local",
+    "videoinfo": [
+     {
+      "size": 1510202,
+      "width": 0,
+      "height": 0,
+      "duration": 178.44244897959183,
+      "url": "https://upload.wikimedia.org/wikipedia/commons/3/39/Caruso_-_Tchaikovsky_Pimpinella_%281913%29.ogg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "descriptionurl": "https://commons.wikimedia.org/wiki/File:Caruso_-_Tchaikovsky_Pimpinella_(1913).ogg",
+      "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/46344427",
+      "extmetadata": {
+       "DateTime": {
+        "value": "2016-01-12 23:15:10",
+        "source": "mediawiki-metadata",
+        "hidden": ""
+       },
+       "ObjectName": {
+        "value": "Caruso - Tchaikovsky Pimpinella (1913)",
+        "source": "mediawiki-metadata"
+       },
+       "CommonsMetadataExtension": {
+        "value": 1.2,
+        "source": "extension",
+        "hidden": ""
+       },
+       "Categories": {
+        "value": "PD-old-70-expired|Audio files of classical music by Enrico Caruso|CC-PD-Mark|Audio files of music by Pyotr Ilyich Tchaikovsky|PD-old missing SDC copyright status",
+        "source": "commons-categories",
+        "hidden": ""
+       },
+       "Assessments": {
+        "value": "",
+        "source": "commons-categories",
+        "hidden": ""
+       },
+       "ImageDescription": {
+        "value": "Enrico Caruso canta Pimpinella (registrazione 78 giri)",
+        "source": "commons-desc-page"
+       },
+       "DateTimeOriginal": {
+        "value": "1913",
+        "source": "commons-desc-page"
+       },
+       "Credit": {
+        "value": "<a rel=\"nofollow\" class=\"external text\" href=\"https://archive.org/details/Caruso-Tchaikovsky\">Archive.org</a>",
+        "source": "commons-desc-page"
+       },
+       "Artist": {
+        "value": "<p><b>author</b>: <a href=\"//commons.wikimedia.org/wiki/Pyotr_Ilyich_Tchaikovsky\" title=\"Pyotr Ilyich Tchaikovsky\">Pyotr Ilyich Tchaikovsky</a><br>\n</p>\n<b>singer</b>: <a href=\"//commons.wikimedia.org/wiki/Enrico_Caruso\" title=\"Enrico Caruso\">Enrico Caruso</a>",
+        "source": "commons-desc-page"
+       },
+       "LicenseShortName": {
+        "value": "Public domain",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "UsageTerms": {
+        "value": "Public domain",
+        "source": "commons-desc-page"
+       },
+       "AttributionRequired": {
+        "value": "false",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "Copyrighted": {
+        "value": "False",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "Restrictions": {
+        "value": "",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "License": {
+        "value": "pd",
+        "source": "commons-templates",
+        "hidden": ""
+       }
+      },
+      "mime": "application/ogg",
+      "derivatives": [
+       {
+        "src": "https://upload.wikimedia.org/wikipedia/commons/transcoded/3/39/Caruso_-_Tchaikovsky_Pimpinella_%281913%29.ogg/Caruso_-_Tchaikovsky_Pimpinella_%281913%29.ogg.mp3",
+        "type": "audio/mpeg",
+        "transcodekey": "mp3",
+        "width": 0,
+        "height": 0,
+        "bandwidth": 152664
+       }
+      ]
+     }
+    ]
+   },
+   "10187864": {
+    "pageid": 10187864,
+    "ns": 6,
+    "title": "File:Cello Live Performance John Michel Tchaikovsky Violin Concerto 3rd MVT applaused cut.ogg",
+    "imagerepository": "local",
+    "videoinfo": [
+     {
+      "size": 8970040,
+      "width": 0,
+      "height": 0,
+      "duration": 546.8804535147392,
+      "url": "https://upload.wikimedia.org/wikipedia/commons/6/6f/Cello_Live_Performance_John_Michel_Tchaikovsky_Violin_Concerto_3rd_MVT_applaused_cut.ogg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "descriptionurl": "https://commons.wikimedia.org/wiki/File:Cello_Live_Performance_John_Michel_Tchaikovsky_Violin_Concerto_3rd_MVT_applaused_cut.ogg",
+      "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/10187864",
+      "extmetadata": {
+       "DateTime": {
+        "value": "2010-04-28 17:33:37",
+        "source": "mediawiki-metadata",
+        "hidden": ""
+       },
+       "ObjectName": {
+        "value": "Cello Live Performance John Michel Tchaikovsky Violin Concerto 3rd MVT applaused cut",
+        "source": "mediawiki-metadata"
+       },
+       "CommonsMetadataExtension": {
+        "value": 1.2,
+        "source": "extension",
+        "hidden": ""
+       },
+       "Categories": {
+        "value": "Music in 1878|Violin concertos|Allegro (music)|Compositions in D major|Self-published work|Items with VRTS permission confirmed|John Michel|Uploaded with derivativeFX|Audio files of music by Pyotr Ilyich Tchaikovsky|Audio files of classical music for violin|Audio files of classical music by Carrie Rehkopf",
+        "source": "commons-categories",
+        "hidden": ""
+       },
+       "Assessments": {
+        "value": "",
+        "source": "commons-categories",
+        "hidden": ""
+       },
+       "ImageDescription": {
+        "value": "Violin concerto in D major, 3rd movment",
+        "source": "commons-desc-page"
+       },
+       "Credit": {
+        "value": "<ul><li><a href=\"//commons.wikimedia.org/wiki/File:CELLO_LIVE_PERFORMANCES_JOHN_MICHEL-TCHAIKOVSKY_VIOLIN_CONCERTO_3rd_mvt_.ogg\" class=\"mw-redirect\" title=\"File:CELLO LIVE PERFORMANCES JOHN MICHEL-TCHAIKOVSKY VIOLIN CONCERTO 3rd mvt .ogg\">CELLO_LIVE_PERFORMANCES_JOHN_MICHEL-TCHAIKOVSKY_VIOLIN_CONCERTO_3rd_mvt_.ogg</a></li></ul>",
+        "source": "commons-desc-page"
+       },
+       "Artist": {
+        "value": "<bdi><a href=\"https://en.wikipedia.org/wiki/en:Pyotr_Ilyich_Tchaikovsky\" class=\"extiw\" title=\"w:en:Pyotr Ilyich Tchaikovsky\"><span title=\"Russian composer (1840–1893)\">Pyotr Ilyich Tchaikovsky</span></a></bdi>",
+        "source": "commons-desc-page"
+       },
+       "Permission": {
+        "value": "<p><span class=\"layouttemplateargs\" style=\"display:none;speak:none;\" title=\"template=PermissionTicket 1%3Dhttps%3A%2F%2Fticket.wikimedia.org%2Fotrs%2Findex.pl%3FAction%3DAgentTicketZoom%26TicketNumber%3D2007090610014151 2%3D2007090610014151\"> </span>\n</p>\n<style data-mw-deduplicate=\"TemplateStyles:r1254222110\">.mw-parser-output .messagebox{margin:4px 0;width:auto;border-collapse:collapse;border:2px solid var(--border-color-progressive,#6485d1);background-color:var(--background-color-neutral-subtle,#fbfcff);color:var(--color-base,#202122);box-sizing:border-box;border-inline-start-width:8px}.mw-parser-output .messagebox.mbox-small{font-size:88%;line-height:1.25em}.mw-parser-output .mbox-warning,.mw-parser-output .mbox-speedy{border:2px solid var(--border-color-error,#b22222);background:var(--background-color-error-subtle,#ffdbdb);border-inline-start-width:8px}.mw-parser-output .mbox-serious,.mw-parser-output .mbox-delete,.mw-parser-output .mbox-stop{border:2px solid var(--border-color-error,#b22222);border-inline-start-width:8px}.mw-parser-output .mbox-issue,.mw-parser-output .mbox-content{border:2px solid #f28500;background:var(--background-color-warning-subtle,#ffe);border-inline-start-width:8px}.mw-parser-output .mbox-query,.mw-parser-output .mbox-style{border:2px solid #f4c430;background:var(--background-color-warning-subtle,#ffe);border-inline-start-width:8px}.mw-parser-output .mbox-shit{border:2px solid #960;border-inline-start-width:8px}.mw-parser-output .mbox-license{border:2px solid #88a;border-inline-start-width:initial}.mw-parser-output .mbox-legal{border:2px solid var(--border-color-notice,#666);background:var(--background-color-base,#fff);border-inline-start-width:8px}.mw-parser-output .mbox-honor{border:2px solid #ca3;background:var(--background-color-warning-subtle,#fcf4db);border-inline-start-width:8px}.mw-parser-output .mbox-growth{border:2px solid #8d4;background:var(--background-color-success-subtle,#d5fdf4);border-inline-start-width:8px}.mw-parser-output .mbox-move{border:2px solid #93c;border-inline-start-width:8px}.mw-parser-output .mbox-protection,.mw-parser-output .mbox-message{border:2px solid var(--border-color-base,#aaa);border-inline-start-width:8px}.mw-parser-output .messagebox .mbox-text{border:none;padding:0.25em 0.9em;width:100%}.mw-parser-output .messagebox .mbox-image{border:none;padding-top:2px;padding-bottom:2px;padding-inline-start:0.9em;padding-inline-end:0;text-align:center}.mw-parser-output .messagebox .mbox-imageright{border:none;padding-top:2px;padding-bottom:2px;padding-inline-start:0;padding-inline-end:0.9em;text-align:center}.mw-parser-output .messagebox .mbox-empty-cell{border:none;padding:0;width:1px}.mw-parser-output .messagebox .mbox-invalid-type{text-align:center}@media(min-width:720px){.mw-parser-output .messagebox{margin:4px 10%}.mw-parser-output .messagebox.mbox-small{clear:right;float:right;margin:4px 0 4px 1em;width:238px}}body.skin--responsive .mw-parser-output table.messagebox img{max-width:none!important}</style><table class=\"plainlinks messagebox mbox-notice layouttemplate\" role=\"presentation\" style=\"margin:0.3em 0;width:100%;\"><tbody><tr><td class=\"mbox-image\"><span typeof=\"mw:File\"><span title=\"VRT Wikimedia\"><img alt=\"VRT Wikimedia\" src=\"https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f0/Permission_logo_2021.svg/120px-Permission_logo_2021.svg.png?utm_source=commons.wikimedia.org&amp;utm_campaign=parser&amp;utm_content=thumbnail\" decoding=\"async\" loading=\"lazy\" width=\"75\" height=\"48\" class=\"mw-file-element\" srcset=\"https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f0/Permission_logo_2021.svg/250px-Permission_logo_2021.svg.png?utm_source=commons.wikimedia.org&amp;utm_campaign=parser&amp;utm_content=thumbnail 2x\" data-file-width=\"935\" data-file-height=\"600\"></span></span></td><td class=\"mbox-text\">This work is <a href=\"https://freedomdefined.org/Definition\" class=\"extiw\" title=\"freedomdefined:Definition\">free</a> and may be used by anyone for any purpose. If you wish to <b><a href=\"//commons.wikimedia.org/wiki/Commons:Reusing_content_outside_Wikimedia\" title=\"Commons:Reusing content outside Wikimedia\">use this content</a></b>, you do not need to request permission as long as you follow any licensing requirements mentioned on this page.\n<p>The Wikimedia Foundation has received an e-mail confirming that the copyright holder has approved publication under the terms mentioned on this page. This correspondence has been <strong style=\"color: var(--color-content-added, darkgreen);\">reviewed</strong> by a <a href=\"//commons.wikimedia.org/wiki/Template:PermissionTicket/Users\" title=\"Template:PermissionTicket/Users\">Volunteer Response Team (VRT) member</a> and stored in our <a href=\"//commons.wikimedia.org/wiki/Commons:Volunteer_Response_Team\" title=\"Commons:Volunteer Response Team\">permission archive</a>. The correspondence is available to trusted volunteers as <b><a href=\"https://ticket.wikimedia.org/otrs/index.pl?Action=AgentTicketZoom&amp;TicketNumber=2007090610014151\" class=\"extiw\" title=\"ticket:2007090610014151\">ticket #2007090610014151</a></b>.\n</p><p><small>If you have questions about the archived correspondence, please use the <a href=\"//commons.wikimedia.org/wiki/Commons:Volunteer_Response_Team/Noticeboard\" title=\"Commons:Volunteer Response Team/Noticeboard\">VRT noticeboard</a>.</small>\n<small>Ticket link: <a class=\"external free\" href=\"https://ticket.wikimedia.org/otrs/index.pl?Action=AgentTicketZoom&amp;TicketNumber=2007090610014151\">https://ticket.wikimedia.org/otrs/index.pl?Action=AgentTicketZoom&amp;TicketNumber=2007090610014151</a></small>\n<br><small>Find other files from the same ticket:</small> <span typeof=\"mw:File\"><a href=\"https://wcqs-beta.wmflabs.org/#%23defaultView%3AImageGrid%09%0ASELECT%20%3Fimage%20%20%20%7B%0A%20%20%3Ffile%20wdt%3AP6305%20%222007090610014151%22%20.%0A%20%20%3Ffile%20schema%3Aurl%20%3Fimage.%0A%7D%20%0A\" title=\"SDC query (SPARQL)\" rel=\"nofollow\"><img alt=\"SDC query (SPARQL)\" src=\"https://thumb.wikimedia.org/wikipedia/commons/thumb/7/77/Wikimedia_Commons_Query_Service_Logo.svg/20px-Wikimedia_Commons_Query_Service_Logo.svg.png?utm_source=commons.wikimedia.org&amp;utm_campaign=parser&amp;utm_content=thumbnail\" decoding=\"async\" loading=\"lazy\" width=\"15\" height=\"20\" class=\"mw-file-element\" srcset=\"https://thumb.wikimedia.org/wikipedia/commons/thumb/7/77/Wikimedia_Commons_Query_Service_Logo.svg/40px-Wikimedia_Commons_Query_Service_Logo.svg.png?utm_source=commons.wikimedia.org&amp;utm_campaign=parser&amp;utm_content=thumbnail 2x\" data-file-width=\"512\" data-file-height=\"688\"></a></span>\n</p>\n<span id=\"field-otrs\" title=\"https://ticket.wikimedia.org/otrs/index.pl?Action=AgentTicketZoom&amp;TicketNumber=2007090610014151\"></span></td></tr></tbody></table>",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "LicenseShortName": {
+        "value": "CC BY-SA 3.0",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "UsageTerms": {
+        "value": "Creative Commons Attribution-Share Alike 3.0",
+        "source": "commons-desc-page"
+       },
+       "AttributionRequired": {
+        "value": "true",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "LicenseUrl": {
+        "value": "https://creativecommons.org/licenses/by-sa/3.0",
+        "source": "commons-desc-page"
+       },
+       "Copyrighted": {
+        "value": "True",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "Restrictions": {
+        "value": "",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "License": {
+        "value": "cc-by-sa-3.0",
+        "source": "commons-templates",
+        "hidden": ""
+       }
+      },
+      "mime": "application/ogg",
+      "derivatives": [
+       {
+        "src": "https://upload.wikimedia.org/wikipedia/commons/transcoded/6/6f/Cello_Live_Performance_John_Michel_Tchaikovsky_Violin_Concerto_3rd_MVT_applaused_cut.ogg/Cello_Live_Performance_John_Michel_Tchaikovsky_Violin_Concerto_3rd_MVT_applaused_cut.ogg.mp3",
+        "type": "audio/mpeg",
+        "transcodekey": "mp3",
+        "width": 0,
+        "height": 0,
+        "bandwidth": 195816
+       }
+      ]
+     }
+    ]
+   },
+   "204213398": {
+    "pageid": 204213398,
+    "ns": 6,
+    "title": "File:Concert Fantasia in G Major, Op. 56 – Pyotr Ilyich Tchaikovsky.ogg",
+    "imagerepository": "local",
+    "videoinfo": [
+     {
+      "size": 23933634,
+      "width": 0,
+      "height": 0,
+      "duration": 1482.413,
+      "url": "https://upload.wikimedia.org/wikipedia/commons/9/98/Concert_Fantasia_in_G_Major%2C_Op._56_%E2%80%93_Pyotr_Ilyich_Tchaikovsky.ogg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "descriptionurl": "https://commons.wikimedia.org/wiki/File:Concert_Fantasia_in_G_Major,_Op._56_%E2%80%93_Pyotr_Ilyich_Tchaikovsky.ogg",
+      "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/204213398",
+      "extmetadata": {
+       "DateTime": {
+        "value": "2026-12-03 12:05:38",
+        "source": "mediawiki-metadata",
+        "hidden": ""
+       },
+       "ObjectName": {
+        "value": "Concert Fantasia in G Major, Op. 56 – Pyotr Ilyich Tchaikovsky",
+        "source": "mediawiki-metadata"
+       },
+       "CommonsMetadataExtension": {
+        "value": 1.2,
+        "source": "extension",
+        "hidden": ""
+       },
+       "Categories": {
+        "value": "Self-published work|Creative Commons Attribution 4.0 missing SDC copyright license|Creative Commons Attribution missing SDC copyright status|Self-published work missing SDC copyright license|Audio files of music by Pyotr Ilyich Tchaikovsky",
+        "source": "commons-categories",
+        "hidden": ""
+       },
+       "Assessments": {
+        "value": "",
+        "source": "commons-categories",
+        "hidden": ""
+       },
+       "ImageDescription": {
+        "value": "Something I made using MuseScore 4 with MuseSounds based on some PDFs I found of Tchaikovsky's Concert Fantasia. I have adjusted the panning of each instrument/section to make it sound like you are where the conductor is standing.",
+        "source": "commons-desc-page"
+       },
+       "DateTimeOriginal": {
+        "value": "2026-12-03",
+        "source": "commons-desc-page"
+       },
+       "Credit": {
+        "value": "<span class=\"int-own-work\" lang=\"en\">Own work</span>",
+        "source": "commons-desc-page"
+       },
+       "Artist": {
+        "value": "<a href=\"//commons.wikimedia.org/wiki/User:Omega13a\" title=\"User:Omega13a\">Omega13a</a>",
+        "source": "commons-desc-page"
+       },
+       "LicenseShortName": {
+        "value": "CC BY 4.0",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "UsageTerms": {
+        "value": "Creative Commons Attribution 4.0",
+        "source": "commons-desc-page"
+       },
+       "AttributionRequired": {
+        "value": "true",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "LicenseUrl": {
+        "value": "https://creativecommons.org/licenses/by/4.0",
+        "source": "commons-desc-page"
+       },
+       "Copyrighted": {
+        "value": "True",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "Restrictions": {
+        "value": "",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "License": {
+        "value": "cc-by-4.0",
+        "source": "commons-templates",
+        "hidden": ""
+       }
+      },
+      "mime": "application/ogg",
+      "derivatives": [
+       {
+        "src": "https://upload.wikimedia.org/wikipedia/commons/transcoded/9/98/Concert_Fantasia_in_G_Major%2C_Op._56_%E2%80%93_Pyotr_Ilyich_Tchaikovsky.ogg/Concert_Fantasia_in_G_Major%2C_Op._56_%E2%80%93_Pyotr_Ilyich_Tchaikovsky.ogg.mp3",
+        "type": "audio/mpeg",
+        "transcodekey": "mp3",
+        "width": 0,
+        "height": 0,
+        "bandwidth": 209080
+       },
+       {
+        "src": "https://upload.wikimedia.org/wikipedia/commons/transcoded/9/98/Concert_Fantasia_in_G_Major%2C_Op._56_%E2%80%93_Pyotr_Ilyich_Tchaikovsky.ogg/Concert_Fantasia_in_G_Major%2C_Op._56_%E2%80%93_Pyotr_Ilyich_Tchaikovsky.ogg.ogg",
+        "type": "audio/ogg; codecs=\"vorbis\"",
+        "transcodekey": "ogg",
+        "width": 0,
+        "height": 0,
+        "bandwidth": 105528
+       }
+      ]
+     }
+    ]
+   },
+   "3204275": {
+    "pageid": 3204275,
+    "ns": 6,
+    "title": "File:Dante.ogg",
+    "imagerepository": "local",
+    "videoinfo": [
+     {
+      "size": 712096,
+      "width": 0,
+      "height": 0,
+      "duration": 43.80734693877551,
+      "url": "https://upload.wikimedia.org/wikipedia/commons/8/80/Dante.ogg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "descriptionurl": "https://commons.wikimedia.org/wiki/File:Dante.ogg",
+      "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/3204275",
+      "extmetadata": {
+       "DateTime": {
+        "value": "2007-12-09 18:24:12",
+        "source": "mediawiki-metadata",
+        "hidden": ""
+       },
+       "ObjectName": {
+        "value": "Dante",
+        "source": "mediawiki-metadata"
+       },
+       "CommonsMetadataExtension": {
+        "value": 1.2,
+        "source": "extension",
+        "hidden": ""
+       },
+       "Categories": {
+        "value": "Music in 1877|1877 works|Transcription (music)|Compositions in E minor|Symphonic poems by Pyotr Ilyich Tchaikovsky|Self-published work|PD-self|Unknown date|Audio files of music by Pyotr Ilyich Tchaikovsky|Audio files of organ music|Reductions (music)",
+        "source": "commons-categories",
+        "hidden": ""
+       },
+       "Assessments": {
+        "value": "",
+        "source": "commons-categories",
+        "hidden": ""
+       },
+       "ImageDescription": {
+        "value": "Sound sample of an organ version of <a href=\"//commons.wikimedia.org/wiki/Category:Pyotr_Ilyich_Tchaikovsky\" title=\"Category:Pyotr Ilyich Tchaikovsky\">Tchaikovksy</a>'s <a href=\"https://en.wikipedia.org/wiki/Fantasia_(musical_form)\" class=\"extiw\" title=\"en:Fantasia (musical form)\">Fantasia</a> <i><a href=\"https://en.wikipedia.org/wiki/Francesca_da_Rimini_(Tchaikovsky)\" class=\"extiw\" title=\"en:Francesca da Rimini (Tchaikovsky)\">Francesca da Rimini</a></i> («<i>Франческа да Римини</i>», Op. 32, 1877).",
+        "source": "commons-desc-page"
+       },
+       "DateTimeOriginal": {
+        "value": "Unknown date",
+        "source": "commons-desc-page"
+       },
+       "Credit": {
+        "value": "<span class=\"int-own-work\" lang=\"en\">Own work</span>",
+        "source": "commons-desc-page"
+       },
+       "Artist": {
+        "value": "<p>Composition: <a href=\"//commons.wikimedia.org/wiki/Category:Pyotr_Ilyich_Tchaikovsky\" title=\"Category:Pyotr Ilyich Tchaikovsky\">Pyotr Ilyich Tchaikovsky</a> (1840-1893)\n</p><p><br>\n</p>\nFile: <a href=\"//commons.wikimedia.org/w/index.php?title=User:FortunateTheognis&amp;action=edit&amp;redlink=1\" class=\"new\" title=\"User:FortunateTheognis (page does not exist)\">FortunateTheognis</a>",
+        "source": "commons-desc-page"
+       },
+       "LicenseShortName": {
+        "value": "Public domain",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "UsageTerms": {
+        "value": "Public domain",
+        "source": "commons-desc-page"
+       },
+       "AttributionRequired": {
+        "value": "false",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "Copyrighted": {
+        "value": "False",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "Restrictions": {
+        "value": "",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "License": {
+        "value": "pd",
+        "source": "commons-templates",
+        "hidden": ""
+       }
+      },
+      "mime": "application/ogg",
+      "derivatives": [
+       {
+        "src": "https://upload.wikimedia.org/wikipedia/commons/transcoded/8/80/Dante.ogg/Dante.ogg.mp3",
+        "type": "audio/mpeg",
+        "transcodekey": "mp3",
+        "width": 0,
+        "height": 0,
+        "bandwidth": 225968
+       }
+      ]
+     }
+    ]
+   },
+   "6068581": {
+    "pageid": 6068581,
+    "ns": 6,
+    "title": "File:Fatum.ogg",
+    "imagerepository": "local",
+    "videoinfo": [
+     {
+      "size": 1131878,
+      "width": 0,
+      "height": 0,
+      "duration": 69.53770975056689,
+      "url": "https://upload.wikimedia.org/wikipedia/commons/8/88/Fatum.ogg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "descriptionurl": "https://commons.wikimedia.org/wiki/File:Fatum.ogg",
+      "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/6068581",
+      "extmetadata": {
+       "DateTime": {
+        "value": "2009-03-01 13:33:52",
+        "source": "mediawiki-metadata",
+        "hidden": ""
+       },
+       "ObjectName": {
+        "value": "Fatum",
+        "source": "mediawiki-metadata"
+       },
+       "CommonsMetadataExtension": {
+        "value": 1.2,
+        "source": "extension",
+        "hidden": ""
+       },
+       "Categories": {
+        "value": "Music in 1868|Music in 1869|GFDL|1868 works|G minor|Compositions in C minor|License migration redundant|Symphonic poems by Pyotr Ilyich Tchaikovsky|Self-published work|Audio files of music by Pyotr Ilyich Tchaikovsky|Audio files of organ music|Reductions (music)",
+        "source": "commons-categories",
+        "hidden": ""
+       },
+       "Assessments": {
+        "value": "",
+        "source": "commons-categories",
+        "hidden": ""
+       },
+       "ImageDescription": {
+        "value": "Passage from an organ reduction of <a href=\"//commons.wikimedia.org/wiki/Category:Pyotr_Ilyich_Tchaikovsky\" title=\"Category:Pyotr Ilyich Tchaikovsky\">Tchaikovsky</a>'s symphonic poem \"<i><a href=\"https://en.wikipedia.org/wiki/Fatum_(Tchaikovsky)\" class=\"extiw\" title=\"en:Fatum (Tchaikovsky)\">Fatum</a></i>\".",
+        "source": "commons-desc-page"
+       },
+       "DateTimeOriginal": {
+        "value": "03/01/09",
+        "source": "commons-desc-page"
+       },
+       "Credit": {
+        "value": "<span class=\"int-own-work\" lang=\"en\">Own work</span>",
+        "source": "commons-desc-page"
+       },
+       "Artist": {
+        "value": "<p>Composition: <a href=\"//commons.wikimedia.org/wiki/Category:Pyotr_Ilyich_Tchaikovsky\" title=\"Category:Pyotr Ilyich Tchaikovsky\">Pyotr Ilyich Tchaikovsky</a> (1840-1893)  \n</p>\nFile: <a href=\"//commons.wikimedia.org/w/index.php?title=User:FortunateTheognis&amp;action=edit&amp;redlink=1\" class=\"new\" title=\"User:FortunateTheognis (page does not exist)\">FortunateTheognis</a>",
+        "source": "commons-desc-page"
+       },
+       "Permission": {
+        "value": "use",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "LicenseShortName": {
+        "value": "CC BY-SA 3.0",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "UsageTerms": {
+        "value": "Creative Commons Attribution-Share Alike 3.0",
+        "source": "commons-desc-page"
+       },
+       "AttributionRequired": {
+        "value": "true",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "LicenseUrl": {
+        "value": "https://creativecommons.org/licenses/by-sa/3.0",
+        "source": "commons-desc-page"
+       },
+       "Copyrighted": {
+        "value": "True",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "Restrictions": {
+        "value": "",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "License": {
+        "value": "cc-by-sa-3.0",
+        "source": "commons-templates",
+        "hidden": ""
+       }
+      },
+      "mime": "application/ogg",
+      "derivatives": [
+       {
+        "src": "https://upload.wikimedia.org/wikipedia/commons/transcoded/8/88/Fatum.ogg/Fatum.ogg.mp3",
+        "type": "audio/mpeg",
+        "transcodekey": "mp3",
+        "width": 0,
+        "height": 0,
+        "bandwidth": 146784
+       }
+      ]
+     }
+    ]
+   },
+   "14351924": {
+    "pageid": 14351924,
+    "ns": 6,
+    "title": "File:Finale Tchaikovsky Symphony No 4.ogg",
+    "imagerepository": "local",
+    "videoinfo": [
+     {
+      "size": 27336709,
+      "width": 0,
+      "height": 0,
+      "duration": 572.7085714285714,
+      "url": "https://upload.wikimedia.org/wikipedia/commons/5/51/Finale_Tchaikovsky_Symphony_No_4.ogg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "descriptionurl": "https://commons.wikimedia.org/wiki/File:Finale_Tchaikovsky_Symphony_No_4.ogg",
+      "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/14351924",
+      "extmetadata": {
+       "DateTime": {
+        "value": "2011-03-04 03:56:55",
+        "source": "mediawiki-metadata",
+        "hidden": ""
+       },
+       "ObjectName": {
+        "value": "Finale Tchaikovsky Symphony No 4",
+        "source": "mediawiki-metadata"
+       },
+       "CommonsMetadataExtension": {
+        "value": 1.2,
+        "source": "extension",
+        "hidden": ""
+       },
+       "Categories": {
+        "value": "Symphony No. 4 (Tchaikovsky)|Featured sounds on Wikipedia, English|PD US Navy|CC-PD-Mark|Audio files of music by Pyotr Ilyich Tchaikovsky|Files with Assessments template missing SDC Commons no value quality assessment|Audio files of music by the United States Navy Band",
+        "source": "commons-categories",
+        "hidden": ""
+       },
+       "Assessments": {
+        "value": "",
+        "source": "commons-categories",
+        "hidden": ""
+       },
+       "ImageDescription": {
+        "value": "Symphony No. 4 in F minor, Op. 36. 4th movement \"Finale: Allegro con fuoco (F major)\".",
+        "source": "commons-desc-page"
+       },
+       "DateTimeOriginal": {
+        "value": "Composed 1877-1888",
+        "source": "commons-desc-page"
+       },
+       "Credit": {
+        "value": "<a rel=\"nofollow\" class=\"external free\" href=\"http://www.navyband.navy.mil/Sounds/Concert%20Band/Finale.mp3\">http://www.navyband.navy.mil/Sounds/Concert%20Band/Finale.mp3</a>",
+        "source": "commons-desc-page"
+       },
+       "Artist": {
+        "value": "<bdi><a href=\"https://en.wikipedia.org/wiki/en:Pyotr_Ilyich_Tchaikovsky\" class=\"extiw\" title=\"w:en:Pyotr Ilyich Tchaikovsky\"><span title=\"Russian composer (1840–1893)\">Pyotr Ilyich Tchaikovsky</span></a></bdi>",
+        "source": "commons-desc-page"
+       },
+       "LicenseShortName": {
+        "value": "Public domain",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "UsageTerms": {
+        "value": "Public domain",
+        "source": "commons-desc-page"
+       },
+       "AttributionRequired": {
+        "value": "false",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "Copyrighted": {
+        "value": "False",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "Restrictions": {
+        "value": "",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "License": {
+        "value": "pd",
+        "source": "commons-templates",
+        "hidden": ""
+       }
+      },
+      "mime": "application/ogg",
+      "derivatives": [
+       {
+        "src": "https://upload.wikimedia.org/wikipedia/commons/transcoded/5/51/Finale_Tchaikovsky_Symphony_No_4.ogg/Finale_Tchaikovsky_Symphony_No_4.ogg.mp3",
+        "type": "audio/mpeg",
+        "transcodekey": "mp3",
+        "width": 0,
+        "height": 0,
+        "bandwidth": 208928
+       }
+      ]
+     }
+    ]
+   },
+   "197657901": {
+    "pageid": 197657901,
+    "ns": 6,
+    "title": "File:Francesca da Rimini; Symphonic Fantasy after Dante, Op. 32 - Pyotr Ilyich Tchaikovsky.ogg",
+    "imagerepository": "local",
+    "videoinfo": [
+     {
+      "size": 22217916,
+      "width": 0,
+      "height": 0,
+      "duration": 1373.351,
+      "url": "https://upload.wikimedia.org/wikipedia/commons/4/47/Francesca_da_Rimini%3B_Symphonic_Fantasy_after_Dante%2C_Op._32_-_Pyotr_Ilyich_Tchaikovsky.ogg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "descriptionurl": "https://commons.wikimedia.org/wiki/File:Francesca_da_Rimini;_Symphonic_Fantasy_after_Dante,_Op._32_-_Pyotr_Ilyich_Tchaikovsky.ogg",
+      "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/197657901",
+      "extmetadata": {
+       "DateTime": {
+        "value": "2026-08-17 07:39:41",
+        "source": "mediawiki-metadata",
+        "hidden": ""
+       },
+       "ObjectName": {
+        "value": "Francesca da Rimini; Symphonic Fantasy after Dante, Op. 32 - Pyotr Ilyich Tchaikovsky",
+        "source": "mediawiki-metadata"
+       },
+       "CommonsMetadataExtension": {
+        "value": 1.2,
+        "source": "extension",
+        "hidden": ""
+       },
+       "Categories": {
+        "value": "Self-published work|Audio files of music by Pyotr Ilyich Tchaikovsky",
+        "source": "commons-categories",
+        "hidden": ""
+       },
+       "Assessments": {
+        "value": "",
+        "source": "commons-categories",
+        "hidden": ""
+       },
+       "ImageDescription": {
+        "value": "Something I made using MuseScore 4 with MuseSounds based on a PDF I found of Tchaikovsky's Francesca da Rimini. I have adjusted the panning of each instrument/section to make it sound like you are standing where the orchestra is.",
+        "source": "commons-desc-page"
+       },
+       "DateTimeOriginal": {
+        "value": "2026-08-16",
+        "source": "commons-desc-page"
+       },
+       "Credit": {
+        "value": "<span class=\"int-own-work\" lang=\"en\">Own work</span>",
+        "source": "commons-desc-page"
+       },
+       "Artist": {
+        "value": "<a href=\"//commons.wikimedia.org/wiki/User:Omega13a\" title=\"User:Omega13a\">Omega13a</a>",
+        "source": "commons-desc-page"
+       },
+       "LicenseShortName": {
+        "value": "CC BY 4.0",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "UsageTerms": {
+        "value": "Creative Commons Attribution 4.0",
+        "source": "commons-desc-page"
+       },
+       "AttributionRequired": {
+        "value": "true",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "LicenseUrl": {
+        "value": "https://creativecommons.org/licenses/by/4.0",
+        "source": "commons-desc-page"
+       },
+       "Copyrighted": {
+        "value": "True",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "Restrictions": {
+        "value": "",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "License": {
+        "value": "cc-by-4.0",
+        "source": "commons-templates",
+        "hidden": ""
+       }
+      },
+      "mime": "application/ogg",
+      "derivatives": [
+       {
+        "src": "https://upload.wikimedia.org/wikipedia/commons/transcoded/4/47/Francesca_da_Rimini%3B_Symphonic_Fantasy_after_Dante%2C_Op._32_-_Pyotr_Ilyich_Tchaikovsky.ogg/Francesca_da_Rimini%3B_Symphonic_Fantasy_after_Dante%2C_Op._32_-_Pyotr_Ilyich_Tchaikovsky.ogg.mp3",
+        "type": "audio/mpeg",
+        "transcodekey": "mp3",
+        "width": 0,
+        "height": 0,
+        "bandwidth": 217528
+       },
+       {
+        "src": "https://upload.wikimedia.org/wikipedia/commons/transcoded/4/47/Francesca_da_Rimini%3B_Symphonic_Fantasy_after_Dante%2C_Op._32_-_Pyotr_Ilyich_Tchaikovsky.ogg/Francesca_da_Rimini%3B_Symphonic_Fantasy_after_Dante%2C_Op._32_-_Pyotr_Ilyich_Tchaikovsky.ogg.ogg",
+        "type": "audio/ogg; codecs=\"vorbis\"",
+        "transcodekey": "ogg",
+        "width": 0,
+        "height": 0,
+        "bandwidth": 111328
+       }
+      ]
+     }
+    ]
+   },
+   "21123471": {
+    "pageid": 21123471,
+    "ns": 6,
+    "title": "File:Gramophone-da114-7-32006.ogg",
+    "imagerepository": "local",
+    "videoinfo": [
+     {
+      "size": 24972282,
+      "width": 0,
+      "height": 0,
+      "duration": 182.86933333333334,
+      "url": "https://upload.wikimedia.org/wikipedia/commons/6/64/Gramophone-da114-7-32006.ogg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "descriptionurl": "https://commons.wikimedia.org/wiki/File:Gramophone-da114-7-32006.ogg",
+      "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/21123471",
+      "extmetadata": {
+       "DateTime": {
+        "value": "2012-09-05 21:17:43",
+        "source": "mediawiki-metadata",
+        "hidden": ""
+       },
+       "ObjectName": {
+        "value": "Gramophone-da114-7-32006",
+        "source": "mediawiki-metadata"
+       },
+       "CommonsMetadataExtension": {
+        "value": 1.2,
+        "source": "extension",
+        "hidden": ""
+       },
+       "Categories": {
+        "value": "1910s music|Gramophone Company|PD-old-70-expired|Audio files of classical music by Enrico Caruso|CC-PD-Mark|Swiss Foundation Public Domain|Media contributed by the Swiss Foundation Public Domain|All media supported by Wikimedia Deutschland|Audio files of music by Pyotr Ilyich Tchaikovsky|PD-old missing SDC copyright status",
+        "source": "commons-categories",
+        "hidden": ""
+       },
+       "Assessments": {
+        "value": "",
+        "source": "commons-categories",
+        "hidden": ""
+       },
+       "ImageDescription": {
+        "value": "Performer: Enrico Caruso (1873-1921)<br>\n<p>Vocal range: Tenor<br>\nTitle/Work: Sérénade de Don Juan<br>\nComposer: Pyotr Ilyich Tchaikovsky (1840-1893)<br>\nOrigin: <a href=\"https://en.wikipedia.org/wiki/Don_Juan_(drama)\" class=\"extiw\" title=\"wikipedia:Don Juan (drama)\">Don Juan (drama)</a> by Aleksey Konstantinovich Tolstoy (1817-1875)<br>\nGenre: Opera terminology<br>\nFirst recording date: 21 January 1914<br>\n</p>\nFirst release date: 1915",
+        "source": "commons-desc-page"
+       },
+       "DateTimeOriginal": {
+        "value": "2012-09-05",
+        "source": "commons-desc-page"
+       },
+       "Credit": {
+        "value": "<a rel=\"nofollow\" class=\"external free\" href=\"http://pool.publicdomainproject.org/index.php/Gramophone-da114-7-32006\">http://pool.publicdomainproject.org/index.php/Gramophone-da114-7-32006</a>",
+        "source": "commons-desc-page"
+       },
+       "Artist": {
+        "value": "<a href=\"//commons.wikimedia.org/wiki/User:Pdproject\" title=\"User:Pdproject\">Carl Flisch</a>",
+        "source": "commons-desc-page"
+       },
+       "LicenseShortName": {
+        "value": "Public domain",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "UsageTerms": {
+        "value": "Public domain",
+        "source": "commons-desc-page"
+       },
+       "AttributionRequired": {
+        "value": "false",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "Copyrighted": {
+        "value": "False",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "Restrictions": {
+        "value": "",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "License": {
+        "value": "pd",
+        "source": "commons-templates",
+        "hidden": ""
+       }
+      },
+      "mime": "application/ogg",
+      "derivatives": [
+       {
+        "src": "https://upload.wikimedia.org/wikipedia/commons/transcoded/6/64/Gramophone-da114-7-32006.ogg/Gramophone-da114-7-32006.ogg.mp3",
+        "type": "audio/mpeg",
+        "transcodekey": "mp3",
+        "width": 0,
+        "height": 0,
+        "bandwidth": 241912
+       }
+      ]
+     }
+    ]
+   },
+   "14952173": {
+    "pageid": 14952173,
+    "ns": 6,
+    "title": "File:Humoresque 1955 performance.ogg",
+    "imagerepository": "local",
+    "videoinfo": [
+     {
+      "size": 2052906,
+      "width": 0,
+      "height": 0,
+      "duration": 158.7983673469388,
+      "url": "https://upload.wikimedia.org/wikipedia/commons/8/8c/Humoresque_1955_performance.ogg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "descriptionurl": "https://commons.wikimedia.org/wiki/File:Humoresque_1955_performance.ogg",
+      "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/14952173",
+      "extmetadata": {
+       "DateTime": {
+        "value": "2011-04-18 12:51:52",
+        "source": "mediawiki-metadata",
+        "hidden": ""
+       },
+       "ObjectName": {
+        "value": "Humoresque 1955 performance",
+        "source": "mediawiki-metadata"
+       },
+       "CommonsMetadataExtension": {
+        "value": 1.2,
+        "source": "extension",
+        "hidden": ""
+       },
+       "Categories": {
+        "value": "PD US Navy|CC-PD-Mark|Audio files of music by Pyotr Ilyich Tchaikovsky|Audio files of music by the United States Navy Band",
+        "source": "commons-categories",
+        "hidden": ""
+       },
+       "Assessments": {
+        "value": "",
+        "source": "commons-categories",
+        "hidden": ""
+       },
+       "ImageDescription": {
+        "value": "piano composition \"Humoresque\", Op. 10, No. 2",
+        "source": "commons-desc-page"
+       },
+       "DateTimeOriginal": {
+        "value": "<ul><li>Composition: 1871</li>\n<li>Performance: 1955</li></ul>",
+        "source": "commons-desc-page"
+       },
+       "Credit": {
+        "value": "<a rel=\"nofollow\" class=\"external free\" href=\"http://www.navyband.navy.mil/Sounds/NavyBandHistory/Humoresque1955.mp3\">http://www.navyband.navy.mil/Sounds/NavyBandHistory/Humoresque1955.mp3</a>",
+        "source": "commons-desc-page"
+       },
+       "Artist": {
+        "value": "<bdi><a href=\"https://en.wikipedia.org/wiki/en:Pyotr_Ilyich_Tchaikovsky\" class=\"extiw\" title=\"w:en:Pyotr Ilyich Tchaikovsky\"><span title=\"Russian composer (1840–1893)\">Pyotr Ilyich Tchaikovsky</span></a></bdi>",
+        "source": "commons-desc-page"
+       },
+       "LicenseShortName": {
+        "value": "Public domain",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "UsageTerms": {
+        "value": "Public domain",
+        "source": "commons-desc-page"
+       },
+       "AttributionRequired": {
+        "value": "false",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "Copyrighted": {
+        "value": "False",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "Restrictions": {
+        "value": "",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "License": {
+        "value": "pd",
+        "source": "commons-templates",
+        "hidden": ""
+       }
+      },
+      "mime": "application/ogg",
+      "derivatives": [
+       {
+        "src": "https://upload.wikimedia.org/wikipedia/commons/transcoded/8/8c/Humoresque_1955_performance.ogg/Humoresque_1955_performance.ogg.mp3",
+        "type": "audio/mpeg",
+        "transcodekey": "mp3",
+        "width": 0,
+        "height": 0,
+        "bandwidth": 129400
+       }
+      ]
+     }
+    ]
+   },
+   "190214968": {
+    "pageid": 190214968,
+    "ns": 6,
+    "title": "File:Manfred Symphony, Op.58 – Pyotr Ilyich Tchaikovsky.ogg",
+    "imagerepository": "local",
+    "videoinfo": [
+     {
+      "size": 51424418,
+      "width": 0,
+      "height": 0,
+      "duration": 3204.9935,
+      "url": "https://upload.wikimedia.org/wikipedia/commons/c/c1/Manfred_Symphony%2C_Op.58_%E2%80%93_Pyotr_Ilyich_Tchaikovsky.ogg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "descriptionurl": "https://commons.wikimedia.org/wiki/File:Manfred_Symphony,_Op.58_%E2%80%93_Pyotr_Ilyich_Tchaikovsky.ogg",
+      "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/190214968",
+      "extmetadata": {
+       "DateTime": {
+        "value": "2026-04-24 07:28:39",
+        "source": "mediawiki-metadata",
+        "hidden": ""
+       },
+       "ObjectName": {
+        "value": "Manfred Symphony, Op.58 – Pyotr Ilyich Tchaikovsky",
+        "source": "mediawiki-metadata"
+       },
+       "CommonsMetadataExtension": {
+        "value": 1.2,
+        "source": "extension",
+        "hidden": ""
+       },
+       "Categories": {
+        "value": "Self-published work|Audio files of music by Pyotr Ilyich Tchaikovsky",
+        "source": "commons-categories",
+        "hidden": ""
+       },
+       "Assessments": {
+        "value": "",
+        "source": "commons-categories",
+        "hidden": ""
+       },
+       "ImageDescription": {
+        "value": "Something I made using MuseScore 4 with MuseSounds based on a PDF I found of Tchaikovsky's Manfred Symphony. I have adjusted the panning of each instrument/section to make it sound like you are standing where the conductor would be.",
+        "source": "commons-desc-page"
+       },
+       "DateTimeOriginal": {
+        "value": "2026-04-23",
+        "source": "commons-desc-page"
+       },
+       "Credit": {
+        "value": "<span class=\"int-own-work\" lang=\"en\">Own work</span>",
+        "source": "commons-desc-page"
+       },
+       "Artist": {
+        "value": "<a href=\"//commons.wikimedia.org/wiki/User:Omega13a\" title=\"User:Omega13a\">Omega13a</a>",
+        "source": "commons-desc-page"
+       },
+       "LicenseShortName": {
+        "value": "CC BY-SA 4.0",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "UsageTerms": {
+        "value": "Creative Commons Attribution-Share Alike 4.0",
+        "source": "commons-desc-page"
+       },
+       "AttributionRequired": {
+        "value": "true",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "LicenseUrl": {
+        "value": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "commons-desc-page"
+       },
+       "Copyrighted": {
+        "value": "True",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "Restrictions": {
+        "value": "",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "License": {
+        "value": "cc-by-sa-4.0",
+        "source": "commons-templates",
+        "hidden": ""
+       }
+      },
+      "mime": "application/ogg",
+      "derivatives": [
+       {
+        "src": "https://upload.wikimedia.org/wikipedia/commons/transcoded/c/c1/Manfred_Symphony%2C_Op.58_%E2%80%93_Pyotr_Ilyich_Tchaikovsky.ogg/Manfred_Symphony%2C_Op.58_%E2%80%93_Pyotr_Ilyich_Tchaikovsky.ogg.mp3",
+        "type": "audio/mpeg",
+        "transcodekey": "mp3",
+        "width": 0,
+        "height": 0,
+        "bandwidth": 212168
+       },
+       {
+        "src": "https://upload.wikimedia.org/wikipedia/commons/transcoded/c/c1/Manfred_Symphony%2C_Op.58_%E2%80%93_Pyotr_Ilyich_Tchaikovsky.ogg/Manfred_Symphony%2C_Op.58_%E2%80%93_Pyotr_Ilyich_Tchaikovsky.ogg.ogg",
+        "type": "audio/ogg; codecs=\"vorbis\"",
+        "transcodekey": "ogg",
+        "width": 0,
+        "height": 0,
+        "bandwidth": 110080
+       }
+      ]
+     }
+    ]
+   },
+   "172057174": {
+    "pageid": 172057174,
+    "ns": 6,
+    "title": "File:Marche Slave, Op. 31 - Pyotr Ilyich Tchaikovsky.ogg",
+    "imagerepository": "local",
+    "videoinfo": [
+     {
+      "size": 10758549,
+      "width": 0,
+      "height": 0,
+      "duration": 664.9935,
+      "url": "https://upload.wikimedia.org/wikipedia/commons/2/26/Marche_Slave%2C_Op._31_-_Pyotr_Ilyich_Tchaikovsky.ogg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "descriptionurl": "https://commons.wikimedia.org/wiki/File:Marche_Slave,_Op._31_-_Pyotr_Ilyich_Tchaikovsky.ogg",
+      "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/172057174",
+      "extmetadata": {
+       "DateTime": {
+        "value": "2025-08-09 08:56:43",
+        "source": "mediawiki-metadata",
+        "hidden": ""
+       },
+       "ObjectName": {
+        "value": "Marche Slave, Op. 31 - Pyotr Ilyich Tchaikovsky",
+        "source": "mediawiki-metadata"
+       },
+       "CommonsMetadataExtension": {
+        "value": 1.2,
+        "source": "extension",
+        "hidden": ""
+       },
+       "Categories": {
+        "value": "Self-published work|Audio files of music by Pyotr Ilyich Tchaikovsky",
+        "source": "commons-categories",
+        "hidden": ""
+       },
+       "Assessments": {
+        "value": "",
+        "source": "commons-categories",
+        "hidden": ""
+       },
+       "ImageDescription": {
+        "value": "Something I made using MuseScore 4 based on a PDF I found of Tchaikovsky's Marche Slave. The sound profile I used is the MuseSounds profile and not the default midi like sound profile. I also played around with the panning settings to make it sound like you are standing in front of an orchestra like the conductor.",
+        "source": "commons-desc-page"
+       },
+       "DateTimeOriginal": {
+        "value": "2025-08-08",
+        "source": "commons-desc-page"
+       },
+       "Credit": {
+        "value": "<span class=\"int-own-work\" lang=\"en\">Own work</span>",
+        "source": "commons-desc-page"
+       },
+       "Artist": {
+        "value": "<a href=\"//commons.wikimedia.org/wiki/User:Omega13a\" title=\"User:Omega13a\">Omega13a</a>",
+        "source": "commons-desc-page"
+       },
+       "LicenseShortName": {
+        "value": "CC BY 4.0",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "UsageTerms": {
+        "value": "Creative Commons Attribution 4.0",
+        "source": "commons-desc-page"
+       },
+       "AttributionRequired": {
+        "value": "true",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "LicenseUrl": {
+        "value": "https://creativecommons.org/licenses/by/4.0",
+        "source": "commons-desc-page"
+       },
+       "Copyrighted": {
+        "value": "True",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "Restrictions": {
+        "value": "",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "License": {
+        "value": "cc-by-4.0",
+        "source": "commons-templates",
+        "hidden": ""
+       }
+      },
+      "mime": "application/ogg",
+      "derivatives": [
+       {
+        "src": "https://upload.wikimedia.org/wikipedia/commons/transcoded/2/26/Marche_Slave%2C_Op._31_-_Pyotr_Ilyich_Tchaikovsky.ogg/Marche_Slave%2C_Op._31_-_Pyotr_Ilyich_Tchaikovsky.ogg.mp3",
+        "type": "audio/mpeg",
+        "transcodekey": "mp3",
+        "width": 0,
+        "height": 0,
+        "bandwidth": 220384
+       },
+       {
+        "src": "https://upload.wikimedia.org/wikipedia/commons/transcoded/2/26/Marche_Slave%2C_Op._31_-_Pyotr_Ilyich_Tchaikovsky.ogg/Marche_Slave%2C_Op._31_-_Pyotr_Ilyich_Tchaikovsky.ogg.ogg",
+        "type": "audio/ogg; codecs=\"vorbis\"",
+        "transcodekey": "ogg",
+        "width": 0,
+        "height": 0,
+        "bandwidth": 112056
+       }
+      ]
+     }
+    ]
+   },
+   "136498812": {
+    "pageid": 136498812,
+    "ns": 6,
+    "title": "File:NYCP Tchaikovsky Andante cantabile.webm",
+    "imagerepository": "local",
+    "videoinfo": [
+     {
+      "size": 8045661,
+      "width": 0,
+      "height": 0,
+      "duration": 473.00800000000004,
+      "url": "https://upload.wikimedia.org/wikipedia/commons/a/a9/NYCP_Tchaikovsky_Andante_cantabile.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "descriptionurl": "https://commons.wikimedia.org/wiki/File:NYCP_Tchaikovsky_Andante_cantabile.webm",
+      "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/136498812",
+      "extmetadata": {
+       "DateTime": {
+        "value": "2023-08-30 01:19:10",
+        "source": "mediawiki-metadata",
+        "hidden": ""
+       },
+       "ObjectName": {
+        "value": "NYCP Tchaikovsky Andante cantabile",
+        "source": "mediawiki-metadata"
+       },
+       "CommonsMetadataExtension": {
+        "value": 1.2,
+        "source": "extension",
+        "hidden": ""
+       },
+       "Categories": {
+        "value": "Media from YouTube|Files from external sources with reviewed licenses|PD-Russia-1996|Files with coordinates missing SDC location of creation|Audio files of music by Pyotr Ilyich Tchaikovsky|New York Classical Players",
+        "source": "commons-categories",
+        "hidden": ""
+       },
+       "Assessments": {
+        "value": "",
+        "source": "commons-categories",
+        "hidden": ""
+       },
+       "GPSLatitude": {
+        "value": "40.785114",
+        "source": "commons-desc-page"
+       },
+       "GPSLongitude": {
+        "value": "-73.975688",
+        "source": "commons-desc-page"
+       },
+       "GPSMapDatum": {
+        "value": "WGS-84",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "ImageDescription": {
+        "value": "New York Classical Players performs <i>Andante cantabile</i> from <a href=\"https://en.wikipedia.org/wiki/Pyotr_Ilyich_Tchaikovsky\" class=\"extiw\" title=\"en:Pyotr Ilyich Tchaikovsky\">Pyotr Ilyich Tchaikovsky</a>'s <a href=\"https://en.wikipedia.org/wiki/String_Quartet_No._1_(Tchaikovsky)\" class=\"extiw\" title=\"en:String Quartet No. 1 (Tchaikovsky)\">String Quartet No. 1</a>, arranged in 1888 by him for cello and string orchestra. This arrangement was first published in 1956 by <a href=\"https://en.wikipedia.org/wiki/Muzgiz\" class=\"extiw\" title=\"en:Muzgiz\">Muzgiz</a> in <i>Complete Collected Works</i> (Полное собрание сочинений). The cello soloist is Madeline Fayette and the conductor is Dongmin Kim. Performed on April 1, 2022, at the W83 Auditorium in <a href=\"https://en.wikipedia.org/wiki/New_York_City\" class=\"extiw\" title=\"en:New York City\">New York City</a>.",
+        "source": "commons-desc-page"
+       },
+       "DateTimeOriginal": {
+        "value": "2022-11-29",
+        "source": "commons-desc-page"
+       },
+       "Credit": {
+        "value": "<bdi lang=\"en\" dir=\"ltr\"><a href=\"//commons.wikimedia.org/wiki/Commons:YouTube_files\" title=\"Commons:YouTube files\">YouTube</a>: <a rel=\"nofollow\" class=\"external text\" href=\"https://www.youtube.com/watch?v=KmnVnWaUWRE\"><bdi lang=\"\">[NYCP] Tchaikovsky - Andante Cantabile (Madeline Fayette, cello)</bdi></a> – View/save archived versions on <a rel=\"nofollow\" class=\"external text\" href=\"https://web.archive.org/web/*/https://www.youtube.com/watch?v=KmnVnWaUWRE\">archive.org</a></bdi>",
+        "source": "commons-desc-page"
+       },
+       "Artist": {
+        "value": "<a href=\"https://en.wikipedia.org/wiki/Pyotr_Ilyich_Tchaikovsky\" class=\"extiw\" title=\"en:Pyotr Ilyich Tchaikovsky\">Pyotr Ilyich Tchaikovsky</a>, performed by New York Classical Players",
+        "source": "commons-desc-page"
+       },
+       "LicenseShortName": {
+        "value": "Public domain",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "UsageTerms": {
+        "value": "Public domain",
+        "source": "commons-desc-page"
+       },
+       "AttributionRequired": {
+        "value": "false",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "Copyrighted": {
+        "value": "False",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "Restrictions": {
+        "value": "",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "License": {
+        "value": "pd",
+        "source": "commons-templates",
+        "hidden": ""
+       }
+      },
+      "mime": "audio/webm",
+      "derivatives": [
+       {
+        "src": "https://upload.wikimedia.org/wikipedia/commons/transcoded/a/a9/NYCP_Tchaikovsky_Andante_cantabile.webm/NYCP_Tchaikovsky_Andante_cantabile.webm.mp3",
+        "type": "audio/mpeg",
+        "transcodekey": "mp3",
+        "width": 0,
+        "height": 0,
+        "bandwidth": 207408
+       },
+       {
+        "src": "https://upload.wikimedia.org/wikipedia/commons/transcoded/a/a9/NYCP_Tchaikovsky_Andante_cantabile.webm/NYCP_Tchaikovsky_Andante_cantabile.webm.ogg",
+        "type": "audio/ogg; codecs=\"vorbis\"",
+        "transcodekey": "ogg",
+        "width": 0,
+        "height": 0,
+        "bandwidth": 102312
+       }
+      ]
+     }
+    ]
+   },
+   "193549138": {
+    "pageid": 193549138,
+    "ns": 6,
+    "title": "File:Orchestral Suite No. 1 in D minor, Op. 43 – Pyotr Ilyich Tchaikovsky.ogg",
+    "imagerepository": "local",
+    "videoinfo": [
+     {
+      "size": 36700424,
+      "width": 0,
+      "height": 0,
+      "duration": 2275.575,
+      "url": "https://upload.wikimedia.org/wikipedia/commons/8/88/Orchestral_Suite_No._1_in_D_minor%2C_Op._43_%E2%80%93_Pyotr_Ilyich_Tchaikovsky.ogg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "descriptionurl": "https://commons.wikimedia.org/wiki/File:Orchestral_Suite_No._1_in_D_minor,_Op._43_%E2%80%93_Pyotr_Ilyich_Tchaikovsky.ogg",
+      "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/193549138",
+      "extmetadata": {
+       "DateTime": {
+        "value": "2026-06-08 09:16:48",
+        "source": "mediawiki-metadata",
+        "hidden": ""
+       },
+       "ObjectName": {
+        "value": "Orchestral Suite No. 1 in D minor, Op. 43 – Pyotr Ilyich Tchaikovsky",
+        "source": "mediawiki-metadata"
+       },
+       "CommonsMetadataExtension": {
+        "value": 1.2,
+        "source": "extension",
+        "hidden": ""
+       },
+       "Categories": {
+        "value": "Self-published work|Audio files of music by Pyotr Ilyich Tchaikovsky",
+        "source": "commons-categories",
+        "hidden": ""
+       },
+       "Assessments": {
+        "value": "",
+        "source": "commons-categories",
+        "hidden": ""
+       },
+       "ImageDescription": {
+        "value": "Something I made using MuseScore 4 with MuseSounds based off of a PDF I found of Tchaikovsky's Orchestral Suite #1. I have adjusted the panning for each instrument/section to make it sound like you are standing where the conductor would be.",
+        "source": "commons-desc-page"
+       },
+       "DateTimeOriginal": {
+        "value": "2026-06-07",
+        "source": "commons-desc-page"
+       },
+       "Credit": {
+        "value": "<span class=\"int-own-work\" lang=\"en\">Own work</span>",
+        "source": "commons-desc-page"
+       },
+       "Artist": {
+        "value": "<a href=\"//commons.wikimedia.org/wiki/User:Omega13a\" title=\"User:Omega13a\">Omega13a</a>",
+        "source": "commons-desc-page"
+       },
+       "LicenseShortName": {
+        "value": "CC BY 4.0",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "UsageTerms": {
+        "value": "Creative Commons Attribution 4.0",
+        "source": "commons-desc-page"
+       },
+       "AttributionRequired": {
+        "value": "true",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "LicenseUrl": {
+        "value": "https://creativecommons.org/licenses/by/4.0",
+        "source": "commons-desc-page"
+       },
+       "Copyrighted": {
+        "value": "True",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "Restrictions": {
+        "value": "",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "License": {
+        "value": "cc-by-4.0",
+        "source": "commons-templates",
+        "hidden": ""
+       }
+      },
+      "mime": "application/ogg",
+      "derivatives": [
+       {
+        "src": "https://upload.wikimedia.org/wikipedia/commons/transcoded/8/88/Orchestral_Suite_No._1_in_D_minor%2C_Op._43_%E2%80%93_Pyotr_Ilyich_Tchaikovsky.ogg/Orchestral_Suite_No._1_in_D_minor%2C_Op._43_%E2%80%93_Pyotr_Ilyich_Tchaikovsky.ogg.mp3",
+        "type": "audio/mpeg",
+        "transcodekey": "mp3",
+        "width": 0,
+        "height": 0,
+        "bandwidth": 209984
+       },
+       {
+        "src": "https://upload.wikimedia.org/wikipedia/commons/transcoded/8/88/Orchestral_Suite_No._1_in_D_minor%2C_Op._43_%E2%80%93_Pyotr_Ilyich_Tchaikovsky.ogg/Orchestral_Suite_No._1_in_D_minor%2C_Op._43_%E2%80%93_Pyotr_Ilyich_Tchaikovsky.ogg.ogg",
+        "type": "audio/ogg; codecs=\"vorbis\"",
+        "transcodekey": "ogg",
+        "width": 0,
+        "height": 0,
+        "bandwidth": 108528
+       }
+      ]
+     }
+    ]
+   },
+   "157642293": {
+    "pageid": 157642293,
+    "ns": 6,
+    "title": "File:Orchestral Suite No 2, Op 53 - Tchaikovsky.ogg",
+    "imagerepository": "local",
+    "videoinfo": [
+     {
+      "size": 30400113,
+      "width": 0,
+      "height": 0,
+      "duration": 1884.9935,
+      "url": "https://upload.wikimedia.org/wikipedia/commons/1/14/Orchestral_Suite_No_2%2C_Op_53_-_Tchaikovsky.ogg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "descriptionurl": "https://commons.wikimedia.org/wiki/File:Orchestral_Suite_No_2,_Op_53_-_Tchaikovsky.ogg",
+      "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/157642293",
+      "extmetadata": {
+       "DateTime": {
+        "value": "2025-01-08 04:56:07",
+        "source": "mediawiki-metadata",
+        "hidden": ""
+       },
+       "ObjectName": {
+        "value": "Orchestral Suite No 2, Op 53 - Tchaikovsky",
+        "source": "mediawiki-metadata"
+       },
+       "CommonsMetadataExtension": {
+        "value": 1.2,
+        "source": "extension",
+        "hidden": ""
+       },
+       "Categories": {
+        "value": "Self-published work|Audio files of music by Pyotr Ilyich Tchaikovsky",
+        "source": "commons-categories",
+        "hidden": ""
+       },
+       "Assessments": {
+        "value": "",
+        "source": "commons-categories",
+        "hidden": ""
+       },
+       "ImageDescription": {
+        "value": "Something I made using MuseScore using a PDF I found of <a href=\"https://en.wikipedia.org/wiki/Orchestral_Suite_No._2_(Tchaikovsky)\" class=\"extiw\" title=\"en:Orchestral Suite No. 2 (Tchaikovsky)\">Tchaikovsky's Orchestral Suite No. 2 in C Major, Op. 53.</a>",
+        "source": "commons-desc-page"
+       },
+       "DateTimeOriginal": {
+        "value": "2025-01-07",
+        "source": "commons-desc-page"
+       },
+       "Credit": {
+        "value": "<span class=\"int-own-work\" lang=\"en\">Own work</span>",
+        "source": "commons-desc-page"
+       },
+       "Artist": {
+        "value": "<a href=\"//commons.wikimedia.org/wiki/User:Omega13a\" title=\"User:Omega13a\">Omega13a</a>",
+        "source": "commons-desc-page"
+       },
+       "LicenseShortName": {
+        "value": "CC BY 4.0",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "UsageTerms": {
+        "value": "Creative Commons Attribution 4.0",
+        "source": "commons-desc-page"
+       },
+       "AttributionRequired": {
+        "value": "true",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "LicenseUrl": {
+        "value": "https://creativecommons.org/licenses/by/4.0",
+        "source": "commons-desc-page"
+       },
+       "Copyrighted": {
+        "value": "True",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "Restrictions": {
+        "value": "",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "License": {
+        "value": "cc-by-4.0",
+        "source": "commons-templates",
+        "hidden": ""
+       }
+      },
+      "mime": "application/ogg",
+      "derivatives": [
+       {
+        "src": "https://upload.wikimedia.org/wikipedia/commons/transcoded/1/14/Orchestral_Suite_No_2%2C_Op_53_-_Tchaikovsky.ogg/Orchestral_Suite_No_2%2C_Op_53_-_Tchaikovsky.ogg.mp3",
+        "type": "audio/mpeg",
+        "transcodekey": "mp3",
+        "width": 0,
+        "height": 0,
+        "bandwidth": 205312
+       },
+       {
+        "src": "https://upload.wikimedia.org/wikipedia/commons/transcoded/1/14/Orchestral_Suite_No_2%2C_Op_53_-_Tchaikovsky.ogg/Orchestral_Suite_No_2%2C_Op_53_-_Tchaikovsky.ogg.ogg",
+        "type": "audio/ogg; codecs=\"vorbis\"",
+        "transcodekey": "ogg",
+        "width": 0,
+        "height": 0,
+        "bandwidth": 107376
+       }
+      ]
+     }
+    ]
+   },
+   "173509453": {
+    "pageid": 173509453,
+    "ns": 6,
+    "title": "File:Overture in C minor, TH 38 - Pyotr Ilyich Tchaikovsky.ogg",
+    "imagerepository": "local",
+    "videoinfo": [
+     {
+      "size": 13988431,
+      "width": 0,
+      "height": 0,
+      "duration": 867.9935,
+      "url": "https://upload.wikimedia.org/wikipedia/commons/9/9a/Overture_in_C_minor%2C_TH_38_-_Pyotr_Ilyich_Tchaikovsky.ogg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "descriptionurl": "https://commons.wikimedia.org/wiki/File:Overture_in_C_minor,_TH_38_-_Pyotr_Ilyich_Tchaikovsky.ogg",
+      "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/173509453",
+      "extmetadata": {
+       "DateTime": {
+        "value": "2025-08-25 07:17:28",
+        "source": "mediawiki-metadata",
+        "hidden": ""
+       },
+       "ObjectName": {
+        "value": "Overture in C minor, TH 38 - Pyotr Ilyich Tchaikovsky",
+        "source": "mediawiki-metadata"
+       },
+       "CommonsMetadataExtension": {
+        "value": 1.2,
+        "source": "extension",
+        "hidden": ""
+       },
+       "Categories": {
+        "value": "Self-published work|Audio files of music by Pyotr Ilyich Tchaikovsky",
+        "source": "commons-categories",
+        "hidden": ""
+       },
+       "Assessments": {
+        "value": "",
+        "source": "commons-categories",
+        "hidden": ""
+       },
+       "ImageDescription": {
+        "value": "Something I made in MuseScore 4 based on a PDF I found of Tchaikovsky's Overture in C minor. I used the MuseSounds sound profile rather than the default one and adjusted the panning so it sounds like you are standing in front of the orchestra.",
+        "source": "commons-desc-page"
+       },
+       "DateTimeOriginal": {
+        "value": "2025-08-24",
+        "source": "commons-desc-page"
+       },
+       "Credit": {
+        "value": "<span class=\"int-own-work\" lang=\"en\">Own work</span>",
+        "source": "commons-desc-page"
+       },
+       "Artist": {
+        "value": "<a href=\"//commons.wikimedia.org/wiki/User:Omega13a\" title=\"User:Omega13a\">Omega13a</a>",
+        "source": "commons-desc-page"
+       },
+       "LicenseShortName": {
+        "value": "CC BY 4.0",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "UsageTerms": {
+        "value": "Creative Commons Attribution 4.0",
+        "source": "commons-desc-page"
+       },
+       "AttributionRequired": {
+        "value": "true",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "LicenseUrl": {
+        "value": "https://creativecommons.org/licenses/by/4.0",
+        "source": "commons-desc-page"
+       },
+       "Copyrighted": {
+        "value": "True",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "Restrictions": {
+        "value": "",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "License": {
+        "value": "cc-by-4.0",
+        "source": "commons-templates",
+        "hidden": ""
+       }
+      },
+      "mime": "application/ogg",
+      "derivatives": [
+       {
+        "src": "https://upload.wikimedia.org/wikipedia/commons/transcoded/9/9a/Overture_in_C_minor%2C_TH_38_-_Pyotr_Ilyich_Tchaikovsky.ogg/Overture_in_C_minor%2C_TH_38_-_Pyotr_Ilyich_Tchaikovsky.ogg.mp3",
+        "type": "audio/mpeg",
+        "transcodekey": "mp3",
+        "width": 0,
+        "height": 0,
+        "bandwidth": 203744
+       },
+       {
+        "src": "https://upload.wikimedia.org/wikipedia/commons/transcoded/9/9a/Overture_in_C_minor%2C_TH_38_-_Pyotr_Ilyich_Tchaikovsky.ogg/Overture_in_C_minor%2C_TH_38_-_Pyotr_Ilyich_Tchaikovsky.ogg.ogg",
+        "type": "audio/ogg; codecs=\"vorbis\"",
+        "transcodekey": "ogg",
+        "width": 0,
+        "height": 0,
+        "bandwidth": 105664
+       }
+      ]
+     }
+    ]
+   },
+   "433365": {
+    "pageid": 433365,
+    "ns": 6,
+    "title": "File:Tchaikovsky, Pyotr Ilyich - Twelve Pieces for piano, Opus 40 (extract).ogg",
+    "imagerepository": "local",
+    "videoinfo": [
+     {
+      "size": 4575697,
+      "width": 0,
+      "height": 0,
+      "duration": 340.3348752834467,
+      "url": "https://upload.wikimedia.org/wikipedia/commons/2/2d/Tchaikovsky%2C_Pyotr_Ilyich_-_Twelve_Pieces_for_piano%2C_Opus_40_%28extract%29.ogg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "descriptionurl": "https://commons.wikimedia.org/wiki/File:Tchaikovsky,_Pyotr_Ilyich_-_Twelve_Pieces_for_piano,_Opus_40_(extract).ogg",
+      "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/433365",
+      "extmetadata": {
+       "DateTime": {
+        "value": "2005-11-25 04:37:50",
+        "source": "mediawiki-metadata",
+        "hidden": ""
+       },
+       "ObjectName": {
+        "value": "Tchaikovsky, Pyotr Ilyich - Twelve Pieces for piano, Opus 40 (extract)",
+        "source": "mediawiki-metadata"
+       },
+       "CommonsMetadataExtension": {
+        "value": 1.2,
+        "source": "extension",
+        "hidden": ""
+       },
+       "Categories": {
+        "value": "Music in 1878|Compositions in F-sharp major|Media of the day|Audio files of music by Pyotr Ilyich Tchaikovsky|Piano music composed by Pyotr Ilyich Tchaikovsky|Classical music from Incompetech|Audio files of classical music by Kevin MacLeod",
+        "source": "commons-categories",
+        "hidden": ""
+       },
+       "Assessments": {
+        "value": "",
+        "source": "commons-categories",
+        "hidden": ""
+       },
+       "ImageDescription": {
+        "value": "Part of <i>Twelve Pieces for piano</i>, op. 40, No. 9, Valse in F-sharp minor",
+        "source": "commons-desc-page"
+       },
+       "DateTimeOriginal": {
+        "value": "1878",
+        "source": "commons-desc-page"
+       },
+       "Credit": {
+        "value": "<a rel=\"nofollow\" class=\"external free\" href=\"https://incompetech.com/royalty-free/op.40_waltz.m4a\">https://incompetech.com/royalty-free/op.40_waltz.m4a</a> from <a rel=\"nofollow\" class=\"external free\" href=\"http://www.incompetech.com/m/c/royalty-free/piano.html\">http://www.incompetech.com/m/c/royalty-free/piano.html</a>",
+        "source": "commons-desc-page"
+       },
+       "Artist": {
+        "value": "<bdi><a href=\"https://en.wikipedia.org/wiki/en:Pyotr_Ilyich_Tchaikovsky\" class=\"extiw\" title=\"w:en:Pyotr Ilyich Tchaikovsky\"><span title=\"Russian composer (1840–1893)\">Pyotr Ilyich Tchaikovsky</span></a></bdi>",
+        "source": "commons-desc-page"
+       },
+       "LicenseShortName": {
+        "value": "CC BY 2.0",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "UsageTerms": {
+        "value": "Creative Commons Attribution 2.0",
+        "source": "commons-desc-page"
+       },
+       "AttributionRequired": {
+        "value": "true",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "LicenseUrl": {
+        "value": "https://creativecommons.org/licenses/by/2.0",
+        "source": "commons-desc-page"
+       },
+       "Copyrighted": {
+        "value": "True",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "Restrictions": {
+        "value": "",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "License": {
+        "value": "cc-by-2.0",
+        "source": "commons-templates",
+        "hidden": ""
+       }
+      },
+      "mime": "application/ogg",
+      "derivatives": [
+       {
+        "src": "https://upload.wikimedia.org/wikipedia/commons/transcoded/2/2d/Tchaikovsky%2C_Pyotr_Ilyich_-_Twelve_Pieces_for_piano%2C_Opus_40_%28extract%29.ogg/Tchaikovsky%2C_Pyotr_Ilyich_-_Twelve_Pieces_for_piano%2C_Opus_40_%28extract%29.ogg.mp3",
+        "type": "audio/mpeg",
+        "transcodekey": "mp3",
+        "width": 0,
+        "height": 0,
+        "bandwidth": 170152
+       }
+      ]
+     }
+    ]
+   },
+   "22213148": {
+    "pageid": 22213148,
+    "ns": 6,
+    "title": "File:Tchaikovsky, Symphony No. 6 In B Minor, Op. 74, 'Pathetique' - I. Adagio, Allegro Non Troppo.ogg",
+    "imagerepository": "local",
+    "videoinfo": [
+     {
+      "size": 22187615,
+      "width": 0,
+      "height": 0,
+      "duration": 1051.176,
+      "url": "https://upload.wikimedia.org/wikipedia/commons/b/b7/Tchaikovsky%2C_Symphony_No._6_In_B_Minor%2C_Op._74%2C_%27Pathetique%27_-_I._Adagio%2C_Allegro_Non_Troppo.ogg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "descriptionurl": "https://commons.wikimedia.org/wiki/File:Tchaikovsky,_Symphony_No._6_In_B_Minor,_Op._74,_%27Pathetique%27_-_I._Adagio,_Allegro_Non_Troppo.ogg",
+      "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/22213148",
+      "extmetadata": {
+       "DateTime": {
+        "value": "2012-10-20 08:26:17",
+        "source": "mediawiki-metadata",
+        "hidden": ""
+       },
+       "ObjectName": {
+        "value": "Tchaikovsky, Symphony No. 6 In B Minor, Op. 74, 'Pathetique' - I. Adagio, Allegro Non Troppo",
+        "source": "mediawiki-metadata"
+       },
+       "CommonsMetadataExtension": {
+        "value": 1.2,
+        "source": "extension",
+        "hidden": ""
+       },
+       "Categories": {
+        "value": "Symphony No. 6 (Tchaikovsky)|CC-Zero|Allegro (music)|Musopen|PD-old-100-expired|CC-PD-Mark|Audio files of music by Pyotr Ilyich Tchaikovsky|Audio files of adagio (music)",
+        "source": "commons-categories",
+        "hidden": ""
+       },
+       "Assessments": {
+        "value": "",
+        "source": "commons-categories",
+        "hidden": ""
+       },
+       "ImageDescription": {
+        "value": "Symphony No. 6 In B Minor, Op. 74, 'Pathetique' - I. Adagio, allegro na non troppo",
+        "source": "commons-desc-page"
+       },
+       "Credit": {
+        "value": "<table class=\"layouttemplate sourcetemplate\" style=\"width:100%; clear:both; text-align:center; margin:0.5em auto; box-sizing: border-box; padding: 0; border-spacing: 8px; background-color: var(--background-color-neutral-subtle, #f6f7f5); color: var(--color-base, #202122); border: var(--border-subtle, 1px solid #555555);\" dir=\"ltr\" lang=\"en\">\n<tbody><tr>\n<td align=\"left\"><span typeof=\"mw:File\"><a href=\"//commons.wikimedia.org/wiki/File:Musopen_logo.svg\" class=\"mw-file-description\"><img src=\"https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6b/Musopen_logo.svg/250px-Musopen_logo.svg.png?utm_source=commons.wikimedia.org&amp;utm_campaign=parser&amp;utm_content=thumbnail\" decoding=\"async\" loading=\"lazy\" width=\"150\" height=\"18\" class=\"mw-file-element\" srcset=\"https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6b/Musopen_logo.svg/330px-Musopen_logo.svg.png?utm_source=commons.wikimedia.org&amp;utm_campaign=parser&amp;utm_content=thumbnail 2x\" data-file-width=\"185\" data-file-height=\"22\"></a></span>\n</td>\n<td>This work comes from the non profit U.S. organization <a href=\"https://en.wikipedia.org/wiki/Musopen\" class=\"extiw\" title=\"w:Musopen\">Musopen</a> where it is available at the following link:<br><small> <a rel=\"nofollow\" class=\"external free\" href=\"https://musopen.org/music/80-symphony-no-6-in-bm-pathetique-op-74/#recordings\">https://musopen.org/music/80-symphony-no-6-in-bm-pathetique-op-74/#recordings</a> </small><br>\n<p>The Musopen website requires all uploaders to \"represent and warrant that content uploaded to the site is in the public domain\" (see <a rel=\"nofollow\" class=\"external text\" href=\"https://musopen.org/faq/#id_entry_4\">FAQ #4</a>).\n</p><p><br>\nMusopen's own works (<small>\"Musopen Materials\" and \"Musopen Service\", not user content or public domain content</small>), <b>are fully copyrighted and may not be used freely</b> as stated in their <a rel=\"nofollow\" class=\"external text\" href=\"https://musopen.org/page/tos/\">Terms and Conditions of Use</a>.\n</p>\n</td></tr></tbody></table>",
+        "source": "commons-desc-page"
+       },
+       "Artist": {
+        "value": "<bdi><a href=\"https://en.wikipedia.org/wiki/en:Pyotr_Ilyich_Tchaikovsky\" class=\"extiw\" title=\"w:en:Pyotr Ilyich Tchaikovsky\"><span title=\"Russian composer (1840–1893)\">Pyotr Ilyich Tchaikovsky</span></a></bdi>",
+        "source": "commons-desc-page"
+       },
+       "LicenseShortName": {
+        "value": "Public domain",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "UsageTerms": {
+        "value": "Public domain",
+        "source": "commons-desc-page"
+       },
+       "AttributionRequired": {
+        "value": "false",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "Copyrighted": {
+        "value": "False",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "Restrictions": {
+        "value": "",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "License": {
+        "value": "pd",
+        "source": "commons-templates",
+        "hidden": ""
+       }
+      },
+      "mime": "application/ogg",
+      "derivatives": [
+       {
+        "src": "https://upload.wikimedia.org/wikipedia/commons/transcoded/b/b7/Tchaikovsky%2C_Symphony_No._6_In_B_Minor%2C_Op._74%2C_%27Pathetique%27_-_I._Adagio%2C_Allegro_Non_Troppo.ogg/Tchaikovsky%2C_Symphony_No._6_In_B_Minor%2C_Op._74%2C_%27Pathetique%27_-_I._Adagio%2C_Allegro_Non_Troppo.ogg.mp3",
+        "type": "audio/mpeg",
+        "transcodekey": "mp3",
+        "width": 0,
+        "height": 0,
+        "bandwidth": 173056
+       }
+      ]
+     }
+    ]
+   },
+   "22200206": {
+    "pageid": 22200206,
+    "ns": 6,
+    "title": "File:Tchaikovsky, Symphony No. 6 in B minor, Op. 74, 'Pathetique' - II. Allegro con gracia.ogg",
+    "imagerepository": "local",
+    "videoinfo": [
+     {
+      "size": 12095530,
+      "width": 0,
+      "height": 0,
+      "duration": 496.0391836734694,
+      "url": "https://upload.wikimedia.org/wikipedia/commons/a/aa/Tchaikovsky%2C_Symphony_No._6_in_B_minor%2C_Op._74%2C_%27Pathetique%27_-_II._Allegro_con_gracia.ogg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "descriptionurl": "https://commons.wikimedia.org/wiki/File:Tchaikovsky,_Symphony_No._6_in_B_minor,_Op._74,_%27Pathetique%27_-_II._Allegro_con_gracia.ogg",
+      "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/22200206",
+      "extmetadata": {
+       "DateTime": {
+        "value": "2012-10-19 19:29:22",
+        "source": "mediawiki-metadata",
+        "hidden": ""
+       },
+       "ObjectName": {
+        "value": "Tchaikovsky, Symphony No. 6 in B minor, Op. 74, 'Pathetique' - II. Allegro con gracia",
+        "source": "mediawiki-metadata"
+       },
+       "CommonsMetadataExtension": {
+        "value": 1.2,
+        "source": "extension",
+        "hidden": ""
+       },
+       "Categories": {
+        "value": "Symphony No. 6 (Tchaikovsky)|CC-Zero|Allegro (music)|Musopen|PD-old-100-expired|CC-PD-Mark|Audio files of music by Pyotr Ilyich Tchaikovsky",
+        "source": "commons-categories",
+        "hidden": ""
+       },
+       "Assessments": {
+        "value": "",
+        "source": "commons-categories",
+        "hidden": ""
+       },
+       "ImageDescription": {
+        "value": "Symphony No. 6 in B minor, Op. 74, 'Pathetique' - II. Allegro con gracia",
+        "source": "commons-desc-page"
+       },
+       "Credit": {
+        "value": "<table class=\"layouttemplate sourcetemplate\" style=\"width:100%; clear:both; text-align:center; margin:0.5em auto; box-sizing: border-box; padding: 0; border-spacing: 8px; background-color: var(--background-color-neutral-subtle, #f6f7f5); color: var(--color-base, #202122); border: var(--border-subtle, 1px solid #555555);\" dir=\"ltr\" lang=\"en\">\n<tbody><tr>\n<td align=\"left\"><span typeof=\"mw:File\"><a href=\"//commons.wikimedia.org/wiki/File:Musopen_logo.svg\" class=\"mw-file-description\"><img src=\"https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6b/Musopen_logo.svg/250px-Musopen_logo.svg.png?utm_source=commons.wikimedia.org&amp;utm_campaign=parser&amp;utm_content=thumbnail\" decoding=\"async\" loading=\"lazy\" width=\"150\" height=\"18\" class=\"mw-file-element\" srcset=\"https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6b/Musopen_logo.svg/330px-Musopen_logo.svg.png?utm_source=commons.wikimedia.org&amp;utm_campaign=parser&amp;utm_content=thumbnail 2x\" data-file-width=\"185\" data-file-height=\"22\"></a></span>\n</td>\n<td>This work comes from the non profit U.S. organization <a href=\"https://en.wikipedia.org/wiki/Musopen\" class=\"extiw\" title=\"w:Musopen\">Musopen</a> where it is available at the following link:<br><small> <a rel=\"nofollow\" class=\"external free\" href=\"http://www.musopen.org/music/piece/1587\">http://www.musopen.org/music/piece/1587</a> </small><br>\n<p>The Musopen website requires all uploaders to \"represent and warrant that content uploaded to the site is in the public domain\" (see <a rel=\"nofollow\" class=\"external text\" href=\"https://musopen.org/faq/#id_entry_4\">FAQ #4</a>).\n</p><p><br>\nMusopen's own works (<small>\"Musopen Materials\" and \"Musopen Service\", not user content or public domain content</small>), <b>are fully copyrighted and may not be used freely</b> as stated in their <a rel=\"nofollow\" class=\"external text\" href=\"https://musopen.org/page/tos/\">Terms and Conditions of Use</a>.\n</p>\n</td></tr></tbody></table>",
+        "source": "commons-desc-page"
+       },
+       "Artist": {
+        "value": "<bdi><a href=\"https://en.wikipedia.org/wiki/en:Pyotr_Ilyich_Tchaikovsky\" class=\"extiw\" title=\"w:en:Pyotr Ilyich Tchaikovsky\"><span title=\"Russian composer (1840–1893)\">Pyotr Ilyich Tchaikovsky</span></a></bdi>",
+        "source": "commons-desc-page"
+       },
+       "LicenseShortName": {
+        "value": "Public domain",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "UsageTerms": {
+        "value": "Public domain",
+        "source": "commons-desc-page"
+       },
+       "AttributionRequired": {
+        "value": "false",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "Copyrighted": {
+        "value": "False",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "Restrictions": {
+        "value": "",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "License": {
+        "value": "pd",
+        "source": "commons-templates",
+        "hidden": ""
+       }
+      },
+      "mime": "application/ogg",
+      "derivatives": [
+       {
+        "src": "https://upload.wikimedia.org/wikipedia/commons/transcoded/a/aa/Tchaikovsky%2C_Symphony_No._6_in_B_minor%2C_Op._74%2C_%27Pathetique%27_-_II._Allegro_con_gracia.ogg/Tchaikovsky%2C_Symphony_No._6_in_B_minor%2C_Op._74%2C_%27Pathetique%27_-_II._Allegro_con_gracia.ogg.mp3",
+        "type": "audio/mpeg",
+        "transcodekey": "mp3",
+        "width": 0,
+        "height": 0,
+        "bandwidth": 190648
+       }
+      ]
+     }
+    ]
+   },
+   "22213228": {
+    "pageid": 22213228,
+    "ns": 6,
+    "title": "File:Tchaikovsky, Symphony No. 6 in B minor, Op. 74, 'Pathetique' - III. Allegro molto vivace.ogg",
+    "imagerepository": "local",
+    "videoinfo": [
+     {
+      "size": 13743421,
+      "width": 0,
+      "height": 0,
+      "duration": 592.9795918367347,
+      "url": "https://upload.wikimedia.org/wikipedia/commons/c/c4/Tchaikovsky%2C_Symphony_No._6_in_B_minor%2C_Op._74%2C_%27Pathetique%27_-_III._Allegro_molto_vivace.ogg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "descriptionurl": "https://commons.wikimedia.org/wiki/File:Tchaikovsky,_Symphony_No._6_in_B_minor,_Op._74,_%27Pathetique%27_-_III._Allegro_molto_vivace.ogg",
+      "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/22213228",
+      "extmetadata": {
+       "DateTime": {
+        "value": "2012-10-20 08:30:40",
+        "source": "mediawiki-metadata",
+        "hidden": ""
+       },
+       "ObjectName": {
+        "value": "Tchaikovsky, Symphony No. 6 in B minor, Op. 74, 'Pathetique' - III. Allegro molto vivace",
+        "source": "mediawiki-metadata"
+       },
+       "CommonsMetadataExtension": {
+        "value": 1.2,
+        "source": "extension",
+        "hidden": ""
+       },
+       "Categories": {
+        "value": "Symphony No. 6 (Tchaikovsky)|CC-Zero|Allegro (music)|Musopen|PD-old-100-expired|CC-PD-Mark|Audio files of music by Pyotr Ilyich Tchaikovsky",
+        "source": "commons-categories",
+        "hidden": ""
+       },
+       "Assessments": {
+        "value": "",
+        "source": "commons-categories",
+        "hidden": ""
+       },
+       "ImageDescription": {
+        "value": "Symphony No. 6 In B Minor, Op. 74, 'Pathetique' - III. Allegro molto vivace",
+        "source": "commons-desc-page"
+       },
+       "Credit": {
+        "value": "<table class=\"layouttemplate sourcetemplate\" style=\"width:100%; clear:both; text-align:center; margin:0.5em auto; box-sizing: border-box; padding: 0; border-spacing: 8px; background-color: var(--background-color-neutral-subtle, #f6f7f5); color: var(--color-base, #202122); border: var(--border-subtle, 1px solid #555555);\" dir=\"ltr\" lang=\"en\">\n<tbody><tr>\n<td align=\"left\"><span typeof=\"mw:File\"><a href=\"//commons.wikimedia.org/wiki/File:Musopen_logo.svg\" class=\"mw-file-description\"><img src=\"https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6b/Musopen_logo.svg/250px-Musopen_logo.svg.png?utm_source=commons.wikimedia.org&amp;utm_campaign=parser&amp;utm_content=thumbnail\" decoding=\"async\" loading=\"lazy\" width=\"150\" height=\"18\" class=\"mw-file-element\" srcset=\"https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6b/Musopen_logo.svg/330px-Musopen_logo.svg.png?utm_source=commons.wikimedia.org&amp;utm_campaign=parser&amp;utm_content=thumbnail 2x\" data-file-width=\"185\" data-file-height=\"22\"></a></span>\n</td>\n<td>This work comes from the non profit U.S. organization <a href=\"https://en.wikipedia.org/wiki/Musopen\" class=\"extiw\" title=\"w:Musopen\">Musopen</a> where it is available at the following link:<br><small> <a rel=\"nofollow\" class=\"external free\" href=\"http://www.musopen.org/music/piece/1587\">http://www.musopen.org/music/piece/1587</a> </small><br>\n<p>The Musopen website requires all uploaders to \"represent and warrant that content uploaded to the site is in the public domain\" (see <a rel=\"nofollow\" class=\"external text\" href=\"https://musopen.org/faq/#id_entry_4\">FAQ #4</a>).\n</p><p><br>\nMusopen's own works (<small>\"Musopen Materials\" and \"Musopen Service\", not user content or public domain content</small>), <b>are fully copyrighted and may not be used freely</b> as stated in their <a rel=\"nofollow\" class=\"external text\" href=\"https://musopen.org/page/tos/\">Terms and Conditions of Use</a>.\n</p>\n</td></tr></tbody></table>",
+        "source": "commons-desc-page"
+       },
+       "Artist": {
+        "value": "<bdi><a href=\"https://en.wikipedia.org/wiki/en:Pyotr_Ilyich_Tchaikovsky\" class=\"extiw\" title=\"w:en:Pyotr Ilyich Tchaikovsky\"><span title=\"Russian composer (1840–1893)\">Pyotr Ilyich Tchaikovsky</span></a></bdi>",
+        "source": "commons-desc-page"
+       },
+       "LicenseShortName": {
+        "value": "Public domain",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "UsageTerms": {
+        "value": "Public domain",
+        "source": "commons-desc-page"
+       },
+       "AttributionRequired": {
+        "value": "false",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "Copyrighted": {
+        "value": "False",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "Restrictions": {
+        "value": "",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "License": {
+        "value": "pd",
+        "source": "commons-templates",
+        "hidden": ""
+       }
+      },
+      "mime": "application/ogg",
+      "derivatives": [
+       {
+        "src": "https://upload.wikimedia.org/wikipedia/commons/transcoded/c/c4/Tchaikovsky%2C_Symphony_No._6_in_B_minor%2C_Op._74%2C_%27Pathetique%27_-_III._Allegro_molto_vivace.ogg/Tchaikovsky%2C_Symphony_No._6_in_B_minor%2C_Op._74%2C_%27Pathetique%27_-_III._Allegro_molto_vivace.ogg.mp3",
+        "type": "audio/mpeg",
+        "transcodekey": "mp3",
+        "width": 0,
+        "height": 0,
+        "bandwidth": 186032
+       }
+      ]
+     }
+    ]
+   },
+   "22213325": {
+    "pageid": 22213325,
+    "ns": 6,
+    "title": "File:Tchaikovsky, Symphony No. 6 in B minor, Op. 74, 'Pathetique' - IV. Finale Adagio lamentoso.ogg",
+    "imagerepository": "local",
+    "videoinfo": [
+     {
+      "size": 14351349,
+      "width": 0,
+      "height": 0,
+      "duration": 618.9191836734694,
+      "url": "https://upload.wikimedia.org/wikipedia/commons/e/e8/Tchaikovsky%2C_Symphony_No._6_in_B_minor%2C_Op._74%2C_%27Pathetique%27_-_IV._Finale_Adagio_lamentoso.ogg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "descriptionurl": "https://commons.wikimedia.org/wiki/File:Tchaikovsky,_Symphony_No._6_in_B_minor,_Op._74,_%27Pathetique%27_-_IV._Finale_Adagio_lamentoso.ogg",
+      "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/22213325",
+      "extmetadata": {
+       "DateTime": {
+        "value": "2012-10-20 08:35:48",
+        "source": "mediawiki-metadata",
+        "hidden": ""
+       },
+       "ObjectName": {
+        "value": "Tchaikovsky, Symphony No. 6 in B minor, Op. 74, 'Pathetique' - IV. Finale Adagio lamentoso",
+        "source": "mediawiki-metadata"
+       },
+       "CommonsMetadataExtension": {
+        "value": 1.2,
+        "source": "extension",
+        "hidden": ""
+       },
+       "Categories": {
+        "value": "Symphony No. 6 (Tchaikovsky)|CC-Zero|Musopen|PD-old-100-expired|CC-PD-Mark|Audio files of music by Pyotr Ilyich Tchaikovsky|Audio files of adagio (music)",
+        "source": "commons-categories",
+        "hidden": ""
+       },
+       "Assessments": {
+        "value": "",
+        "source": "commons-categories",
+        "hidden": ""
+       },
+       "ImageDescription": {
+        "value": "Symphony No. 6 In B Minor, Op. 74, 'Pathetique' - IV. Finale Adagio lamentoso",
+        "source": "commons-desc-page"
+       },
+       "Credit": {
+        "value": "<table class=\"layouttemplate sourcetemplate\" style=\"width:100%; clear:both; text-align:center; margin:0.5em auto; box-sizing: border-box; padding: 0; border-spacing: 8px; background-color: var(--background-color-neutral-subtle, #f6f7f5); color: var(--color-base, #202122); border: var(--border-subtle, 1px solid #555555);\" dir=\"ltr\" lang=\"en\">\n<tbody><tr>\n<td align=\"left\"><span typeof=\"mw:File\"><a href=\"//commons.wikimedia.org/wiki/File:Musopen_logo.svg\" class=\"mw-file-description\"><img src=\"https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6b/Musopen_logo.svg/250px-Musopen_logo.svg.png?utm_source=commons.wikimedia.org&amp;utm_campaign=parser&amp;utm_content=thumbnail\" decoding=\"async\" loading=\"lazy\" width=\"150\" height=\"18\" class=\"mw-file-element\" srcset=\"https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6b/Musopen_logo.svg/330px-Musopen_logo.svg.png?utm_source=commons.wikimedia.org&amp;utm_campaign=parser&amp;utm_content=thumbnail 2x\" data-file-width=\"185\" data-file-height=\"22\"></a></span>\n</td>\n<td>This work comes from the non profit U.S. organization <a href=\"https://en.wikipedia.org/wiki/Musopen\" class=\"extiw\" title=\"w:Musopen\">Musopen</a> where it is available at the following link:<br><small> <a rel=\"nofollow\" class=\"external free\" href=\"http://www.musopen.org/music/piece/1587\">http://www.musopen.org/music/piece/1587</a> </small><br>\n<p>The Musopen website requires all uploaders to \"represent and warrant that content uploaded to the site is in the public domain\" (see <a rel=\"nofollow\" class=\"external text\" href=\"https://musopen.org/faq/#id_entry_4\">FAQ #4</a>).\n</p><p><br>\nMusopen's own works (<small>\"Musopen Materials\" and \"Musopen Service\", not user content or public domain content</small>), <b>are fully copyrighted and may not be used freely</b> as stated in their <a rel=\"nofollow\" class=\"external text\" href=\"https://musopen.org/page/tos/\">Terms and Conditions of Use</a>.\n</p>\n</td></tr></tbody></table>",
+        "source": "commons-desc-page"
+       },
+       "Artist": {
+        "value": "<bdi><a href=\"https://en.wikipedia.org/wiki/en:Pyotr_Ilyich_Tchaikovsky\" class=\"extiw\" title=\"w:en:Pyotr Ilyich Tchaikovsky\"><span title=\"Russian composer (1840–1893)\">Pyotr Ilyich Tchaikovsky</span></a></bdi>",
+        "source": "commons-desc-page"
+       },
+       "LicenseShortName": {
+        "value": "Public domain",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "UsageTerms": {
+        "value": "Public domain",
+        "source": "commons-desc-page"
+       },
+       "AttributionRequired": {
+        "value": "false",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "Copyrighted": {
+        "value": "False",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "Restrictions": {
+        "value": "",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "License": {
+        "value": "pd",
+        "source": "commons-templates",
+        "hidden": ""
+       }
+      },
+      "mime": "application/ogg",
+      "derivatives": [
+       {
+        "src": "https://upload.wikimedia.org/wikipedia/commons/transcoded/e/e8/Tchaikovsky%2C_Symphony_No._6_in_B_minor%2C_Op._74%2C_%27Pathetique%27_-_IV._Finale_Adagio_lamentoso.ogg/Tchaikovsky%2C_Symphony_No._6_in_B_minor%2C_Op._74%2C_%27Pathetique%27_-_IV._Finale_Adagio_lamentoso.ogg.mp3",
+        "type": "audio/mpeg",
+        "transcodekey": "mp3",
+        "width": 0,
+        "height": 0,
+        "bandwidth": 171640
+       }
+      ]
+     }
+    ]
+   },
+   "22214285": {
+    "pageid": 22214285,
+    "ns": 6,
+    "title": "File:Tchaikovsky, Theme from Symphony No. 6 In B Minor, Op. 74, 'Pathetique' - I. Adagio, Allegro Non Troppo.ogg",
+    "imagerepository": "local",
+    "videoinfo": [
+     {
+      "size": 2389462,
+      "width": 0,
+      "height": 0,
+      "duration": 100.62036281179138,
+      "url": "https://upload.wikimedia.org/wikipedia/commons/b/be/Tchaikovsky%2C_Theme_from_Symphony_No._6_In_B_Minor%2C_Op._74%2C_%27Pathetique%27_-_I._Adagio%2C_Allegro_Non_Troppo.ogg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "descriptionurl": "https://commons.wikimedia.org/wiki/File:Tchaikovsky,_Theme_from_Symphony_No._6_In_B_Minor,_Op._74,_%27Pathetique%27_-_I._Adagio,_Allegro_Non_Troppo.ogg",
+      "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/22214285",
+      "extmetadata": {
+       "DateTime": {
+        "value": "2012-10-20 09:24:31",
+        "source": "mediawiki-metadata",
+        "hidden": ""
+       },
+       "ObjectName": {
+        "value": "Tchaikovsky, Theme from Symphony No. 6 In B Minor, Op. 74, 'Pathetique' - I. Adagio, Allegro Non Troppo",
+        "source": "mediawiki-metadata"
+       },
+       "CommonsMetadataExtension": {
+        "value": 1.2,
+        "source": "extension",
+        "hidden": ""
+       },
+       "Categories": {
+        "value": "Symphony No. 6 (Tchaikovsky)|CC-Zero|Musopen|Audio files of music by Pyotr Ilyich Tchaikovsky|Audio files of adagio (music)",
+        "source": "commons-categories",
+        "hidden": ""
+       },
+       "Assessments": {
+        "value": "",
+        "source": "commons-categories",
+        "hidden": ""
+       },
+       "ImageDescription": {
+        "value": "The romantic theme from the first movement of the <i>Pathétique</i>",
+        "source": "commons-desc-page"
+       },
+       "Credit": {
+        "value": "<table class=\"layouttemplate sourcetemplate\" style=\"width:100%; clear:both; text-align:center; margin:0.5em auto; box-sizing: border-box; padding: 0; border-spacing: 8px; background-color: var(--background-color-neutral-subtle, #f6f7f5); color: var(--color-base, #202122); border: var(--border-subtle, 1px solid #555555);\" dir=\"ltr\" lang=\"en\">\n<tbody><tr>\n<td align=\"left\"><span typeof=\"mw:File\"><a href=\"//commons.wikimedia.org/wiki/File:Musopen_logo.svg\" class=\"mw-file-description\"><img src=\"https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6b/Musopen_logo.svg/250px-Musopen_logo.svg.png?utm_source=commons.wikimedia.org&amp;utm_campaign=parser&amp;utm_content=thumbnail\" decoding=\"async\" loading=\"lazy\" width=\"150\" height=\"18\" class=\"mw-file-element\" srcset=\"https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6b/Musopen_logo.svg/330px-Musopen_logo.svg.png?utm_source=commons.wikimedia.org&amp;utm_campaign=parser&amp;utm_content=thumbnail 2x\" data-file-width=\"185\" data-file-height=\"22\"></a></span>\n</td>\n<td>This work comes from the non profit U.S. organization <a href=\"https://en.wikipedia.org/wiki/Musopen\" class=\"extiw\" title=\"w:Musopen\">Musopen</a> where it is available at the following link:<br><small> <a rel=\"nofollow\" class=\"external free\" href=\"http://www.musopen.org/music/piece/1587\">http://www.musopen.org/music/piece/1587</a> </small><br>\n<p>The Musopen website requires all uploaders to \"represent and warrant that content uploaded to the site is in the public domain\" (see <a rel=\"nofollow\" class=\"external text\" href=\"https://musopen.org/faq/#id_entry_4\">FAQ #4</a>).\n</p><p><br>\nMusopen's own works (<small>\"Musopen Materials\" and \"Musopen Service\", not user content or public domain content</small>), <b>are fully copyrighted and may not be used freely</b> as stated in their <a rel=\"nofollow\" class=\"external text\" href=\"https://musopen.org/page/tos/\">Terms and Conditions of Use</a>.\n</p>\n</td></tr></tbody></table>",
+        "source": "commons-desc-page"
+       },
+       "Artist": {
+        "value": "<bdi><a href=\"https://en.wikipedia.org/wiki/en:Pyotr_Ilyich_Tchaikovsky\" class=\"extiw\" title=\"w:en:Pyotr Ilyich Tchaikovsky\"><span title=\"Russian composer (1840–1893)\">Pyotr Ilyich Tchaikovsky</span></a></bdi>",
+        "source": "commons-desc-page"
+       },
+       "LicenseShortName": {
+        "value": "CC0",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "UsageTerms": {
+        "value": "Creative Commons Zero, Public Domain Dedication",
+        "source": "commons-desc-page"
+       },
+       "AttributionRequired": {
+        "value": "false",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "LicenseUrl": {
+        "value": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "source": "commons-desc-page"
+       },
+       "Copyrighted": {
+        "value": "True",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "Restrictions": {
+        "value": "",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "License": {
+        "value": "cc0",
+        "source": "commons-templates",
+        "hidden": ""
+       }
+      },
+      "mime": "application/ogg",
+      "derivatives": [
+       {
+        "src": "https://upload.wikimedia.org/wikipedia/commons/transcoded/b/be/Tchaikovsky%2C_Theme_from_Symphony_No._6_In_B_Minor%2C_Op._74%2C_%27Pathetique%27_-_I._Adagio%2C_Allegro_Non_Troppo.ogg/Tchaikovsky%2C_Theme_from_Symphony_No._6_In_B_Minor%2C_Op._74%2C_%27Pathetique%27_-_I._Adagio%2C_Allegro_Non_Troppo.ogg.mp3",
+        "type": "audio/mpeg",
+        "transcodekey": "mp3",
+        "width": 0,
+        "height": 0,
+        "bandwidth": 176640
+       }
+      ]
+     }
+    ]
+   },
+   "134016998": {
+    "pageid": 134016998,
+    "ns": 6,
+    "title": "File:Tchaikovsky Old French Song.webm",
+    "imagerepository": "local",
+    "videoinfo": [
+     {
+      "size": 13533230,
+      "width": 1280,
+      "height": 720,
+      "duration": 104.107,
+      "url": "https://upload.wikimedia.org/wikipedia/commons/6/6c/Tchaikovsky_Old_French_Song.webm?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+      "descriptionurl": "https://commons.wikimedia.org/wiki/File:Tchaikovsky_Old_French_Song.webm",
+      "descriptionshorturl": "https://commons.wikimedia.org/wiki/Special:Redirect/page/134016998",
+      "extmetadata": {
+       "DateTime": {
+        "value": "2023-07-06 12:18:51",
+        "source": "mediawiki-metadata",
+        "hidden": ""
+       },
+       "ObjectName": {
+        "value": "Tchaikovsky Old French Song",
+        "source": "mediawiki-metadata"
+       },
+       "CommonsMetadataExtension": {
+        "value": 1.2,
+        "source": "extension",
+        "hidden": ""
+       },
+       "Categories": {
+        "value": "Self-published work|Audio files of music by Pyotr Ilyich Tchaikovsky|Piano music composed by Pyotr Ilyich Tchaikovsky",
+        "source": "commons-categories",
+        "hidden": ""
+       },
+       "Assessments": {
+        "value": "",
+        "source": "commons-categories",
+        "hidden": ""
+       },
+       "ImageDescription": {
+        "value": "\"Old French Song\", No. 16 from <a href=\"//commons.wikimedia.org/wiki/Tchaikovsky\" class=\"mw-redirect\" title=\"Tchaikovsky\">Tchaikovsky</a>'s Op. 39 <i>Album pour enfants</i>, played by <a href=\"//commons.wikimedia.org/wiki/User:ABAL1412\" title=\"User:ABAL1412\">ABAL1412</a>.",
+        "source": "commons-desc-page"
+       },
+       "DateTimeOriginal": {
+        "value": "2023-07-03",
+        "source": "commons-desc-page"
+       },
+       "Credit": {
+        "value": "<span class=\"int-own-work\" lang=\"en\">Own work</span>",
+        "source": "commons-desc-page"
+       },
+       "Artist": {
+        "value": "<a href=\"//commons.wikimedia.org/wiki/User:ABAL1412\" title=\"User:ABAL1412\">ABAL1412</a>",
+        "source": "commons-desc-page"
+       },
+       "Permission": {
+        "value": "Only use this file on <a href=\"https://en.wikipedia.org/wiki/Wikimedia_Foundation\" class=\"extiw\" title=\"en:Wikimedia Foundation\">Wikimedia Foundation</a>'s Projects. Please don't upload it to other websites without my permission.",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "LicenseShortName": {
+        "value": "CC BY-SA 4.0",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "UsageTerms": {
+        "value": "Creative Commons Attribution-Share Alike 4.0",
+        "source": "commons-desc-page"
+       },
+       "AttributionRequired": {
+        "value": "true",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "LicenseUrl": {
+        "value": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "commons-desc-page"
+       },
+       "Copyrighted": {
+        "value": "True",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "Restrictions": {
+        "value": "",
+        "source": "commons-desc-page",
+        "hidden": ""
+       },
+       "License": {
+        "value": "cc-by-sa-4.0",
+        "source": "commons-templates",
+        "hidden": ""
+       }
+      },
+      "mime": "video/webm",
+      "derivatives": [
+       {
+        "src": "https://upload.wikimedia.org/wikipedia/commons/transcoded/6/6c/Tchaikovsky_Old_French_Song.webm/Tchaikovsky_Old_French_Song.webm.240p.vp9.webm",
+        "type": "video/webm; codecs=\"vp9, opus\"",
+        "transcodekey": "240p.vp9.webm",
+        "width": 426,
+        "height": 240,
+        "bandwidth": 261872
+       },
+       {
+        "src": "https://upload.wikimedia.org/wikipedia/commons/transcoded/6/6c/Tchaikovsky_Old_French_Song.webm/Tchaikovsky_Old_French_Song.webm.360p.mpeg4.mov",
+        "type": "video/quicktime; codecs=\"mp4v\"",
+        "transcodekey": "360p.mpeg4.mov",
+        "width": 640,
+        "height": 360,
+        "bandwidth": 1076208
+       },
+       {
+        "src": "https://upload.wikimedia.org/wikipedia/commons/transcoded/6/6c/Tchaikovsky_Old_French_Song.webm/Tchaikovsky_Old_French_Song.webm.480p.vp9.webm",
+        "type": "video/webm; codecs=\"vp9, opus\"",
+        "transcodekey": "480p.vp9.webm",
+        "width": 854,
+        "height": 480,
+        "bandwidth": 517384
+       }
+      ]
+     }
+    ]
+   }
+  }
+ }
+}
