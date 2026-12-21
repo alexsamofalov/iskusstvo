@@ -47,12 +47,15 @@ export const artists = pgTable(
     popularity: integer('popularity'),
     /** Place on the scraped list of the world's top painters, 1 first; null when not on it. */
     topRank: integer('top_rank'),
+    /** Place on the scraped list of the top classical composers, 1 first; null when not on it. */
+    composerRank: integer('composer_rank'),
     ...enrichmentColumns(),
     ...timestamps(),
   },
   (t) => [
     uniqueIndex('artists_slug_key').on(t.slug),
     index('artists_top_rank_idx').on(t.topRank),
+    index('artists_composer_rank_idx').on(t.composerRank),
     ...wikidataRules('artists', t.wikidataId),
     check(
       'artists_years_check',

@@ -34,8 +34,10 @@ import {
 } from '../shared/graphql/common.mapper.js';
 import { Keyword, Language, Term } from '../shared/graphql/common.model.js';
 import { MOODS } from '../shared/links.js';
-import { toTrackModel } from './music-track.mapper.js';
+import { toAlbumModel, toTrackModel } from './music-track.mapper.js';
 import {
+  MusicAlbumConnection,
+  MusicAlbumModel,
   MusicTrackConnection,
   MusicTrackFilter,
   MusicTrackModel,
@@ -78,6 +80,7 @@ export class MusicTracksResolver {
       after: pageArgs(first, after),
       filter: {
         artist: filter?.artist ?? undefined,
+        album: filter?.album ?? undefined,
         style: filter?.style ?? undefined,
         genre: filter?.genre ?? undefined,
         keyword: filter?.keyword ?? undefined,
@@ -183,6 +186,78 @@ export class MusicTracksResolver {
     const row = await this.media
       .for(ctx, track.locale)
       .images.load(track.imageId);
+    return row ? toImageModel(row, this.publicDisk) : null;
+  }
+
+  @ResolveField(() => MusicAlbumModel, {
+    nullable: true,
+    description: 'The album it is on; see position',
+  })
+  async album(
+    @Parent() track: MusicTrackModel,
+    @Context() ctx: object,
+  ): Promise<MusicAlbumModel | null> {
+    if (!track.albumId) return null;
+    const row = await this.loaders
+      .for(ctx, track.locale)
+      .albums.load(track.albumId);
+    return row ? toAlbumModel(row, track.locale) : null;
+  }
+}
+
+@Resolver(() => MusicAlbumModel)
+export class MusicAlbumsResolver {
+  constructor(
+    private readonly music: MusicRepository,
+    private readonly loaders: MusicLoaders,
+    private readonly media: MediaLoaders,
+    @InjectDisk(PUBLIC_DISK) private readonly publicDisk: StorageDisk,
+  ) {}
+
+  @Query(() => MusicAlbumModel, { nullable: true })
+  async musicAlbum(
+    @Args('slug') slug: string,
+    @Args('locale', LOCALE_ARG) locale: string,
+  ): Promise<MusicAlbumModel | null> {
+    const row = await this.music.findAlbumBySlug(slug, checkLocale(locale));
+    return row ? toAlbumModel(row, locale) : null;
+  }
+
+  @Query(() => MusicAlbumConnection)
+  async musicAlbums(
+    @Args('first', { type: () => Int, defaultValue: 20 }) first: number,
+    @Args('after', { type: () => String, nullable: true })
+    after: string | null,
+    @Args('locale', LOCALE_ARG) locale: string,
+  ): Promise<MusicAlbumConnection> {
+    const page = await this.music.listAlbums({
+      first,
+      after: pageArgs(first, after),
+      locale: checkLocale(locale),
+    });
+    return toConnection(
+      page.items.map((row) => toAlbumModel(row, locale)),
+      page.hasNextPage,
+    );
+  }
+
+  @ResolveField(() => [MusicTrackModel], { description: 'In album order' })
+  async tracks(@Parent() album: MusicAlbumModel, @Context() ctx: object) {
+    const rows = await this.loaders
+      .for(ctx, album.locale)
+      .byAlbum.load(album.id);
+    return rows.map((row) => toTrackModel(row, album.locale));
+  }
+
+  @ResolveField(() => ImageModel, { nullable: true, description: 'Cover art' })
+  async cover(
+    @Parent() album: MusicAlbumModel,
+    @Context() ctx: object,
+  ): Promise<ImageModel | null> {
+    if (!album.imageId) return null;
+    const row = await this.media
+      .for(ctx, album.locale)
+      .images.load(album.imageId);
     return row ? toImageModel(row, this.publicDisk) : null;
   }
 }

@@ -148,6 +148,13 @@
       "when": 1797888395817,
       "tag": "0020_audio_rights",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1797888611830,
+      "tag": "0021_music_albums",
+      "breakpoints": true
     }
   ]
 }

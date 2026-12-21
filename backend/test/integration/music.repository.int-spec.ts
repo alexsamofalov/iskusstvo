@@ -32,6 +32,7 @@ describe('MusicRepository (Postgres)', () => {
     await app?.close();
   });
 
+  const NO_ALBUM = '00000000-0000-7000-8000-000000000000';
   const slugs = (items: { slug: string }[]) => items.map((i) => i.slug);
 
   it('localizes titles and texts: requested locale, else English, else the slug', async () => {
@@ -158,5 +159,46 @@ describe('MusicRepository (Postgres)', () => {
       locale: 'en',
     });
     expect(page.items.map((t) => t.id)).toEqual([data.tracks.waltz.id]);
+  });
+
+  it('albums: localized, listed newest first, tracks in album order', async () => {
+    expect(
+      await music.findAlbumBySlug('at-yasnaya-polyana', 'ru'),
+    ).toMatchObject({
+      title: 'At Yasnaya Polyana',
+      yearFrom: 1849,
+      imageId: catalog.images.pearlImage.id,
+    });
+    expect(await music.findAlbumBySlug('nope', 'en')).toBeUndefined();
+    const page = await music.listAlbums({ first: 5, locale: 'en' });
+    expect(slugs(page.items)).toEqual(['at-yasnaya-polyana']);
+    expect(page.hasNextPage).toBe(false);
+
+    const byAlbum = await music.tracksByAlbum([data.album.id, NO_ALBUM], 'en');
+    expect(slugs(byAlbum.get(data.album.id)!)).toEqual([
+      'volga-boatmen',
+      'waltz-in-f',
+    ]);
+    expect(byAlbum.get(NO_ALBUM)).toEqual([]);
+    const byId = await music.albumsById([data.album.id], 'en');
+    expect(byId.get(data.album.id)?.slug).toBe('at-yasnaya-polyana');
+  });
+
+  it('filters tracks by album', async () => {
+    const page = await music.listTracks({
+      first: 10,
+      filter: { album: 'at-yasnaya-polyana' },
+      locale: 'en',
+    });
+    expect(slugs(page.items)).toEqual(['volga-boatmen', 'waltz-in-f']);
+    expect(
+      (
+        await music.listTracks({
+          first: 10,
+          filter: { album: 'nope' },
+          locale: 'en',
+        })
+      ).items,
+    ).toEqual([]);
   });
 });

@@ -428,8 +428,42 @@ type Museum {
   wikidataId: String
 }
 
+"""Tracks released or recorded together"""
+type MusicAlbum {
+  """Cover art"""
+  cover: Image
+  description: String
+  id: ID!
+
+  """Stable, language-neutral, for URLs"""
+  slug: String!
+
+  """In the requested locale, else English, else the slug"""
+  title: String!
+
+  """In album order"""
+  tracks: [MusicTrack!]!
+
+  """When it was recorded or released; null when undated"""
+  year: YearRange
+}
+
+"""Newest first, cursor-based (Relay connection)"""
+type MusicAlbumConnection {
+  edges: [MusicAlbumEdge!]!
+  pageInfo: PageInfo!
+}
+
+type MusicAlbumEdge {
+  cursor: String!
+  node: MusicAlbum!
+}
+
 """A piece of music: a song, a movement, a recording"""
 type MusicTrack {
+  """The album it is on; see position"""
+  album: MusicAlbum
+
   """In credit order"""
   artists: [Artist!]!
 
@@ -456,6 +490,9 @@ type MusicTrack {
   """The moods it conveys, by English name"""
   moods: [Term!]!
 
+  """Its place on its album, 1 first"""
+  position: Int
+
   """Stable, language-neutral, for URLs"""
   slug: String!
   styles: [Style!]!
@@ -480,6 +517,9 @@ type MusicTrackEdge {
 
 """Every field narrows the list (AND); values are slugs"""
 input MusicTrackFilter {
+  """Album slug"""
+  album: String
+
   """Artist slug"""
   artist: String
 
@@ -765,6 +805,18 @@ type Query {
     """ISO 639-1 code for names and texts; English is the fallback"""
     locale: String! = "en"
   ): [Museum!]!
+  musicAlbum(
+    """ISO 639-1 code for names and texts; English is the fallback"""
+    locale: String! = "en"
+    slug: String!
+  ): MusicAlbum
+  musicAlbums(
+    after: String
+    first: Int! = 20
+
+    """ISO 639-1 code for names and texts; English is the fallback"""
+    locale: String! = "en"
+  ): MusicAlbumConnection!
 
   """Music genres by English name"""
   musicGenres(

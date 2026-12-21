@@ -1,12 +1,22 @@
 import {
+  check,
   index,
   pgTable,
+  smallint,
   primaryKey,
   text,
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { id, timestamps, yearColumns, yearRules, link } from './columns.js';
+import { sql } from 'drizzle-orm';
+import {
+  id,
+  timestamps,
+  yearColumns,
+  yearRules,
+  link,
+  sources,
+} from './columns.js';
 import { audioUploads, imageUploads } from './uploads.js';
 import {
   languages,
@@ -18,7 +28,37 @@ import {
 } from './lookups.js';
 import { credits } from './artists.js';
 
-/** A piece of music: a song, a movement, a recording. Albums come later. */
+/** A set of tracks released or recorded together: a disc, a recording of a whole work. */
+export const musicAlbums = pgTable(
+  'music_albums',
+  {
+    id: id(),
+    slug: text('slug').notNull(),
+    /** When it was recorded or released. */
+    ...yearColumns(),
+    /** Cover art. */
+    imageId: uuid('image_id').references(() => imageUploads.id),
+    ...timestamps(),
+  },
+  (t) => [
+    uniqueIndex('music_albums_slug_key').on(t.slug),
+    ...yearRules('music_albums', t),
+  ],
+);
+
+const album = { column: 'album_id', ref: () => musicAlbums.id };
+export const musicAlbumTranslations = translations(
+  'music_album_translations',
+  album,
+  {
+    title: text('title').notNull(),
+    description: text('description'),
+  },
+);
+/** Where the album was found: archive (an Internet Archive item)… */
+export const musicAlbumSources = sources('music_album_sources', album);
+
+/** A piece of music: a song, a movement, a recording. */
 export const musicTracks = pgTable(
   'music_tracks',
   {
@@ -30,11 +70,19 @@ export const musicTracks = pgTable(
     audioId: uuid('audio_id').references(() => audioUploads.id),
     /** Cover art; tracks of one album can share it. */
     imageId: uuid('image_id').references(() => imageUploads.id),
+    /** The album it is on, if any; the album going takes the link, not the track. */
+    albumId: uuid('album_id').references(() => musicAlbums.id, {
+      onDelete: 'set null',
+    }),
+    /** Its place on the album, 1 first. */
+    albumPosition: smallint('album_position'),
     ...timestamps(),
   },
   (t) => [
     uniqueIndex('music_tracks_slug_key').on(t.slug),
     uniqueIndex('music_tracks_audio_id_key').on(t.audioId),
+    index('music_tracks_album_id_idx').on(t.albumId, t.albumPosition),
+    check('music_tracks_album_position_check', sql`${t.albumPosition} > 0`),
     ...yearRules('music_tracks', t),
   ],
 );
@@ -85,7 +133,11 @@ export const musicTrackLanguages = pgTable(
   ],
 );
 
-/** Who made it: composer, performers… */
+/** Who made it: the composer first. */
 export const musicTrackArtists = credits('music_track_artists', track);
 
+/** Where the track was found: commons, archive, wikidata (the work)… */
+export const musicTrackSources = sources('music_track_sources', track);
+
 export type MusicTrack = typeof musicTracks.$inferSelect;
+export type MusicAlbum = typeof musicAlbums.$inferSelect;

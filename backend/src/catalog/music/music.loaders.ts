@@ -1,7 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import type { CatalogLanguage } from '../shared/catalog.types.js';
 import { batch, RequestLoaders } from '../shared/request-loaders.js';
-import { MusicRepository, type LocalizedTrack } from './music.repository.js';
+import {
+  MusicRepository,
+  type LocalizedAlbum,
+  type LocalizedTrack,
+} from './music.repository.js';
 
 function createMusicLoaders(repo: MusicRepository, locale: string) {
   return {
@@ -9,6 +13,15 @@ function createMusicLoaders(repo: MusicRepository, locale: string) {
     byArtist: batch<LocalizedTrack[]>(
       (ids) => repo.tracksByArtist(ids, locale),
       [],
+    ),
+    /** Keyed by album id. */
+    byAlbum: batch<LocalizedTrack[]>(
+      (ids) => repo.tracksByAlbum(ids, locale),
+      [],
+    ),
+    albums: batch<LocalizedAlbum | null>(
+      (ids) => repo.albumsById(ids, locale),
+      null,
     ),
     languages: batch<CatalogLanguage[]>(
       (ids) => repo.languagesByTrack(ids),

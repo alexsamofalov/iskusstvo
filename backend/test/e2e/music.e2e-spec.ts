@@ -170,6 +170,50 @@ describe('Music GraphQL API (real Postgres)', () => {
     });
   });
 
+  it('returns an album with its cover and tracks in order, and a track’s album', async () => {
+    const res = await gql<{
+      musicAlbum: Record<string, unknown>;
+      musicAlbums: { edges: { node: { slug: string } }[] };
+      musicTrack: { position: number; album: { slug: string } };
+      musicTracks: { edges: { node: { slug: string } }[] };
+    }>(
+      `{
+        musicAlbum(slug: "at-yasnaya-polyana", locale: "ru") {
+          slug title year { from to }
+          cover { width }
+          tracks { slug title position }
+        }
+        musicAlbums(first: 5) { edges { node { slug } } }
+        musicTrack(slug: "waltz-in-f") { position album { slug } }
+        musicTracks(filter: { album: "at-yasnaya-polyana" }) {
+          edges { node { slug } }
+        }
+      }`,
+    );
+    expect(res.errors).toBeUndefined();
+    expect(res.data!.musicAlbum).toEqual({
+      slug: 'at-yasnaya-polyana',
+      title: 'At Yasnaya Polyana', // no ru title: English
+      year: { from: 1849, to: 1849 },
+      cover: { width: expect.any(Number) },
+      tracks: [
+        { slug: 'volga-boatmen', title: 'Эй, ухнем', position: 1 },
+        { slug: 'waltz-in-f', title: 'Вальс фа мажор', position: 2 },
+      ],
+    });
+    expect(res.data!.musicAlbums.edges.map((e) => e.node.slug)).toEqual([
+      'at-yasnaya-polyana',
+    ]);
+    expect(res.data!.musicTrack).toEqual({
+      position: 2,
+      album: { slug: 'at-yasnaya-polyana' },
+    });
+    expect(res.data!.musicTracks.edges.map((e) => e.node.slug)).toEqual([
+      'volga-boatmen',
+      'waltz-in-f',
+    ]);
+  });
+
   it('answers null for an unknown track', async () => {
     const res = await gql<{ musicTrack: null }>(
       `{ musicTrack(slug: "nope") { slug } }`,
