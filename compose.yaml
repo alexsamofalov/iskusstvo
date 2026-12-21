@@ -16,6 +16,10 @@ x-backend-env: &backend-env
   ADMIN_API_KEY: ${ADMIN_API_KEY}
   # Empty = telemetry off. `make obs` starts Grafana LGTM and sets it to http://otel-lgtm:4318.
   OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+  # Who scrapes and downloads: museums and Wikimedia ask for a contact, e.g.
+  # "iskusstvo-catalog/0.1 (you@example.com)". Without one, Wikimedia throttles hard.
+  SCRAPER_USER_AGENT: ${SCRAPER_USER_AGENT:-iskusstvo-catalog/0.1}
+  IMAGE_IMPORT_USER_AGENT: ${IMAGE_IMPORT_USER_AGENT:-iskusstvo-image-importer/0.1}
 
 x-backend-build: &backend-build
   context: ./backend
@@ -247,8 +251,10 @@ services:
     environment:
       <<: *backend-env
       OTEL_SERVICE_NAME: worker
-      # sharp/libvips + zlib + DNS use libuv's pool; 4 = Node's default, stated explicitly.
-      UV_THREADPOOL_SIZE: 4
+      # Images processed at once. The CPU and memory limits below are sized for it.
+      IMAGE_WORKER_CONCURRENCY: 4
+      # sharp/libvips + zlib + DNS use libuv's pool: one thread per image in flight, plus two.
+      UV_THREADPOOL_SIZE: 6
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3001/health/ready"]
       interval: 10s
@@ -257,9 +263,9 @@ services:
       start_period: 90s
     deploy:
       resources:
-        # AVIF encoding is CPU-bound: 2 CPUs for IMAGE_WORKER_CONCURRENCY=2. Memory covers
-        # 2 images in flight (~0.4 GB each at 2560 px) plus the dev TypeScript watcher.
-        limits: { cpus: "2", memory: 2g }
+        # AVIF encoding is CPU-bound: 4 CPUs for IMAGE_WORKER_CONCURRENCY=4. Memory covers
+        # 4 images in flight (~0.4 GB each at 2560 px) plus the dev TypeScript watcher.
+        limits: { cpus: "4", memory: 3g }
     depends_on:
       migrate: { condition: service_completed_successfully }
       redis: { condition: service_healthy }
