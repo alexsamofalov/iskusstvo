@@ -1,0 +1,90 @@
+{
+  "objectID": 335536,
+  "isHighlight": false,
+  "accessionNumber": "62.151",
+  "accessionYear": "1962",
+  "isPublicDomain": true,
+  "primaryImage": "https://images.metmuseum.org/CRDImages/dp/original/DP108506.jpg",
+  "primaryImageSmall": "https://images.metmuseum.org/CRDImages/dp/web-large/DP108506.jpg",
+  "additionalImages": [],
+  "constituents": [
+    {
+      "constituentID": 161947,
+      "role": "Artist",
+      "name": "Vincent van Gogh",
+      "constituentULAN_URL": "http://vocab.getty.edu/page/ulan/500115588",
+      "constituentWikidata_URL": "https://www.wikidata.org/wiki/Q5582",
+      "gender": ""
+    }
+  ],
+  "department": "Drawings and Prints",
+  "objectName": "Drawing",
+  "title": "The Zouave",
+  "culture": "",
+  "period": "",
+  "dynasty": "",
+  "reign": "",
+  "portfolio": "",
+  "artistRole": "Artist",
+  "artistPrefix": "",
+  "artistDisplayName": "Vincent van Gogh",
+  "artistDisplayBio": "Dutch, Zundert 1853–1890 Auvers-sur-Oise",
+  "artistSuffix": "",
+  "artistAlphaSort": "Gogh, Vincent van",
+  "artistNationality": "Dutch",
+  "artistBeginDate": "1853",
+  "artistEndDate": "1890",
+  "artistGender": "",
+  "artistWikidata_URL": "https://www.wikidata.org/wiki/Q5582",
+  "artistULAN_URL": "http://vocab.getty.edu/page/ulan/500115588",
+  "objectDate": "ca. June 20, 1888",
+  "objectBeginDate": 1888,
+  "objectEndDate": 1888,
+  "medium": "Reed pen and brown ink, wax crayon and watercolor, over graphite on wove paper",
+  "dimensions": "12 3/8 x 9 5/16 in.  (31.5 x 23.6 cm)",
+  "measurements": [
+    {
+      "elementName": "Overall",
+      "elementDescription": null,
+      "elementMeasurements": { "Height": 31.5, "Width": 23.6 }
+    }
+  ],
+  "creditLine": "Gift of Emanie Philips, 1962",
+  "geographyType": "",
+  "city": "",
+  "state": "",
+  "county": "",
+  "country": "",
+  "region": "",
+  "subregion": "",
+  "locale": "",
+  "locus": "",
+  "excavation": "",
+  "river": "",
+  "classification": "Drawings",
+  "rightsAndReproduction": "",
+  "linkResource": "",
+  "metadataDate": "2026-08-29T04:58:56.01Z",
+  "repository": "Metropolitan Museum of Art, New York, NY",
+  "objectURL": "https://www.metmuseum.org/art/collection/search/335536",
+  "tags": [
+    {
+      "term": "Soldiers",
+      "AAT_URL": "http://vocab.getty.edu/page/aat/300185678",
+      "Wikidata_URL": "https://www.wikidata.org/wiki/Q4991371"
+    },
+    {
+      "term": "Men",
+      "AAT_URL": "http://vocab.getty.edu/page/aat/300025928",
+      "Wikidata_URL": "https://www.wikidata.org/wiki/Q8441"
+    },
+    {
+      "term": "Portraits",
+      "AAT_URL": "http://vocab.getty.edu/page/aat/300015637",
+      "Wikidata_URL": "https://www.wikidata.org/wiki/Q134307"
+    }
+  ],
+  "objectWikidata_URL": "https://www.wikidata.org/wiki/Q26221327",
+  "isTimelineWork": true,
+  "GalleryNumber": ""
+}

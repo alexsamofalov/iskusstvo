@@ -12,6 +12,12 @@ type Artist {
   """In display order"""
   images: [Image!]!
 
+  """Artists this one influenced"""
+  influenced: [Artist!]!
+
+  """Artists who influenced this one"""
+  influencedBy: [Artist!]!
+
   """By name; weights belong to paintings"""
   keywords: [Term!]!
 
@@ -38,7 +44,24 @@ type Artist {
 
   """Stable, language-neutral, for URLs"""
   slug: String!
+
+  """Where its data came from, by source"""
+  sources: [Source!]!
+
+  """Who this artist taught"""
+  students: [Artist!]!
   styles: [Style!]!
+
+  """Who taught this artist"""
+  teachers: [Artist!]!
+
+  """
+  Place on the list of the world's top painters (1 first), by Wikipedia coverage
+  """
+  topRank: Int
+
+  """Wikidata item id, e.g. Q5582"""
+  wikidataId: String
 }
 
 """Newest first, cursor-based (Relay connection)"""
@@ -185,6 +208,12 @@ A date-time string at UTC, such as 2019-12-03T09:54:33Z, compliant with the date
 """
 scalar DateTime
 
+"""Unframed size; either side may be unknown"""
+type Dimensions {
+  heightCm: Float
+  widthCm: Float
+}
+
 """An imported book file (pdf or epub)"""
 type Document {
   dateAdd: DateTime!
@@ -221,6 +250,10 @@ enum DocumentStatus {
 }
 
 type Image {
+  """
+  Who to credit, e.g. "The Metropolitan Museum of Art"
+  """
+  credit: String
   dateAdd: DateTime!
 
   """Dominant color, #rrggbb: paint it while the image loads"""
@@ -236,6 +269,9 @@ type Image {
   height: Int
   id: ID!
 
+  """Null when not recorded (images added by hand)"""
+  license: ImageLicense
+
   """Normalized source URL (unique)"""
   originalUrl: String!
 
@@ -246,6 +282,9 @@ type Image {
 
   """width / height"""
   ratio: Float
+
+  """The source's page for the image"""
+  sourcePageUrl: String
   status: ImageStatus!
   urls: ImageUrls!
   width: Int
@@ -264,6 +303,15 @@ type ImageEdge {
   """Opaque cursor: pass it as `after` to continue from here"""
   cursor: String!
   node: Image!
+}
+
+"""Reuse terms of the source image"""
+enum ImageLicense {
+  """Dedicated to the public domain (CC0 1.0)"""
+  CC0
+
+  """Public domain"""
+  PD
 }
 
 """Processing state of an imported image"""
@@ -355,6 +403,18 @@ input LiteraryWorkFilter {
   """
   yearFrom: Int
   yearTo: Int
+}
+
+"""A museum or collection that keeps paintings"""
+type Museum {
+  country: Term
+
+  """In the requested locale, else English"""
+  name: String!
+  slug: String!
+
+  """Wikidata item id, e.g. Q160236"""
+  wikidataId: String
 }
 
 """A piece of music: a song, a movement, a recording"""
@@ -507,19 +567,39 @@ type Painting {
   """In credit order; empty for anonymous works"""
   artists: [Artist!]!
   description: String
+
+  """Null when the size is unknown"""
+  dimensions: Dimensions
   id: ID!
   image: Image
+
+  """
+  The museum's number for it, e.g. "29.100.5"
+  """
+  inventoryNumber: String
 
   """Heaviest first"""
   keywords: [Keyword!]!
 
+  """What it is made of, e.g. "Oil on canvas"; localized like the name"""
+  medium: String
+
   """The moods it conveys, by English name"""
   moods: [Term!]!
+
+  """Where it is kept"""
+  museum: Museum
 
   """In the requested locale, else English, else the slug"""
   name: String!
   slug: String!
+
+  """Where its data came from, by source"""
+  sources: [Source!]!
   styles: [Style!]!
+
+  """Wikidata item id, e.g. Q45585"""
+  wikidataId: String
 
   """Null when undated"""
   year: YearRange
@@ -546,6 +626,9 @@ input PaintingFilter {
   Mood slug, e.g. "calm"
   """
   mood: String
+
+  """Museum slug: the paintings it keeps"""
+  museum: String
   style: String
 
   """
@@ -666,6 +749,12 @@ type Query {
     locale: String! = "en"
   ): [Term!]!
 
+  """Museums by English name; filter paintings by one"""
+  museums(
+    """ISO 639-1 code for names and texts; English is the fallback"""
+    locale: String! = "en"
+  ): [Museum!]!
+
   """Music genres by English name"""
   musicGenres(
     """ISO 639-1 code for names and texts; English is the fallback"""
@@ -733,6 +822,20 @@ type Query {
     """ISO 639-1 code for names and texts; English is the fallback"""
     locale: String! = "en"
   ): [Style!]!
+}
+
+"""
+A record this data came from: a Wikidata item, a museum object, a Wikipedia article…
+"""
+type Source {
+  """The id in that source: Q5582, 436535, "en:Vincent van Gogh"…"""
+  externalId: String!
+
+  """wikidata, wikipedia, met, artic, cleveland, rijksmuseum, nga, claude…"""
+  source: String!
+
+  """Its page, for people"""
+  url: String
 }
 
 """An artistic style or movement, named in the requested locale"""

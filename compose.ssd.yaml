@@ -1,0 +1,14 @@
+# Images on an external drive: S3 storage (RustFS) keeps its data in S3_DATA_DIR instead of the
+# s3data volume on the internal disk. Turn it on in .env:
+#   COMPOSE_FILE=compose.yaml:compose.ssd.yaml
+#   S3_DATA_DIR=/Volumes/iskusstvo-data/s3
+# The folder must exist: with the drive unplugged, s3 refuses to start instead of starting
+# empty on the internal disk. `make ssd` mounts the drive's disk image (see README).
+services:
+  s3:
+    volumes:
+      - type: bind
+        source: ${S3_DATA_DIR:?set S3_DATA_DIR to the S3 data folder on the external drive}
+        target: /data
+        bind:
+          create_host_path: false

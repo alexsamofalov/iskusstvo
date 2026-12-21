@@ -12,7 +12,15 @@ export function toPaintingModel(
     name: row.name,
     description: row.description,
     year: yearRange(row),
+    medium: row.medium,
+    dimensions:
+      row.widthCm === null && row.heightCm === null
+        ? null
+        : { widthCm: row.widthCm, heightCm: row.heightCm },
+    inventoryNumber: row.inventoryNumber,
+    wikidataId: row.wikidataId,
     imageId: row.imageId,
+    museumId: row.museumId,
     locale,
   };
 }

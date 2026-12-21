@@ -1,0 +1,25 @@
+{
+  "@context": "https://linked.art/ns/v1/search.json",
+  "id": "https://data.rijksmuseum.nl/search/collection?creator=Vincent+van+Gogh&type=painting&imageAvailable=true",
+  "type": "OrderedCollectionPage",
+  "partOf": {
+    "id": "https://data.rijksmuseum.nl/search/collection?creator=Vincent+van+Gogh&type=painting&imageAvailable=true",
+    "type": "OrderedCollection",
+    "totalItems": 5,
+    "first": {
+      "id": "https://data.rijksmuseum.nl/search/collection?creator=Vincent+van+Gogh&type=painting&imageAvailable=true",
+      "type": "OrderedCollectionPage"
+    },
+    "last": {
+      "id": "https://data.rijksmuseum.nl/search/collection?creator=Vincent+van+Gogh&type=painting&imageAvailable=true",
+      "type": "OrderedCollectionPage"
+    }
+  },
+  "orderedItems": [
+    { "id": "https://id.rijksmuseum.nl/200109305", "type": "HumanMadeObject" },
+    { "id": "https://id.rijksmuseum.nl/200109794", "type": "HumanMadeObject" },
+    { "id": "https://id.rijksmuseum.nl/200672685", "type": "HumanMadeObject" },
+    { "id": "https://id.rijksmuseum.nl/200672686", "type": "HumanMadeObject" },
+    { "id": "https://id.rijksmuseum.nl/200672687", "type": "HumanMadeObject" }
+  ]
+}

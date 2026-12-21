@@ -6,7 +6,11 @@ import {
   type DbExecutor,
   type Transaction,
 } from '../db/db.module.js';
-import { imageUploads, type ImageUpload } from '../db/schema/index.js';
+import {
+  imageUploads,
+  type ImageLicense,
+  type ImageUpload,
+} from '../db/schema/index.js';
 
 /** Everything an alias copies from the image it duplicates. */
 export interface ImageAssets {
@@ -24,6 +28,13 @@ export interface ImageAssets {
 
 export interface ReadyImageData extends ImageAssets {
   contentSha256: string;
+}
+
+/** The reuse terms a source gives for an image. */
+export interface ImageRights {
+  license: ImageLicense;
+  credit?: string;
+  sourcePageUrl?: string;
 }
 
 /** Position in the newest-first listing; the next page starts strictly after it. */
@@ -84,6 +95,18 @@ export class ImagesRepository {
       .onConflictDoNothing({ target: imageUploads.originalUrl })
       .returning();
     return row;
+  }
+
+  /** Records the reuse terms of an image that has none yet (the first source to say wins). */
+  async setRightsIfMissing(id: string, rights: ImageRights): Promise<void> {
+    await this.db
+      .update(imageUploads)
+      .set({
+        license: rights.license,
+        credit: rights.credit ?? null,
+        sourcePageUrl: rights.sourcePageUrl ?? null,
+      })
+      .where(and(eq(imageUploads.id, id), isNull(imageUploads.license)));
   }
 
   async findById(id: string): Promise<ImageUpload | undefined> {

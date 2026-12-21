@@ -3,6 +3,7 @@ import { and, asc, desc, eq, inArray, lt, sql } from 'drizzle-orm';
 import type { PgColumn } from 'drizzle-orm/pg-core';
 import { DRIZZLE, type Database } from '../../db/db.module.js';
 import {
+  museums,
   paintingArtists,
   paintings,
   paintingTranslations,
@@ -24,6 +25,7 @@ import {
 export interface LocalizedPainting extends Painting {
   name: string;
   description: string | null;
+  medium: string | null;
 }
 
 export interface PaintingFilter {
@@ -33,6 +35,8 @@ export interface PaintingFilter {
   keyword?: string;
   /** Mood slug. */
   mood?: string;
+  /** Museum slug. */
+  museum?: string;
   /** Paintings whose year range overlaps [yearFrom, yearTo]; either end may be open. */
   yearFrom?: number;
   yearTo?: number;
@@ -56,6 +60,7 @@ export class PaintingsRepository {
         ...extra,
         name: l.label('name'),
         description: l.text('description'),
+        medium: l.text('medium'),
       }),
     );
   }
@@ -85,6 +90,15 @@ export class PaintingsRepository {
           linkedTo(this.db, paintings.id, MOODS.painting, filter.mood),
           creditedTo(this.db, paintings.id, 'painting', filter.artist),
           yearsOverlap(paintings, filter.yearFrom, filter.yearTo),
+          filter.museum === undefined
+            ? undefined
+            : inArray(
+                paintings.museumId,
+                this.db
+                  .select({ id: museums.id })
+                  .from(museums)
+                  .where(eq(museums.slug, filter.museum)),
+              ),
         ),
       )
       .orderBy(desc(paintings.id))

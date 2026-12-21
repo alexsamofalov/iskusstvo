@@ -8,6 +8,7 @@ import {
 } from '@nestjs/graphql';
 import {
   imageUploadStatus,
+  type ImageLicense as ImageLicenseValue,
   type ImageUploadStatus,
 } from '../../db/schema/index.js';
 
@@ -18,6 +19,20 @@ export const ImageStatus = Object.fromEntries(
 registerEnumType(ImageStatus, {
   name: 'ImageStatus',
   description: 'Processing state of an imported image',
+});
+
+export const ImageLicense = { PD: 'pd', CC0: 'cc0' } as const satisfies Record<
+  string,
+  ImageLicenseValue
+>;
+
+registerEnumType(ImageLicense, {
+  name: 'ImageLicense',
+  description: 'Reuse terms of the source image',
+  valuesMap: {
+    PD: { description: 'Public domain' },
+    CC0: { description: 'Dedicated to the public domain (CC0 1.0)' },
+  },
 });
 
 @ObjectType({
@@ -79,6 +94,24 @@ export class ImageModel {
       'ThumbHash (base64): decode client-side into a blurred preview (thumbhash npm package)',
   })
   placeholder: string | null;
+
+  @Field(() => ImageLicense, {
+    nullable: true,
+    description: 'Null when not recorded (images added by hand)',
+  })
+  license: ImageLicenseValue | null;
+
+  @Field(() => String, {
+    nullable: true,
+    description: 'Who to credit, e.g. "The Metropolitan Museum of Art"',
+  })
+  credit: string | null;
+
+  @Field(() => String, {
+    nullable: true,
+    description: "The source's page for the image",
+  })
+  sourcePageUrl: string | null;
 
   /** Resolved by a field resolver (only when the query asks for it). */
   duplicateOfId: string | null;

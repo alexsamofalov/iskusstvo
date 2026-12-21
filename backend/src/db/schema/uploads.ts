@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+  check,
   doublePrecision,
   index,
   integer,
@@ -81,8 +82,15 @@ export const imageUploads = pgTable(
     desktopThumb: text('desktop_thumb'),
     /** AVIF, 480px wide. */
     mobileThumb: text('mobile_thumb'),
+    /** Reuse terms of the source image: only public domain or CC0 is imported by scrapers. */
+    license: text('license').$type<ImageLicense>(),
+    /** Who to credit, as the source gives it ("The Metropolitan Museum of Art"). */
+    credit: text('credit'),
+    /** The source's page for the image, for people (not the file). */
+    sourcePageUrl: text('source_page_url'),
   },
   (t) => [
+    check('image_uploads_license_check', sql`${t.license} IN ('pd', 'cc0')`),
     uniqueIndex('image_uploads_original_url_key').on(t.originalUrl),
     // One "real" image per content hash; aliases (duplicate_of set) share it.
     uniqueIndex('image_uploads_content_sha256_key')
@@ -97,6 +105,10 @@ export const imageUploads = pgTable(
       .where(sql`${t.status} IN ('pending', 'processing')`),
   ],
 );
+
+export const IMAGE_LICENSES = ['pd', 'cc0'] as const;
+/** pd: public domain; cc0: dedicated to the public domain (CC0 1.0). */
+export type ImageLicense = (typeof IMAGE_LICENSES)[number];
 
 export type ImageUpload = typeof imageUploads.$inferSelect;
 export type ImageUploadStatus = (typeof imageUploadStatus.enumValues)[number];

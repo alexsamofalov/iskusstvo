@@ -13,6 +13,12 @@ describe('artist mapper', () => {
       biography: null,
       birthYear: 1632,
       deathYear: 1675,
+      wikidataId: 'Q41264',
+      popularity: 117,
+      topRank: 26,
+      enrichedAt: null,
+      enrichClaimedUntil: null,
+      enrichSkippedReason: null,
       createdAt: date,
       updatedAt: date,
     };
@@ -23,6 +29,8 @@ describe('artist mapper', () => {
       biography: null,
       birthYear: 1632,
       deathYear: 1675,
+      wikidataId: 'Q41264',
+      topRank: 26,
       locale: 'ru',
     });
   });

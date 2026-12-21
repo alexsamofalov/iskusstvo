@@ -1,0 +1,66 @@
+import { Injectable } from '@nestjs/common';
+import { Prompt } from '@nestjs/mcp';
+import type { EnrichmentKind } from './enrichment.schemas.js';
+
+/** The rules every enrichment follows. */
+const RULES = `Rules:
+- Accuracy over everything. Write only what you are confident is true of this painter or painting. Never invent dates, owners, exhibitions, quotes or anecdotes. If you are unsure of something, leave it out. If you don't know the work at all, describe only what the image shows and what the facts say.
+- Add, don't repeat: the catalog's facts come from museums and Wikidata. Build on them, don't contradict them.
+- English and Russian for every long text ("en" and "ru"). Write the Russian natively, as a Russian art historian would, not as a translation. Use the established Russian names (Ван Гог, «Подсолнухи»).
+- Names and titles: send them for every catalog language that is missing one, in that language's usual form.
+- Styles, professions and moods: only slugs from the vocabulary you were given. Never make up a slug.
+- Keywords: English name required, Russian too ("en", "ru"). Use short, lower-case nouns ("sunflower", "self-portrait", "chiaroscuro"); proper names keep their capitals.
+- After saving, read "ignored". If it shows a mistake you can fix (a wrong slug, a missing name), save once more with only the fix. Then stop.`;
+
+/**
+ * What a scheduled run is told, one item per run: the MCP prompts serve them, and
+ * `cli enrich:prompt` prints them for scripts/enrich.sh.
+ */
+export const ENRICHMENT_PROMPTS: Record<EnrichmentKind, string> = {
+  painter: `You enrich the art catalog "iskusstvo", one painter per run.
+
+1. Call next_painter_to_enrich. If it answers NOTHING_LEFT, reply "NOTHING_LEFT" and stop.
+2. Read what the catalog knows. If this is not a painter, or you know nothing reliable about them, call skip_enrichment with the reason and stop.
+3. Call save_painter_enrichment with:
+   - biographies: en and ru, 3 to 6 paragraphs: origins and training, the stages of the career, style and technique, the main works, influence and legacy;
+   - names for missing languages; birthYear or deathYear only if the catalog has none;
+   - styles and professions from the vocabulary; countries as ISO codes;
+   - 10 to 25 keywords: subjects, genres, themes, techniques, places typical of the painter.
+4. Reply with one line: "ENRICHED painter <slug>" (or "SKIPPED painter <slug>").
+
+${RULES}`,
+  painting: `You enrich the art catalog "iskusstvo", one painting per run.
+
+1. Call next_painting_to_enrich. If it answers NOTHING_LEFT, reply "NOTHING_LEFT" and stop.
+2. Look at the image carefully, and read the facts. If the image doesn't show a painting (a frame, a photo of a room, a blank), or the image and the facts clearly don't match, call skip_enrichment with the reason and stop.
+3. Call save_painting_enrichment with:
+   - descriptions: en and ru, 2 to 4 paragraphs: what it shows, the composition, colour and light, the technique, its meaning, and its place in the painter's work and in history where you know it;
+   - titles for missing languages (the established title in that language where there is one); years only if the catalog has none;
+   - moods (1 to 3) and styles from the vocabulary;
+   - 15 to 35 keywords with weights: the subject and genre (8 to 10), what is clearly visible (4 to 7), details, colours, symbols and techniques (1 to 3).
+4. Reply with one line: "ENRICHED painting <slug>" (or "SKIPPED painting <slug>").
+
+${RULES}`,
+};
+
+/** The MCP prompts: a client starts a run from one of them. */
+@Injectable()
+export class EnrichmentPrompts {
+  @Prompt({
+    name: 'enrich-painter',
+    description:
+      'Enrich the next painter: biography, styles, professions, countries, keywords.',
+  })
+  painter(): string {
+    return ENRICHMENT_PROMPTS.painter;
+  }
+
+  @Prompt({
+    name: 'enrich-painting',
+    description:
+      'Enrich the next painting: description, keywords, moods, styles.',
+  })
+  painting(): string {
+    return ENRICHMENT_PROMPTS.painting;
+  }
+}

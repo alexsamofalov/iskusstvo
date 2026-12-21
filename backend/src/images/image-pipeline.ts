@@ -9,7 +9,9 @@ export const VARIANTS = {
   social: { width: 1200, height: 630, quality: 82 },
 } as const;
 
-const AVIF_EFFORT = 4; // 0 (fast) … 9 (smallest); 4 is libvips' default trade-off
+// 0 (fast) … 9 (smallest). 2, not libvips' default 4: about 5× faster on a 3840 px painting for
+// files about 2% bigger at the same quality (measured 2026-12-20: 4.7 s vs 22.6 s, 534 vs 523 kB).
+const AVIF_EFFORT = 2;
 
 export interface EncodedImage {
   body: Buffer;
@@ -204,4 +206,72 @@ async function encode(
 ): Promise<EncodedImage> {
   const { data, info } = await pipeline.toBuffer({ resolveWithObject: true });
   return { body: data, contentType, width: info.width, height: info.height };
+}
+
+export interface FittedOriginal {
+  body: Buffer;
+  contentType: 'image/jpeg';
+  width: number;
+  height: number;
+}
+
+/** JPEG qualities tried, best first, before the image is also scaled down. */
+const ORIGINAL_QUALITIES = [90, 85, 80, 75, 70] as const;
+/** Each scaling step keeps this share of the long side. */
+const ORIGINAL_SCALE_STEP = 0.9;
+
+/**
+ * Makes an original fit in `maxBytes`, or returns undefined when it already does.
+ * Re-encodes as JPEG (mozjpeg), lowering the quality from 90 to 70 at full size; when even
+ * that is too big, scales the long side down in 10% steps at quality 70. Orientation is
+ * applied and the colour profile kept; transparency is flattened onto white.
+ */
+export async function fitOriginal(
+  input: Buffer,
+  maxBytes: number,
+): Promise<FittedOriginal | undefined> {
+  if (input.length <= maxBytes) return undefined;
+  const meta = await readMetadata(input);
+  const { width, height } = meta.autoOrient;
+  const longSide = Math.max(width, height);
+
+  const attempt = async (quality: number, side?: number) => {
+    let pipeline = sharp(input, SOURCE_OPTIONS)
+      .autoOrient()
+      .keepIccProfile()
+      .flatten({ background: '#ffffff' });
+    if (side !== undefined)
+      pipeline = pipeline.resize({
+        width: side,
+        height: side,
+        fit: 'inside',
+        withoutEnlargement: true,
+      });
+    const { data, info } = await pipeline
+      .jpeg({ quality, mozjpeg: true, progressive: true })
+      .toBuffer({ resolveWithObject: true });
+    return {
+      body: data,
+      contentType: 'image/jpeg' as const,
+      width: info.width,
+      height: info.height,
+    };
+  };
+
+  for (const quality of ORIGINAL_QUALITIES) {
+    const fitted = await attempt(quality);
+    if (fitted.body.length <= maxBytes) return fitted;
+  }
+  const lowest = ORIGINAL_QUALITIES[ORIGINAL_QUALITIES.length - 1];
+  for (
+    let side = Math.floor(longSide * ORIGINAL_SCALE_STEP);
+    side >= 64;
+    side = Math.floor(side * ORIGINAL_SCALE_STEP)
+  ) {
+    const fitted = await attempt(lowest, side);
+    if (fitted.body.length <= maxBytes) return fitted;
+  }
+  throw new InvalidImageError(
+    `Image can't be compressed under ${Math.round(maxBytes / 1024)} KB`,
+  );
 }

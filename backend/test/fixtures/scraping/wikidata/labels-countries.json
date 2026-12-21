@@ -1,0 +1,173 @@
+{
+  "head": { "vars": ["x", "label", "lang", "iso", "country"] },
+  "results": {
+    "bindings": [
+      {
+        "x": { "type": "uri", "value": "http://www.wikidata.org/entity/Q30" },
+        "country": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q30"
+        }
+      },
+      {
+        "x": { "type": "uri", "value": "http://www.wikidata.org/entity/Q55" },
+        "country": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q29999"
+        }
+      },
+      {
+        "x": { "type": "uri", "value": "http://www.wikidata.org/entity/Q142" },
+        "country": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q142"
+        }
+      },
+      {
+        "x": { "type": "uri", "value": "http://www.wikidata.org/entity/Q30" },
+        "iso": { "type": "literal", "value": "US" }
+      },
+      {
+        "x": { "type": "uri", "value": "http://www.wikidata.org/entity/Q142" },
+        "iso": { "type": "literal", "value": "FR" }
+      },
+      {
+        "x": { "type": "uri", "value": "http://www.wikidata.org/entity/Q30" },
+        "label": {
+          "xml:lang": "en",
+          "type": "literal",
+          "value": "United States"
+        },
+        "lang": { "type": "literal", "value": "en" }
+      },
+      {
+        "x": { "type": "uri", "value": "http://www.wikidata.org/entity/Q30" },
+        "label": {
+          "xml:lang": "de",
+          "type": "literal",
+          "value": "Vereinigte Staaten"
+        },
+        "lang": { "type": "literal", "value": "de" }
+      },
+      {
+        "x": { "type": "uri", "value": "http://www.wikidata.org/entity/Q30" },
+        "label": {
+          "xml:lang": "it",
+          "type": "literal",
+          "value": "Stati Uniti d'America"
+        },
+        "lang": { "type": "literal", "value": "it" }
+      },
+      {
+        "x": { "type": "uri", "value": "http://www.wikidata.org/entity/Q30" },
+        "label": {
+          "xml:lang": "ja",
+          "type": "literal",
+          "value": "アメリカ合衆国"
+        },
+        "lang": { "type": "literal", "value": "ja" }
+      },
+      {
+        "x": { "type": "uri", "value": "http://www.wikidata.org/entity/Q30" },
+        "label": { "xml:lang": "ru", "type": "literal", "value": "США" },
+        "lang": { "type": "literal", "value": "ru" }
+      },
+      {
+        "x": { "type": "uri", "value": "http://www.wikidata.org/entity/Q30" },
+        "label": { "xml:lang": "fr", "type": "literal", "value": "États-Unis" },
+        "lang": { "type": "literal", "value": "fr" }
+      },
+      {
+        "x": { "type": "uri", "value": "http://www.wikidata.org/entity/Q30" },
+        "label": {
+          "xml:lang": "nl",
+          "type": "literal",
+          "value": "Verenigde Staten"
+        },
+        "lang": { "type": "literal", "value": "nl" }
+      },
+      {
+        "x": { "type": "uri", "value": "http://www.wikidata.org/entity/Q55" },
+        "label": {
+          "xml:lang": "en",
+          "type": "literal",
+          "value": "Netherlands"
+        },
+        "lang": { "type": "literal", "value": "en" }
+      },
+      {
+        "x": { "type": "uri", "value": "http://www.wikidata.org/entity/Q55" },
+        "label": {
+          "xml:lang": "de",
+          "type": "literal",
+          "value": "Niederlande"
+        },
+        "lang": { "type": "literal", "value": "de" }
+      },
+      {
+        "x": { "type": "uri", "value": "http://www.wikidata.org/entity/Q55" },
+        "label": { "xml:lang": "ja", "type": "literal", "value": "オランダ" },
+        "lang": { "type": "literal", "value": "ja" }
+      },
+      {
+        "x": { "type": "uri", "value": "http://www.wikidata.org/entity/Q55" },
+        "label": {
+          "xml:lang": "it",
+          "type": "literal",
+          "value": "Paesi Bassi"
+        },
+        "lang": { "type": "literal", "value": "it" }
+      },
+      {
+        "x": { "type": "uri", "value": "http://www.wikidata.org/entity/Q55" },
+        "label": { "xml:lang": "fr", "type": "literal", "value": "Pays-Bas" },
+        "lang": { "type": "literal", "value": "fr" }
+      },
+      {
+        "x": { "type": "uri", "value": "http://www.wikidata.org/entity/Q55" },
+        "label": { "xml:lang": "nl", "type": "literal", "value": "Nederland" },
+        "lang": { "type": "literal", "value": "nl" }
+      },
+      {
+        "x": { "type": "uri", "value": "http://www.wikidata.org/entity/Q55" },
+        "label": { "xml:lang": "ru", "type": "literal", "value": "Нидерланды" },
+        "lang": { "type": "literal", "value": "ru" }
+      },
+      {
+        "x": { "type": "uri", "value": "http://www.wikidata.org/entity/Q142" },
+        "label": { "xml:lang": "en", "type": "literal", "value": "France" },
+        "lang": { "type": "literal", "value": "en" }
+      },
+      {
+        "x": { "type": "uri", "value": "http://www.wikidata.org/entity/Q142" },
+        "label": { "xml:lang": "nl", "type": "literal", "value": "Frankrijk" },
+        "lang": { "type": "literal", "value": "nl" }
+      },
+      {
+        "x": { "type": "uri", "value": "http://www.wikidata.org/entity/Q142" },
+        "label": { "xml:lang": "it", "type": "literal", "value": "Francia" },
+        "lang": { "type": "literal", "value": "it" }
+      },
+      {
+        "x": { "type": "uri", "value": "http://www.wikidata.org/entity/Q142" },
+        "label": { "xml:lang": "fr", "type": "literal", "value": "France" },
+        "lang": { "type": "literal", "value": "fr" }
+      },
+      {
+        "x": { "type": "uri", "value": "http://www.wikidata.org/entity/Q142" },
+        "label": { "xml:lang": "de", "type": "literal", "value": "Frankreich" },
+        "lang": { "type": "literal", "value": "de" }
+      },
+      {
+        "x": { "type": "uri", "value": "http://www.wikidata.org/entity/Q142" },
+        "label": { "xml:lang": "ja", "type": "literal", "value": "フランス" },
+        "lang": { "type": "literal", "value": "ja" }
+      },
+      {
+        "x": { "type": "uri", "value": "http://www.wikidata.org/entity/Q142" },
+        "label": { "xml:lang": "ru", "type": "literal", "value": "Франция" },
+        "lang": { "type": "literal", "value": "ru" }
+      }
+    ]
+  }
+}

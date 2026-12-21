@@ -16,6 +16,7 @@ import { ImageDownloader } from './image-downloader.js';
 import { imageMetrics } from './image-metrics.js';
 import {
   extensionForFormat,
+  fitOriginal,
   InvalidImageError,
   processImage,
 } from './image-pipeline.js';
@@ -44,6 +45,12 @@ export type ImportJobResult =
 
 /** How many times a job may be parked for a source's Retry-After (on top of its attempts). */
 export const MAX_RETRY_AFTER_DELAYS = 5;
+/**
+ * The wait after an HTTP 429 that names none (Wikimedia's don't), doubling each time:
+ * 1, 2, 4, 8, 16 minutes. The whole host waits, not only the job: a throttle lifts only when
+ * the requests stop.
+ */
+export const TOO_MANY_REQUESTS_WAIT_MS = 60_000;
 
 /** The original's bytes, wherever they came from. */
 interface SourceBytes {
@@ -53,6 +60,9 @@ interface SourceBytes {
   /** Already on the raw disk under this key: it stays the original (nothing is written). */
   storedAt?: string;
 }
+
+/** What goes to the raw disk: the source itself, or its compressed copy. */
+type StoredOriginal = Pick<SourceBytes, 'body' | 'contentType' | 'storedAt'>;
 
 const PUBLIC_KEY_COLUMNS = [
   'image',
@@ -167,14 +177,17 @@ export class ImageImportProcessor
         if (!winner) throw error;
         // Delete what we wrote; a file that was already in storage isn't ours to delete.
         const written = keysOf(data);
-        if (source.storedAt) written.raw = null;
+        if (written.raw === source.storedAt) written.raw = null;
         await this.deleteFiles(imageId, written, []);
         return await this.becomeAlias(imageId, winner);
       }
 
       if (reprocessing) {
         const aliases = await this.repo.updateAliases(imageId, data);
-        await this.deleteFiles(imageId, keysOf(row), keysOf(data));
+        // Only our own copies are deleted: a file put into raw/ by someone else stays.
+        const old = keysOf(row);
+        if (old.raw && !old.raw.startsWith(rawKey(imageId, ''))) old.raw = null;
+        await this.deleteFiles(imageId, old, keysOf(data));
         this.logger.log(
           `Image ${imageId} reprocessed (${aliases} alias(es) updated)`,
         );
@@ -186,7 +199,7 @@ export class ImageImportProcessor
       return { status: 'ready', width: data.width, height: data.height };
     } catch (error) {
       if (reprocessing) throw error; // the row keeps its previous, working files
-      return await this.handleFailure(job, token, error);
+      return await this.handleFailure(job, token, error, row.originalUrl);
     }
   }
 
@@ -199,14 +212,16 @@ export class ImageImportProcessor
     token: string | undefined,
     url: string,
   ) {
+    const host = new URL(url).hostname;
     if (job.data.hostSlotAt !== undefined) {
-      // Woken up for the slot reserved earlier: go, and forget it so a later retry queues again.
+      // Woken up for the slot reserved earlier: forget it so a later retry queues again, and
+      // go, unless the host was paused since (a 429): then reserve a slot after the pause.
       const { hostSlotAt: _, ...data } = job.data;
       await job.updateData(data);
-      return;
+      if (!token || (await this.hostLimiter.pausedFor(host)) === 0) return;
     }
     if (!token) return; // not running inside a BullMQ worker (can't be delayed)
-    const waitMs = await this.hostLimiter.reserve(new URL(url).hostname);
+    const waitMs = await this.hostLimiter.reserve(host);
     if (waitMs <= 0) return;
     const at = Date.now() + waitMs;
     await job.updateData({ ...job.data, hostSlotAt: at });
@@ -275,10 +290,19 @@ export class ImageImportProcessor
     source: SourceBytes,
   ): Promise<ReadyImageData> {
     const processed = await processImage(source.body);
-    // A file already in storage stays the original where it is.
-    const raw =
-      source.storedAt ??
-      rawKey(imageId, extensionForFormat(processed.sourceFormat));
+    // An original over the limit is kept as a compressed JPEG copy instead. A file already in
+    // storage otherwise stays the original where it is; a big one is never changed in place.
+    const fitted = await fitOriginal(
+      source.body,
+      this.config.get('IMAGE_ORIGINAL_MAX_BYTES', { infer: true }),
+    );
+    const raw = fitted
+      ? rawKey(imageId, 'jpg')
+      : (source.storedAt ??
+        rawKey(imageId, extensionForFormat(processed.sourceFormat)));
+    const stored: StoredOriginal = fitted
+      ? { body: fitted.body, contentType: fitted.contentType }
+      : source;
     const variants = {
       image: [
         variantKey(imageId, 'image', processed.image.body),
@@ -299,7 +323,7 @@ export class ImageImportProcessor
     } as const;
 
     await Promise.all([
-      this.storeOriginal(raw, source),
+      this.storeOriginal(raw, stored),
       ...Object.values(variants).map(([key, variant]) =>
         this.publicDisk.put(key, variant.body, {
           contentType: variant.contentType,
@@ -323,11 +347,14 @@ export class ImageImportProcessor
     };
   }
 
-  /** Puts a downloaded original on the raw disk; one already in storage is left as it is. */
-  private async storeOriginal(key: string, source: SourceBytes): Promise<void> {
-    if (source.storedAt) return;
-    await this.rawDisk.put(key, source.body, {
-      contentType: source.contentType,
+  /** Puts the original on the raw disk; one already in storage is left as it is. */
+  private async storeOriginal(
+    key: string,
+    original: StoredOriginal,
+  ): Promise<void> {
+    if (original.storedAt === key) return;
+    await this.rawDisk.put(key, original.body, {
+      contentType: original.contentType,
     });
   }
 
@@ -360,6 +387,7 @@ export class ImageImportProcessor
     job: Job<ImageImportJobData>,
     token: string | undefined,
     error: unknown,
+    url: string,
   ): Promise<never> {
     const { imageId } = job.data;
     const permanent = isPermanent(error);
@@ -377,10 +405,19 @@ export class ImageImportProcessor
 
     // The source asked us to come back later (429/503 + Retry-After): wait exactly that long
     // instead of the generic backoff. DelayedError parks the job without using up an attempt.
-    const retryAfterMs =
-      error instanceof DownloadError ? error.retryAfterMs : undefined;
     // Capped, so a source that always answers 429 can't keep the job alive forever.
     const delays = job.data.retryAfterDelays ?? 0;
+    // Too many requests (429), or a firewall's block (403, retryable): the whole host waits.
+    const tooMany =
+      error instanceof DownloadError &&
+      (error.status === 429 || (error.status === 403 && error.retryable));
+    const retryAfterMs =
+      error instanceof DownloadError
+        ? (error.retryAfterMs ??
+          (tooMany ? TOO_MANY_REQUESTS_WAIT_MS * 2 ** delays : undefined))
+        : undefined;
+    if (tooMany && retryAfterMs !== undefined)
+      await this.hostLimiter.pause(new URL(url).hostname, retryAfterMs);
     if (
       retryAfterMs !== undefined &&
       token &&

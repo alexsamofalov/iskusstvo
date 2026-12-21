@@ -20,3 +20,6 @@ docker/traefik/certs/*
 
 # pnpm store created by containers running in the repo root
 .pnpm-store/
+
+# Logs of scripts/night.sh
+logs/
