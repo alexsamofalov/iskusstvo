@@ -38,6 +38,7 @@ export const audioImport = createMediaImport<Mp3Info, AudioUpload>({
   idKey: 'audioId',
   dedupId: audioDedupId,
   media: MP3_MEDIA,
+  rights: true,
   settings: {
     maxBytes: 'AUDIO_IMPORT_MAX_BYTES',
     timeoutMs: 'AUDIO_IMPORT_TIMEOUT_MS',

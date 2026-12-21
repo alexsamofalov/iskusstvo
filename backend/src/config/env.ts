@@ -32,7 +32,13 @@ export const envSchema = z.object({
     .number()
     .int()
     .positive()
-    .default(50 * 1024 * 1024),
+    .default(200 * 1024 * 1024),
+  /** A bigger original is stored as a compressed JPEG copy of at most this size. */
+  IMAGE_ORIGINAL_MAX_BYTES: z.coerce
+    .number()
+    .int()
+    .min(64 * 1024)
+    .default(5 * 1024 * 1024),
   IMAGE_IMPORT_TIMEOUT_MS: z.coerce.number().int().positive().default(30_000),
   IMAGE_IMPORT_MAX_REDIRECTS: z.coerce.number().int().min(0).max(10).default(3),
   IMAGE_IMPORT_ATTEMPTS: z.coerce.number().int().min(1).max(10).default(3),
@@ -52,6 +58,44 @@ export const envSchema = z.object({
     .default(10 * 60 * 1000),
   /** Downloads per second per source host (be polite to museums and Wikimedia). 0 = unlimited. */
   IMAGE_HOST_RATE_PER_SEC: z.coerce.number().min(0).default(2),
+  /**
+   * Per-host exceptions, "host=per-second" separated by commas. Wikimedia answers bulk
+   * downloads at 2/s with HTTP 429; the Internet Archive serves mp3s of tens of MB.
+   */
+  IMAGE_HOST_RATES: z
+    .string()
+    .default('upload.wikimedia.org=0.5,thumb.wikimedia.org=0.5,archive.org=1')
+    .transform((value, ctx) => {
+      const rates: Record<string, number> = {};
+      for (const pair of value
+        .split(',')
+        .map((p) => p.trim())
+        .filter(Boolean)) {
+        const [host, rate] = pair.split('=');
+        const perSecond = Number(rate);
+        if (!host || !(perSecond >= 0)) {
+          ctx.addIssue({
+            code: 'custom',
+            message: `Bad host rate "${pair}" (want host=per-second)`,
+          });
+          return z.NEVER;
+        }
+        rates[host.toLowerCase()] = perSecond;
+      }
+      return rates;
+    }),
+
+  /**
+   * Sent to every source API. Wikimedia asks for a way to reach the operator: set it to
+   * "iskusstvo-catalog/0.1 (you@example.com)" in .env.
+   */
+  SCRAPER_USER_AGENT: z.string().min(1).default('iskusstvo-catalog/0.1'),
+  SCRAPER_TIMEOUT_MS: z.coerce.number().int().positive().default(60_000),
+  /** Attempts per API request (network errors, 429 and 5xx are retried). */
+  SCRAPER_HTTP_ATTEMPTS: z.coerce.number().int().min(1).max(10).default(4),
+  /** Serve the enrichment MCP server at /mcp. It has no auth: only for a local dev stack. */
+  MCP_ENABLED: booleanFromString.default(false),
+  SCRAPE_WORKER_CONCURRENCY: z.coerce.number().int().min(1).max(16).default(2),
 
   AUDIO_WORKER_CONCURRENCY: z.coerce.number().int().min(1).max(32).default(2),
   AUDIO_IMPORT_MAX_BYTES: z.coerce

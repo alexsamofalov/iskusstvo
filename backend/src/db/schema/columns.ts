@@ -7,7 +7,9 @@ import {
   pgTable,
   primaryKey,
   smallint,
+  text,
   timestamp,
+  uniqueIndex,
   uuid,
   type AnyPgColumn,
   type PgColumn,
@@ -45,6 +47,63 @@ export const timestamps = () => ({
 });
 export const hasEnglishName = (table: string, column: PgColumn) =>
   check(`${table}_names_en_check`, sql`${column} ? 'en'`);
+
+/**
+ * A Wikidata item id (Q42): the key that merges what several sources say about one painter,
+ * painting, country or style. Null for rows made by hand.
+ */
+export const wikidataId = () => text('wikidata_id');
+/** Unique when set, and shaped like an item id. */
+export const wikidataRules = (table: string, column: PgColumn) => [
+  uniqueIndex(`${table}_wikidata_id_key`).on(column),
+  check(`${table}_wikidata_id_check`, sql`${column} ~ '^Q[1-9][0-9]*$'`),
+];
+
+/**
+ * Where an owner's data came from: one row per record of a source (a Wikidata item, a Met
+ * object, a Wikipedia article as `en:Title`…). (source, external id) is unique, so a record
+ * always lands on the same owner however often it is fetched. Deleting the owner deletes them.
+ */
+export function sources<const T extends string>(
+  table: T,
+  owner: { column: string; ref: () => AnyPgColumn },
+) {
+  return pgTable(
+    table,
+    {
+      ownerId: uuid(owner.column)
+        .notNull()
+        .references(owner.ref, { onDelete: 'cascade' }),
+      /** wikidata, wikipedia, met, artic, cleveland, rijksmuseum, nga, claude… */
+      source: text('source').notNull(),
+      externalId: text('external_id').notNull(),
+      /** The record's page, for people. */
+      url: text('url'),
+      fetchedAt: timestamp('fetched_at', { withTimezone: true })
+        .notNull()
+        .defaultNow(),
+    },
+    (t) => [
+      uniqueIndex(`${table}_source_external_id_key`).on(t.source, t.externalId),
+      index(`${table}_${owner.column}_idx`).on(t.ownerId),
+      check(`${table}_source_check`, sql`${t.source} ~ '^[a-z][a-z0-9-]*$'`),
+    ],
+  );
+}
+
+/**
+ * AI enrichment state of an owner (artist, painting):
+ * - `enrichedAt`: when Claude's additions were saved; null = still to do;
+ * - `enrichClaimedUntil`: a run is working on it until then (a lease, so two runs never take
+ *   the same one, and a crashed run's claim runs out);
+ * - `enrichSkippedReason`: Claude couldn't enrich it (an unknown painting…): it is not offered
+ *   again until cleared.
+ */
+export const enrichmentColumns = () => ({
+  enrichedAt: timestamp('enriched_at', { withTimezone: true }),
+  enrichClaimedUntil: timestamp('enrich_claimed_until', { withTimezone: true }),
+  enrichSkippedReason: text('enrich_skipped_reason'),
+});
 
 /**
  * Year or range of a work: 1665 is from = to = 1665; 1830–1832 is a range; both null when

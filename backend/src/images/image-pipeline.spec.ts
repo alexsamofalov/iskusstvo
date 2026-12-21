@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import sharp from 'sharp';
 import { makeImage } from '../../test/helpers/fixtures.js';
 import {
@@ -7,6 +8,7 @@ import {
 import {
   configureSharp,
   extensionForFormat,
+  fitOriginal,
   InvalidImageError,
   processImage,
   VARIANTS,
@@ -245,5 +247,50 @@ describe('extensionForFormat', () => {
     ['webp', 'webp'],
   ])('%s → %s', (format, ext) => {
     expect(extensionForFormat(format)).toBe(ext);
+  });
+});
+
+/** Random pixels compress badly: a PNG of them is big. */
+async function noise(width: number, height: number): Promise<Buffer> {
+  const data = randomBytes(width * height * 3);
+  return sharp(data, { raw: { width, height, channels: 3 } })
+    .png()
+    .toBuffer();
+}
+
+describe('fitOriginal', () => {
+  it('leaves an original within the limit alone', async () => {
+    const small = await makeImage({ width: 200, height: 100 });
+    await expect(fitOriginal(small, small.length)).resolves.toBeUndefined();
+  });
+
+  it('re-encodes a bigger original as a JPEG within the limit, at full size when it can', async () => {
+    const big = await noise(400, 300);
+    const limit = Math.floor(big.length * 0.8);
+    const fitted = await fitOriginal(big, limit);
+    expect(fitted!.body.length).toBeLessThanOrEqual(limit);
+    expect(fitted).toMatchObject({
+      contentType: 'image/jpeg',
+      width: 400,
+      height: 300,
+    });
+    expect((await sharp(fitted!.body).metadata()).format).toBe('jpeg');
+  });
+
+  it('scales the image down when quality alone is not enough', async () => {
+    const big = await noise(800, 400);
+    const fitted = await fitOriginal(big, 64 * 1024);
+    expect(fitted!.body.length).toBeLessThanOrEqual(64 * 1024);
+    expect(fitted!.width).toBeLessThan(800);
+    expect(fitted!.width / fitted!.height).toBeCloseTo(2, 1);
+  });
+
+  it('applies the EXIF orientation', async () => {
+    const big = await sharp(await noise(300, 100))
+      .withMetadata({ orientation: 6 })
+      .png()
+      .toBuffer();
+    const fitted = await fitOriginal(big, big.length - 1);
+    expect(fitted).toMatchObject({ width: 100, height: 300 });
   });
 });

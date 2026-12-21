@@ -12,6 +12,12 @@ type Artist {
   """In display order"""
   images: [Image!]!
 
+  """Artists this one influenced"""
+  influenced: [Artist!]!
+
+  """Artists who influenced this one"""
+  influencedBy: [Artist!]!
+
   """By name; weights belong to paintings"""
   keywords: [Term!]!
 
@@ -38,7 +44,24 @@ type Artist {
 
   """Stable, language-neutral, for URLs"""
   slug: String!
+
+  """Where its data came from, by source"""
+  sources: [Source!]!
+
+  """Who this artist taught"""
+  students: [Artist!]!
   styles: [Style!]!
+
+  """Who taught this artist"""
+  teachers: [Artist!]!
+
+  """
+  Place on the list of the world's top painters (1 first), by Wikipedia coverage
+  """
+  topRank: Int
+
+  """Wikidata item id, e.g. Q5582"""
+  wikidataId: String
 }
 
 """Newest first, cursor-based (Relay connection)"""
@@ -63,11 +86,28 @@ input ArtistFilter {
   style: String
 }
 
+"""What an image is attached to"""
+enum AttachTarget {
+  """A music album: its cover"""
+  ALBUM
+
+  """An artist (a composer, a painter): one more image"""
+  ARTIST
+
+  """A music track: its cover"""
+  TRACK
+}
+
 """An imported mp3 file"""
 type Audio {
   """Bits per second"""
   bitrate: Int
   channels: Int
+
+  """
+  Who to credit, e.g. "Musopen"
+  """
+  credit: String
   dateAdd: DateTime!
   durationMs: Int
 
@@ -75,12 +115,18 @@ type Audio {
   error: String
   id: ID!
 
+  """Null when not recorded (files added by hand)"""
+  license: ImageLicense
+
   """Normalized source URL (unique)"""
   originalUrl: String!
 
   """Hz"""
   sampleRate: Int
   sizeBytes: Int
+
+  """The source's page for the recording"""
+  sourcePageUrl: String
   status: AudioStatus!
 
   """Public mp3 URL (null until ready); cached for a year"""
@@ -185,6 +231,12 @@ A date-time string at UTC, such as 2019-12-03T09:54:33Z, compliant with the date
 """
 scalar DateTime
 
+"""Unframed size; either side may be unknown"""
+type Dimensions {
+  heightCm: Float
+  widthCm: Float
+}
+
 """An imported book file (pdf or epub)"""
 type Document {
   dateAdd: DateTime!
@@ -221,6 +273,10 @@ enum DocumentStatus {
 }
 
 type Image {
+  """
+  Who to credit, e.g. "The Metropolitan Museum of Art"
+  """
+  credit: String
   dateAdd: DateTime!
 
   """Dominant color, #rrggbb: paint it while the image loads"""
@@ -236,6 +292,9 @@ type Image {
   height: Int
   id: ID!
 
+  """Null when not recorded (images added by hand)"""
+  license: ImageLicense
+
   """Normalized source URL (unique)"""
   originalUrl: String!
 
@@ -246,6 +305,9 @@ type Image {
 
   """width / height"""
   ratio: Float
+
+  """The source's page for the image"""
+  sourcePageUrl: String
   status: ImageStatus!
   urls: ImageUrls!
   width: Int
@@ -264,6 +326,15 @@ type ImageEdge {
   """Opaque cursor: pass it as `after` to continue from here"""
   cursor: String!
   node: Image!
+}
+
+"""Reuse terms of the source image"""
+enum ImageLicense {
+  """Dedicated to the public domain (CC0 1.0)"""
+  CC0
+
+  """Public domain"""
+  PD
 }
 
 """Processing state of an imported image"""
@@ -357,8 +428,54 @@ input LiteraryWorkFilter {
   yearTo: Int
 }
 
+"""A museum or collection that keeps paintings"""
+type Museum {
+  country: Term
+
+  """In the requested locale, else English"""
+  name: String!
+  slug: String!
+
+  """Wikidata item id, e.g. Q160236"""
+  wikidataId: String
+}
+
+"""Tracks released or recorded together"""
+type MusicAlbum {
+  """Cover art"""
+  cover: Image
+  description: String
+  id: ID!
+
+  """Stable, language-neutral, for URLs"""
+  slug: String!
+
+  """In the requested locale, else English, else the slug"""
+  title: String!
+
+  """In album order"""
+  tracks: [MusicTrack!]!
+
+  """When it was recorded or released; null when undated"""
+  year: YearRange
+}
+
+"""Newest first, cursor-based (Relay connection)"""
+type MusicAlbumConnection {
+  edges: [MusicAlbumEdge!]!
+  pageInfo: PageInfo!
+}
+
+type MusicAlbumEdge {
+  cursor: String!
+  node: MusicAlbum!
+}
+
 """A piece of music: a song, a movement, a recording"""
 type MusicTrack {
+  """The album it is on; see position"""
+  album: MusicAlbum
+
   """In credit order"""
   artists: [Artist!]!
 
@@ -385,6 +502,9 @@ type MusicTrack {
   """The moods it conveys, by English name"""
   moods: [Term!]!
 
+  """Its place on its album, 1 first"""
+  position: Int
+
   """Stable, language-neutral, for URLs"""
   slug: String!
   styles: [Style!]!
@@ -409,6 +529,9 @@ type MusicTrackEdge {
 
 """Every field narrows the list (AND); values are slugs"""
 input MusicTrackFilter {
+  """Album slug"""
+  album: String
+
   """Artist slug"""
   artist: String
 
@@ -433,6 +556,19 @@ input MusicTrackFilter {
 }
 
 type Mutation {
+  """
+  Import an image from its URL and attach it to an artist, a track or an album (admin only, x-admin-key header)
+  """
+  attachImage(
+    credit: String
+
+    """Only for an image from a free source"""
+    license: ImageLicense
+    slug: String!
+    target: AttachTarget!
+    url: String!
+  ): ImportImageResult!
+
   """
   Queue an mp3 for import from its URL, or from the bucket’s raw/ area (admin only, x-admin-key header)
   """
@@ -507,19 +643,39 @@ type Painting {
   """In credit order; empty for anonymous works"""
   artists: [Artist!]!
   description: String
+
+  """Null when the size is unknown"""
+  dimensions: Dimensions
   id: ID!
   image: Image
+
+  """
+  The museum's number for it, e.g. "29.100.5"
+  """
+  inventoryNumber: String
 
   """Heaviest first"""
   keywords: [Keyword!]!
 
+  """What it is made of, e.g. "Oil on canvas"; localized like the name"""
+  medium: String
+
   """The moods it conveys, by English name"""
   moods: [Term!]!
+
+  """Where it is kept"""
+  museum: Museum
 
   """In the requested locale, else English, else the slug"""
   name: String!
   slug: String!
+
+  """Where its data came from, by source"""
+  sources: [Source!]!
   styles: [Style!]!
+
+  """Wikidata item id, e.g. Q45585"""
+  wikidataId: String
 
   """Null when undated"""
   year: YearRange
@@ -546,6 +702,9 @@ input PaintingFilter {
   Mood slug, e.g. "calm"
   """
   mood: String
+
+  """Museum slug: the paintings it keeps"""
+  museum: String
   style: String
 
   """
@@ -666,6 +825,24 @@ type Query {
     locale: String! = "en"
   ): [Term!]!
 
+  """Museums by English name; filter paintings by one"""
+  museums(
+    """ISO 639-1 code for names and texts; English is the fallback"""
+    locale: String! = "en"
+  ): [Museum!]!
+  musicAlbum(
+    """ISO 639-1 code for names and texts; English is the fallback"""
+    locale: String! = "en"
+    slug: String!
+  ): MusicAlbum
+  musicAlbums(
+    after: String
+    first: Int! = 20
+
+    """ISO 639-1 code for names and texts; English is the fallback"""
+    locale: String! = "en"
+  ): MusicAlbumConnection!
+
   """Music genres by English name"""
   musicGenres(
     """ISO 639-1 code for names and texts; English is the fallback"""
@@ -733,6 +910,20 @@ type Query {
     """ISO 639-1 code for names and texts; English is the fallback"""
     locale: String! = "en"
   ): [Style!]!
+}
+
+"""
+A record this data came from: a Wikidata item, a museum object, a Wikipedia article…
+"""
+type Source {
+  """The id in that source: Q5582, 436535, "en:Vincent van Gogh"…"""
+  externalId: String!
+
+  """wikidata, wikipedia, met, artic, cleveland, rijksmuseum, nga, claude…"""
+  source: String!
+
+  """Its page, for people"""
+  url: String
 }
 
 """An artistic style or movement, named in the requested locale"""

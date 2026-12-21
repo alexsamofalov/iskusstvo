@@ -1,0 +1,15 @@
+[
+  { "qid": "Q9554", "name": "Martin Luther", "reason": "A reformer; his hymns are not why he is known" },
+  { "qid": "Q7241", "name": "Rabindranath Tagore", "reason": "A poet; his songs are Bengali song, not classical music" },
+  { "qid": "Q6527", "name": "Jean-Jacques Rousseau", "reason": "A philosopher" },
+  { "qid": "Q939", "name": "Pedro I of Brazil", "reason": "An emperor" },
+  { "qid": "Q207660", "name": "Rouget de Lisle", "reason": "Known for one song, La Marseillaise" },
+  { "qid": "Q107288", "name": "Liliʻuokalani", "reason": "A queen" },
+  { "qid": "Q324998", "name": "Pierre-Jean de Béranger", "reason": "A poet and songwriter" },
+  { "qid": "Q103767", "name": "Charlie Parker", "reason": "Jazz, not classical music" },
+  { "qid": "Q206181", "name": "Hank Williams", "reason": "Country music, not classical" },
+  { "qid": "Q44122", "name": "Django Reinhardt", "reason": "Jazz, not classical music" },
+  { "qid": "Q103651", "name": "Glenn Miller", "reason": "Jazz, not classical music" },
+  { "qid": "Q229613", "name": "Carlos Gardel", "reason": "Tango singer, not classical music" },
+  { "qid": "Q192133", "name": "Robert Johnson", "reason": "Blues, not classical music" }
+]

@@ -1,0 +1,89 @@
+{
+  "objectID": 438722,
+  "isHighlight": false,
+  "accessionNumber": "67.187.70b",
+  "accessionYear": "1967",
+  "isPublicDomain": true,
+  "primaryImage": "https://images.metmuseum.org/CRDImages/ep/original/DT1503.jpg",
+  "primaryImageSmall": "https://images.metmuseum.org/CRDImages/ep/web-large/DT1503.jpg",
+  "additionalImages": [],
+  "constituents": [
+    {
+      "constituentID": 161947,
+      "role": "Artist",
+      "name": "Vincent van Gogh",
+      "constituentULAN_URL": "http://vocab.getty.edu/page/ulan/500115588",
+      "constituentWikidata_URL": "https://www.wikidata.org/wiki/Q5582",
+      "gender": ""
+    }
+  ],
+  "department": "European Paintings",
+  "objectName": "Painting",
+  "title": "The Potato Peeler (reverse: Self-Portrait with a Straw Hat)",
+  "culture": "",
+  "period": "",
+  "dynasty": "",
+  "reign": "",
+  "portfolio": "",
+  "artistRole": "Artist",
+  "artistPrefix": "",
+  "artistDisplayName": "Vincent van Gogh",
+  "artistDisplayBio": "Dutch, Zundert 1853–1890 Auvers-sur-Oise",
+  "artistSuffix": "",
+  "artistAlphaSort": "Gogh, Vincent van",
+  "artistNationality": "Dutch",
+  "artistBeginDate": "1853",
+  "artistEndDate": "1890",
+  "artistGender": "",
+  "artistWikidata_URL": "https://www.wikidata.org/wiki/Q5582",
+  "artistULAN_URL": "http://vocab.getty.edu/page/ulan/500115588",
+  "objectDate": "1885",
+  "objectBeginDate": 1885,
+  "objectEndDate": 1885,
+  "medium": "Oil on canvas",
+  "dimensions": "16 x 12 1/2 in. (40.6 x 31.8 cm)",
+  "measurements": [
+    {
+      "elementName": "Overall",
+      "elementDescription": null,
+      "elementMeasurements": { "Height": 40.6, "Width": 31.8 }
+    },
+    {
+      "elementName": "Framed",
+      "elementDescription": null,
+      "elementMeasurements": {
+        "Depth": 6.0325,
+        "Height": 52.7051,
+        "Width": 43.1801
+      }
+    }
+  ],
+  "creditLine": "Bequest of Miss Adelaide Milton de Groot (1876-1967), 1967",
+  "geographyType": "",
+  "city": "",
+  "state": "",
+  "county": "",
+  "country": "",
+  "region": "",
+  "subregion": "",
+  "locale": "",
+  "locus": "",
+  "excavation": "",
+  "river": "",
+  "classification": "Paintings",
+  "rightsAndReproduction": "",
+  "linkResource": "",
+  "metadataDate": "2026-10-06T04:59:37.62Z",
+  "repository": "Metropolitan Museum of Art, New York, NY",
+  "objectURL": "https://www.metmuseum.org/art/collection/search/438722",
+  "tags": [
+    {
+      "term": "Women",
+      "AAT_URL": "http://vocab.getty.edu/page/aat/300025943",
+      "Wikidata_URL": "https://www.wikidata.org/wiki/Q467"
+    }
+  ],
+  "objectWikidata_URL": "https://www.wikidata.org/wiki/Q20167246",
+  "isTimelineWork": true,
+  "GalleryNumber": "825"
+}

@@ -1,0 +1,170 @@
+[
+  {
+    "qid": "Q150679",
+    "name": "Anthony van Dyck",
+    "iso": "BE",
+    "why": "Flemish; died in London"
+  },
+  {
+    "qid": "Q48319",
+    "name": "Hans Holbein the Younger",
+    "iso": "DE",
+    "why": "German; court painter in London"
+  },
+  {
+    "qid": "Q212754",
+    "name": "John William Waterhouse",
+    "iso": "GB",
+    "why": "British; born in Rome"
+  },
+  {
+    "qid": "Q65317",
+    "name": "Godfrey Kneller",
+    "iso": "GB",
+    "why": "English court painter; born in Lübeck"
+  },
+  {
+    "qid": "Q468214",
+    "name": "Ludolf Bakhuizen",
+    "iso": "NL",
+    "why": "Dutch marine painter; born in Emden"
+  },
+  {
+    "qid": "Q61064",
+    "name": "Wassily Kandinsky",
+    "iso": "RU",
+    "why": "Russian; French citizen late in life"
+  },
+  {
+    "qid": "Q232391",
+    "name": "Natalia Goncharova",
+    "iso": "RU",
+    "why": "Russian avant-garde; lived in Paris"
+  },
+  {
+    "qid": "Q214666",
+    "name": "Léon Bakst",
+    "iso": "RU",
+    "why": "Russian; lived in Paris"
+  },
+  {
+    "qid": "Q38785",
+    "name": "Mikhail Larionov",
+    "iso": "RU",
+    "why": "Russian avant-garde; lived in Paris"
+  },
+  {
+    "qid": "Q161858",
+    "name": "Zinaida Serebryakova",
+    "iso": "RU",
+    "why": "Russian; lived in Paris"
+  },
+  {
+    "qid": "Q437792",
+    "name": "Konstantin Korovin",
+    "iso": "RU",
+    "why": "Russian; lived in Paris"
+  },
+  {
+    "qid": "Q466639",
+    "name": "Olga Boznańska",
+    "iso": "PL",
+    "why": "Polish; lived in Paris"
+  },
+  {
+    "qid": "Q319403",
+    "name": "Theophanes the Greek",
+    "iso": "RU",
+    "why": "Byzantine-born icon painter of Novgorod and Moscow"
+  },
+  {
+    "qid": "Q4115413",
+    "name": "Matrakçı Nasuh",
+    "iso": "TR",
+    "why": "Ottoman miniaturist of Istanbul"
+  },
+  {
+    "qid": "Q517349",
+    "name": "Elizabeth Thompson",
+    "iso": "GB",
+    "why": "British; born in Lausanne"
+  },
+  {
+    "qid": "Q702272",
+    "name": "Johann Zoffany",
+    "iso": "GB",
+    "why": "British; born in Frankfurt"
+  },
+  {
+    "qid": "Q106851",
+    "name": "Hans Memling",
+    "iso": "BE",
+    "why": "Early Netherlandish, of Bruges"
+  },
+  {
+    "qid": "Q76718",
+    "name": "Anton Raphael Mengs",
+    "iso": "DE",
+    "why": "German; born in Ústí nad Labem"
+  },
+  {
+    "qid": "Q466607",
+    "name": "Romaine Brooks",
+    "iso": "US",
+    "why": "American; born in Rome"
+  },
+  {
+    "qid": "Q346952",
+    "name": "Jan Gossaert",
+    "iso": "BE",
+    "why": "Early Netherlandish"
+  },
+  {
+    "qid": "Q333563",
+    "name": "Niccolò dell'Abbate",
+    "iso": "IT",
+    "why": "Italian; died at Fontainebleau"
+  },
+  {
+    "qid": "Q463423",
+    "name": "Elisabeth Baumann",
+    "iso": "DK",
+    "why": "Danish; born in Warsaw"
+  },
+  {
+    "qid": "Q448555",
+    "name": "Wenceslaus Hollar",
+    "iso": "CZ",
+    "why": "Bohemian engraver"
+  },
+  {
+    "qid": "Q379150",
+    "name": "Emil Orlík",
+    "iso": "CZ",
+    "why": "Czech; born in Prague"
+  },
+  {
+    "qid": "Q269338",
+    "name": "Josefa de Óbidos",
+    "iso": "PT",
+    "why": "Portuguese; born in Seville"
+  },
+  {
+    "qid": "Q4992964",
+    "name": "Fritz Melbye",
+    "iso": "DK",
+    "why": "Danish; died in Venezuela"
+  },
+  {
+    "qid": "Q379300",
+    "name": "Giovanni Segantini",
+    "iso": "IT",
+    "why": "Italian; born in Austrian Trentino"
+  },
+  {
+    "qid": "Q162050",
+    "name": "Larry Abramson",
+    "iso": "IL",
+    "why": "Israeli; born in South Africa"
+  }
+]

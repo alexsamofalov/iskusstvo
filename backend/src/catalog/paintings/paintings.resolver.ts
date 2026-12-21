@@ -39,6 +39,10 @@ import {
 } from './painting.model.js';
 import { PaintingsLoaders } from './paintings.loaders.js';
 import { PaintingsRepository } from './paintings.repository.js';
+import { toMuseumModel } from '../lookups/museum.mapper.js';
+import { MuseumModel } from '../lookups/museum.model.js';
+import { SourceModel } from '../sources/source.model.js';
+import { SourcesLoaders } from '../sources/sources.loaders.js';
 
 @Resolver(() => PaintingModel)
 export class PaintingsResolver {
@@ -47,6 +51,7 @@ export class PaintingsResolver {
     private readonly lookups: LookupsLoaders,
     private readonly artistLoaders: ArtistsLoaders,
     private readonly media: MediaLoaders,
+    private readonly sourceLoaders: SourcesLoaders,
     @InjectDisk(PUBLIC_DISK) private readonly publicDisk: StorageDisk,
   ) {}
 
@@ -77,6 +82,7 @@ export class PaintingsResolver {
         style: filter?.style ?? undefined,
         keyword: filter?.keyword ?? undefined,
         mood: filter?.mood ?? undefined,
+        museum: filter?.museum ?? undefined,
         ...years,
       },
       locale: checkLocale(locale),
@@ -128,6 +134,34 @@ export class PaintingsResolver {
       .byWork('painting')
       .load(painting.id);
     return rows.map((row) => toArtistModel(row, painting.locale));
+  }
+
+  @ResolveField(() => MuseumModel, {
+    nullable: true,
+    description: 'Where it is kept',
+  })
+  async museum(
+    @Parent() painting: PaintingModel,
+    @Context() ctx: object,
+  ): Promise<MuseumModel | null> {
+    if (!painting.museumId) return null;
+    const row = await this.lookups
+      .for(ctx, painting.locale)
+      .museums.load(painting.museumId);
+    return row ? toMuseumModel(row, painting.locale) : null;
+  }
+
+  @ResolveField(() => [SourceModel], {
+    description: 'Where its data came from, by source',
+  })
+  async sources(
+    @Parent() painting: PaintingModel,
+    @Context() ctx: object,
+  ): Promise<SourceModel[]> {
+    return this.sourceLoaders
+      .for(ctx, painting.locale)
+      .of('painting')
+      .load(painting.id);
   }
 
   @ResolveField(() => ImageModel, { nullable: true })

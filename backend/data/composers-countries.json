@@ -1,0 +1,13 @@
+[
+  { "qid": "Q1268", "name": "Frédéric Chopin", "iso": "PL", "why": "Polish; he lived in Paris from 1831" },
+  { "qid": "Q83326", "name": "Béla Bartók", "iso": "HU", "why": "Hungarian; he emigrated to the US in 1940, five years before his death" },
+  { "qid": "Q131861", "name": "Sergei Rachmaninoff", "iso": "RU", "why": "Russian; he left in 1917 and died in the US" },
+  { "qid": "Q154770", "name": "Arnold Schoenberg", "iso": "AT", "why": "Viennese; he emigrated to the US in 1933" },
+  { "qid": "Q191957", "name": "Ignacy Jan Paderewski", "iso": "PL", "why": "Polish pianist and prime minister; he died in New York" },
+  { "qid": "Q351670", "name": "Komitas", "iso": "AM", "why": "Armenian; he died in a Paris hospital" },
+  { "qid": "Q41309", "name": "Franz Liszt", "iso": "HU", "why": "Hungarian, born in the Kingdom of Hungary" },
+  { "qid": "Q154792", "name": "Orlande de Lassus", "iso": "BE", "why": "Franco-Flemish, born in Mons; he worked in Munich" },
+  { "qid": "Q207717", "name": "Guillaume Dufay", "iso": "BE", "why": "Franco-Flemish, born near Brussels" },
+  { "qid": "Q20721", "name": "Luigi Cherubini", "iso": "IT", "why": "Born in Florence; he worked in Paris" },
+  { "qid": "Q167837", "name": "Domenico Scarlatti", "iso": "IT", "why": "Neapolitan; he worked in Lisbon and Madrid" }
+]

@@ -4,11 +4,14 @@ import type { PgColumn } from 'drizzle-orm/pg-core';
 import { DRIZZLE, type Database } from '../../db/db.module.js';
 import {
   languages,
+  musicAlbums,
+  musicAlbumTranslations,
   musicGenres,
   musicTrackArtists,
   musicTrackLanguages,
   musicTracks,
   musicTrackTranslations,
+  type MusicAlbum,
   type MusicTrack,
 } from '../../db/schema/index.js';
 import type {
@@ -35,9 +38,16 @@ export interface LocalizedTrack extends MusicTrack {
   lyrics: string | null;
 }
 
+export interface LocalizedAlbum extends MusicAlbum {
+  title: string;
+  description: string | null;
+}
+
 export interface TrackFilter {
   /** Artist slug. */
   artist?: string;
+  /** Album slug. */
+  album?: string;
   style?: string;
   genre?: string;
   keyword?: string;
@@ -78,6 +88,23 @@ export class MusicRepository {
     );
   }
 
+  private selectAlbums<E extends Record<string, PgColumn>>(
+    locale: string,
+    extra = {} as E,
+  ) {
+    return localizedSelect(
+      this.db,
+      musicAlbums,
+      musicAlbumTranslations,
+      locale,
+      (l) => ({
+        ...extra,
+        title: l.label('title'),
+        description: l.text('description'),
+      }),
+    );
+  }
+
   async findTrackBySlug(
     slug: string,
     locale: string,
@@ -112,6 +139,15 @@ export class MusicRepository {
                   .where(eq(musicTrackLanguages.languageCode, filter.language)),
               ),
           creditedTo(this.db, musicTracks.id, 'musicTrack', filter.artist),
+          filter.album === undefined
+            ? undefined
+            : inArray(
+                musicTracks.albumId,
+                this.db
+                  .select({ id: musicAlbums.id })
+                  .from(musicAlbums)
+                  .where(eq(musicAlbums.slug, filter.album)),
+              ),
           yearsOverlap(musicTracks, filter.yearFrom, filter.yearTo),
         ),
       )
@@ -138,6 +174,57 @@ export class MusicRepository {
         asc(musicTracks.id),
       );
     return groupBy(artistIds, rows, (row) => row.artistId, strip('artistId'));
+  }
+
+  /** Each album's tracks, in album order. */
+  async tracksByAlbum(
+    albumIds: readonly string[],
+    locale: string,
+  ): Promise<Map<string, LocalizedTrack[]>> {
+    const rows = await this.selectTracks(locale)
+      .where(inArray(musicTracks.albumId, [...albumIds]))
+      .orderBy(
+        sql`${musicTracks.albumPosition} ASC NULLS LAST`,
+        asc(musicTracks.id),
+      );
+    return groupBy(
+      albumIds,
+      rows,
+      (row) => row.albumId ?? '',
+      (row) => row,
+    );
+  }
+
+  async findAlbumBySlug(
+    slug: string,
+    locale: string,
+  ): Promise<LocalizedAlbum | undefined> {
+    const [row] = await this.selectAlbums(locale).where(
+      eq(musicAlbums.slug, slug),
+    );
+    return row;
+  }
+
+  async listAlbums({
+    first,
+    after,
+    locale,
+  }: ListArgs<object>): Promise<Page<LocalizedAlbum>> {
+    const rows = await this.selectAlbums(locale)
+      .where(after ? lt(musicAlbums.id, after) : undefined)
+      .orderBy(desc(musicAlbums.id))
+      .limit(first + 1);
+    return pageOf(rows, first);
+  }
+
+  async albumsById(
+    ids: readonly string[],
+    locale: string,
+  ): Promise<Map<string, LocalizedAlbum>> {
+    const rows = await this.selectAlbums(locale).where(
+      inArray(musicAlbums.id, [...ids]),
+    );
+    return new Map(rows.map((row) => [row.id, row]));
   }
 
   async languagesByTrack(

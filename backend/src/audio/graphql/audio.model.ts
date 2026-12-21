@@ -1,5 +1,10 @@
 import { Field, ID, Int, ObjectType, registerEnumType } from '@nestjs/graphql';
-import { audioUploadStatus, type AudioUpload } from '../../db/schema/index.js';
+import {
+  audioUploadStatus,
+  type AudioUpload,
+  type ImageLicense as LicenseValue,
+} from '../../db/schema/index.js';
+import { ImageLicense } from '../../images/graphql/image.model.js';
 
 type AudioUploadStatus = AudioUpload['status'];
 
@@ -49,6 +54,24 @@ export class AudioModel {
 
   @Field(() => Int, { nullable: true })
   sizeBytes: number | null;
+
+  @Field(() => ImageLicense, {
+    nullable: true,
+    description: 'Null when not recorded (files added by hand)',
+  })
+  license: LicenseValue | null;
+
+  @Field(() => String, {
+    nullable: true,
+    description: 'Who to credit, e.g. "Musopen"',
+  })
+  credit: string | null;
+
+  @Field(() => String, {
+    nullable: true,
+    description: "The source's page for the recording",
+  })
+  sourcePageUrl: string | null;
 }
 
 @ObjectType()

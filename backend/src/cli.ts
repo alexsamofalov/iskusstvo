@@ -10,12 +10,60 @@ import {
   type EnqueueOutcome,
 } from './cli/import-command.js';
 import { CoreModule } from './core.module.js';
+import { ATTACH_USAGE, runAttachCommand } from './cli/attach-command.js';
+import { AttachmentsModule } from './attachments/attachments.module.js';
+import { ImageAttachmentsService } from './attachments/image-attachments.service.js';
+import { ENRICH_USAGE, runEnrichCommand } from './cli/enrich-command.js';
+import { ENRICHMENT_PROMPTS } from './enrichment/enrichment.prompts.js';
+import { EnrichmentModule } from './enrichment/enrichment.module.js';
+import { EnrichmentService } from './enrichment/enrichment.service.js';
 import { DocumentService } from './documents/document.definition.js';
 import { DocumentModule } from './documents/document.module.js';
 import { ImagesModule } from './images/images.module.js';
 import { ImagesService } from './images/images.service.js';
+import {
+  COMPOSERS_COMMAND,
+  runScrapePainters,
+  runScrapePaintings,
+  runScrapeRecordings,
+  SCRAPE_COMPOSERS_USAGE,
+  SCRAPE_RECORDINGS_USAGE,
+  SCRAPE_PAINTERS_USAGE,
+  SCRAPE_PAINTINGS_USAGE,
+} from './cli/scrape-command.js';
+import {
+  COMPOSER_PROFILE,
+  selectComposers,
+} from './scraping/composers/composer-ranking.js';
+import {
+  listFiles,
+  readCountries,
+  readCurated,
+  readExcluded,
+  readFixedList,
+  summarize,
+  writeList,
+} from './scraping/painters/painter-list.js';
+import {
+  PainterRanking,
+  selectPainters,
+} from './scraping/painters/painter-ranking.js';
+import { PaintersRepository } from './scraping/painters.repository.js';
+import { ScrapingModule } from './scraping/scraping.module.js';
+import { ScrapingService } from './scraping/scraping.service.js';
+import { RecordingScrapingService } from './scraping/recordings/recording-scraping.service.js';
 
-@Module({ imports: [CoreModule, ImagesModule, AudioModule, DocumentModule] })
+@Module({
+  imports: [
+    CoreModule,
+    ImagesModule,
+    AudioModule,
+    DocumentModule,
+    ScrapingModule,
+    EnrichmentModule,
+    AttachmentsModule,
+  ],
+})
 class CliModule {}
 
 type Enqueue = (
@@ -48,14 +96,135 @@ const COMMANDS: Record<
 };
 type CliApp = Awaited<ReturnType<typeof NestFactory.createApplicationContext>>;
 
+/** Commands that run a task with the app rather than importing URLs. */
+const enrich = (command: string) => ({
+  usage: command === 'enrich:status' ? ENRICH_USAGE : '',
+  run: (app: CliApp, args: string[]) => {
+    const enrichment = app.get(EnrichmentService);
+    return runEnrichCommand(command, args, {
+      status: () => enrichment.status(),
+      prompt: (kind) => ENRICHMENT_PROMPTS[kind],
+      unskip: (kind) => enrichment.unskip(kind),
+    });
+  },
+});
+
+const TASKS: Record<
+  string,
+  { usage: string; run: (app: CliApp, args: string[]) => Promise<number> }
+> = {
+  'images:attach': {
+    usage: ATTACH_USAGE,
+    run: (app, args) => {
+      const attachments = app.get(ImageAttachmentsService);
+      return runAttachCommand(args, {
+        attach: (target, slug, url, rights) =>
+          attachments.attach(target, slug, url, rights),
+      });
+    },
+  },
+  'enrich:status': enrich('enrich:status'),
+  'enrich:prompt': enrich('enrich:prompt'),
+  'enrich:unskip': enrich('enrich:unskip'),
+  'scrape:painters': {
+    usage: SCRAPE_PAINTERS_USAGE,
+    run: (app, args) => {
+      const scraping = app.get(ScrapingService);
+      return runScrapePainters(args, {
+        rank: async (limit, progress) => {
+          const curated = await readCurated();
+          const candidates = await app.get(PainterRanking).fetchCandidates(
+            10,
+            curated.map((c) => c.qid),
+            progress,
+          );
+          return selectPainters(candidates, curated, limit, {
+            excluded: await readExcluded(),
+            countries: await readCountries(),
+          });
+        },
+        readList: readFixedList,
+        writeList,
+        summarize,
+        queuePainters: async (list, force) => {
+          await app
+            .get(PaintersRepository)
+            .clearRanksExcept(list.map((p) => p.qid));
+          return scraping.queuePainters(list, force);
+        },
+        waitForIdle: (p) => scraping.waitForIdle(p, 5000, 'painters'),
+      });
+    },
+  },
+  'scrape:composers': {
+    usage: SCRAPE_COMPOSERS_USAGE,
+    run: (app, args) => {
+      const scraping = app.get(ScrapingService);
+      const files = listFiles('composers');
+      return runScrapePainters(
+        args,
+        {
+          rank: async (limit, progress) => {
+            const curated = await files.readCurated();
+            const candidates = await app.get(PainterRanking).fetchCandidates(
+              10,
+              curated.map((c) => c.qid),
+              progress,
+              COMPOSER_PROFILE,
+            );
+            return selectComposers(candidates, curated, limit, {
+              excluded: await files.readExcluded(),
+              countries: await files.readCountries(),
+            });
+          },
+          readList: files.readFixedList,
+          writeList: files.writeList,
+          summarize: (list) => summarize(list, 'composers'),
+          queuePainters: async (list, force) => {
+            await app.get(PaintersRepository).clearRanksExcept(
+              list.map((p) => p.qid),
+              'composers',
+            );
+            return scraping.queuePainters(list, force, 'composers');
+          },
+          waitForIdle: (p) => scraping.waitForIdle(p, 5000, 'painters'),
+        },
+        COMPOSERS_COMMAND,
+      );
+    },
+  },
+  'scrape:recordings': {
+    usage: SCRAPE_RECORDINGS_USAGE,
+    run: (app, args) => {
+      const recordings = app.get(RecordingScrapingService);
+      return runScrapeRecordings(args, {
+        queueRecordings: (o) => recordings.queueRecordings(o),
+        waitForIdle: (p) => recordings.waitForIdle(p),
+      });
+    },
+  },
+  'scrape:paintings': {
+    usage: SCRAPE_PAINTINGS_USAGE,
+    run: (app, args) => {
+      const scraping = app.get(ScrapingService);
+      return runScrapePaintings(args, {
+        queuePaintings: (o) => scraping.queuePaintings(o),
+        waitForIdle: (p) => scraping.waitForIdle(p),
+      });
+    },
+  },
+};
+
 const [command, ...args] = process.argv.slice(2);
 const entry = command ? COMMANDS[command] : undefined;
+const task = command ? TASKS[command] : undefined;
 
-if (!entry) {
+if (!entry && !task) {
   console.error(command ? `Unknown command "${command}"\n` : '');
   console.error(
-    Object.values(COMMANDS)
+    [...Object.values(COMMANDS), ...Object.values(TASKS)]
       .map((c) => c.usage)
+      .filter(Boolean)
       .join('\n\n'),
   );
   process.exit(2);
@@ -68,11 +237,13 @@ const app = await NestFactory.createApplicationContext(CliModule, {
   logger: ['error', 'warn'],
 });
 try {
-  process.exitCode = await runImportCommand(args, {
-    // images:import's help is the default, so it doesn't need passing.
-    usage: entry.usage === USAGE ? undefined : entry.usage,
-    enqueueImport: entry.enqueue(app),
-  });
+  process.exitCode = task
+    ? await task.run(app, args)
+    : await runImportCommand(args, {
+        // images:import's help is the default, so it doesn't need passing.
+        usage: entry!.usage === USAGE ? undefined : entry!.usage,
+        enqueueImport: entry!.enqueue(app),
+      });
 } finally {
   await app.close();
 }

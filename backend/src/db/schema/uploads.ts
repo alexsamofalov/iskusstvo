@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+  check,
   doublePrecision,
   index,
   integer,
@@ -36,6 +37,18 @@ export const uploadColumns = <S extends PgColumnBuilderBase>(status: S) => ({
     .notNull()
     .defaultNow()
     .$onUpdate(() => new Date()),
+});
+
+/**
+ * Reuse terms of a source file: only public domain or CC0 is imported by scrapers. Null for a
+ * file a person uploaded or attached by hand.
+ */
+export const rightsColumns = () => ({
+  license: text('license').$type<ImageLicense>(),
+  /** Who to credit, as the source gives it ("The Metropolitan Museum of Art"). */
+  credit: text('credit'),
+  /** The source's page for the file, for people (not the file). */
+  sourcePageUrl: text('source_page_url'),
 });
 
 /** A file stored as it is (mp3, pdf, epub): its size and its public S3 key, not a URL. */
@@ -81,8 +94,10 @@ export const imageUploads = pgTable(
     desktopThumb: text('desktop_thumb'),
     /** AVIF, 480px wide. */
     mobileThumb: text('mobile_thumb'),
+    ...rightsColumns(),
   },
   (t) => [
+    check('image_uploads_license_check', sql`${t.license} IN ('pd', 'cc0')`),
     uniqueIndex('image_uploads_original_url_key').on(t.originalUrl),
     // One "real" image per content hash; aliases (duplicate_of set) share it.
     uniqueIndex('image_uploads_content_sha256_key')
@@ -97,6 +112,10 @@ export const imageUploads = pgTable(
       .where(sql`${t.status} IN ('pending', 'processing')`),
   ],
 );
+
+export const IMAGE_LICENSES = ['pd', 'cc0'] as const;
+/** pd: public domain; cc0: dedicated to the public domain (CC0 1.0). Images and audio alike. */
+export type ImageLicense = (typeof IMAGE_LICENSES)[number];
 
 export type ImageUpload = typeof imageUploads.$inferSelect;
 export type ImageUploadStatus = (typeof imageUploadStatus.enumValues)[number];
@@ -122,9 +141,13 @@ export const audioUploads = pgTable(
     bitrate: integer('bitrate'),
     sampleRate: integer('sample_rate'),
     channels: smallint('channels'),
+    ...rightsColumns(),
     // file: the public mp3, `audio/{id}/track.{version}.mp3`.
   },
-  (t) => [uniqueIndex('audio_uploads_original_url_key').on(t.originalUrl)],
+  (t) => [
+    check('audio_uploads_license_check', sql`${t.license} IN ('pd', 'cc0')`),
+    uniqueIndex('audio_uploads_original_url_key').on(t.originalUrl),
+  ],
 );
 
 export type AudioUpload = typeof audioUploads.$inferSelect;

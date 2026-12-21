@@ -1,0 +1,45 @@
+{
+ "metadata": {
+  "identifier": "the-best-of-tchaikovsky",
+  "title": "The Best of Tchaikovsky",
+  "creator": "Piotr Ilich Tchaikovsky",
+  "date": "1893",
+  "licenseurl": "http://creativecommons.org/publicdomain/mark/1.0/"
+ },
+ "files": [
+  {
+   "name": "The Best of Tchaikovsky.mp3",
+   "format": "VBR MP3",
+   "track": "01",
+   "length": "6049.95"
+  },
+  {
+   "name": "The Best of Tchaikovsky.png",
+   "format": "PNG"
+  },
+  {
+   "name": "The Best of Tchaikovsky_spectrogram.png",
+   "format": "Spectrogram"
+  },
+  {
+   "name": "__ia_thumb.jpg",
+   "format": "Item Tile"
+  },
+  {
+   "name": "the-best-of-tchaikovsky_archive.torrent",
+   "format": "Archive BitTorrent"
+  },
+  {
+   "name": "the-best-of-tchaikovsky_files.xml",
+   "format": "Metadata"
+  },
+  {
+   "name": "the-best-of-tchaikovsky_meta.sqlite",
+   "format": "Metadata"
+  },
+  {
+   "name": "the-best-of-tchaikovsky_meta.xml",
+   "format": "Metadata"
+  }
+ ]
+}

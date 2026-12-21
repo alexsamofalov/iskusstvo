@@ -6,7 +6,7 @@ import type {
 } from '../shared/catalog.types.js';
 import type { TermLink, WorkKind } from '../shared/links.js';
 import { batch, keyed, RequestLoaders } from '../shared/request-loaders.js';
-import { LookupsRepository } from './lookups.repository.js';
+import { LookupsRepository, type MuseumRow } from './lookups.repository.js';
 
 function createLookupsLoaders(repo: LookupsRepository) {
   return {
@@ -20,6 +20,8 @@ function createLookupsLoaders(repo: LookupsRepository) {
     ),
     /** Keyed by style slug: styles reach the API as lookup rows, without their ids. */
     styleArtTypes: batch<Term[]>((slugs) => repo.artTypesByStyle(slugs), []),
+    /** Keyed by museum id. */
+    museums: batch<MuseumRow | null>((ids) => repo.museumsById(ids), null),
     /** Keyed by ISO code. */
     languages: batch<CatalogLanguage | null>(
       (codes) => repo.languagesByCode(codes),

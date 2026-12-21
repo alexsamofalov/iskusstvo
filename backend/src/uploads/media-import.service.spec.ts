@@ -49,6 +49,7 @@ describe.each(KINDS)('media import service: $name', (kind) => {
       findByUrl: vi.fn(),
       findById: vi.fn(),
       resetFailed: vi.fn(),
+      setRightsIfMissing: vi.fn(),
       transaction: vi.fn(async (work: (tx: unknown) => Promise<unknown>) =>
         work(TX),
       ),
@@ -174,5 +175,65 @@ describe.each(KINDS)('media import service: $name', (kind) => {
     const { repo, service } = setup();
     repo.findById.mockResolvedValue(kind.row());
     expect(await service.findById('x')).toEqual(kind.row());
+  });
+});
+
+describe('media import service: rights', () => {
+  function setup(pipeline: AnyPipeline, row: UploadRow) {
+    const repo = {
+      insertIfAbsent: vi.fn().mockResolvedValue(row),
+      findByUrl: vi.fn(),
+      setRightsIfMissing: vi.fn(),
+      transaction: vi.fn(async (work: (tx: unknown) => Promise<unknown>) =>
+        work(TX),
+      ),
+    };
+    type Args = ConstructorParameters<typeof pipeline.Service>;
+    const service = new pipeline.Service(
+      repo as unknown as Args[0],
+      { add: vi.fn() } as unknown as Queue,
+      { add: vi.fn(), notify: vi.fn() } as unknown as Outbox,
+      new StorageSource(configService()),
+    );
+    return { repo, service };
+  }
+  const rights = { license: 'pd' as const, credit: 'Musopen' };
+
+  it('records an mp3 license, credit and source page', async () => {
+    const { repo, service } = setup(
+      audioImport as unknown as AnyPipeline,
+      audioRow(),
+    );
+    const { item } = await service.enqueueImport('https://example.com/a.mp3', {
+      rights,
+    });
+    expect(repo.setRightsIfMissing).toHaveBeenCalledWith(audioRow().id, rights);
+    expect(item).toMatchObject({
+      license: 'pd',
+      credit: 'Musopen',
+      sourcePageUrl: null,
+    });
+  });
+
+  it('keeps the license a file already has', async () => {
+    const { repo, service } = setup(
+      audioImport as unknown as AnyPipeline,
+      audioRow({ license: 'cc0' }),
+    );
+    const { item } = await service.enqueueImport('https://example.com/a.mp3', {
+      rights,
+    });
+    expect(repo.setRightsIfMissing).not.toHaveBeenCalled();
+    expect(item).toMatchObject({ license: 'cc0' });
+  });
+
+  it('refuses rights for a kind of file without license columns', async () => {
+    const { service } = setup(
+      documentImport as unknown as AnyPipeline,
+      documentRow(),
+    );
+    await expect(
+      service.enqueueImport('https://example.com/a.pdf', { rights }),
+    ).rejects.toThrow('no license columns');
   });
 });

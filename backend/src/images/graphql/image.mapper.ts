@@ -20,6 +20,9 @@ export function toImageModel(
     ratio: row.ratio,
     dominantColor: row.dominantColor,
     placeholder: row.placeholder,
+    license: row.license,
+    credit: row.credit,
+    sourcePageUrl: row.sourcePageUrl,
     duplicateOfId: row.duplicateOf,
     urls: {
       image: url(row.image),

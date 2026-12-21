@@ -12,6 +12,8 @@ export function toArtistModel(
     biography: row.biography,
     birthYear: row.birthYear,
     deathYear: row.deathYear,
+    wikidataId: row.wikidataId,
+    topRank: row.topRank,
     locale,
   };
 }

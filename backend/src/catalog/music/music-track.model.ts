@@ -29,8 +29,15 @@ export class MusicTrackModel {
   @Field(() => YearRange, { nullable: true, description: 'Null when undated' })
   year: YearRange | null;
 
-  // styles, genres, keywords, languages, artists, audio, cover: field resolvers.
+  @Field(() => Int, {
+    nullable: true,
+    description: 'Its place on its album, 1 first',
+  })
+  position: number | null;
 
+  // styles, genres, keywords, languages, artists, audio, cover, album: field resolvers.
+
+  albumId: string | null;
   audioId: string | null;
   imageId: string | null;
   locale: string;
@@ -48,6 +55,9 @@ export class MusicTrackConnection extends Connection(
 export class MusicTrackFilter {
   @Field({ nullable: true, description: 'Artist slug' })
   artist?: string;
+
+  @Field({ nullable: true, description: 'Album slug' })
+  album?: string;
 
   @Field({ nullable: true })
   style?: string;
@@ -77,3 +87,39 @@ export class MusicTrackFilter {
   @Field(() => Int, { nullable: true })
   yearTo?: number;
 }
+
+@ObjectType('MusicAlbum', {
+  description: 'Tracks released or recorded together',
+})
+export class MusicAlbumModel {
+  @Field(() => ID)
+  id: string;
+
+  @Field({ description: 'Stable, language-neutral, for URLs' })
+  slug: string;
+
+  @Field({
+    description: 'In the requested locale, else English, else the slug',
+  })
+  title: string;
+
+  @Field(() => String, { nullable: true })
+  description: string | null;
+
+  @Field(() => YearRange, {
+    nullable: true,
+    description: 'When it was recorded or released; null when undated',
+  })
+  year: YearRange | null;
+
+  // tracks, cover: field resolvers.
+
+  imageId: string | null;
+  locale: string;
+}
+
+@ObjectType({ description: NEWEST_FIRST })
+export class MusicAlbumConnection extends Connection(
+  MusicAlbumModel,
+  'MusicAlbum',
+) {}

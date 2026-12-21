@@ -4,6 +4,7 @@ import { LookupsModule } from '../lookups/lookups.module.js';
 import { MediaModule } from '../media/media.module.js';
 import {
   ArtistMusicTracksResolver,
+  MusicAlbumsResolver,
   MusicTracksResolver,
 } from './music-tracks.resolver.js';
 import { MusicLoaders } from './music.loaders.js';
@@ -15,6 +16,7 @@ import { MusicRepository } from './music.repository.js';
     MusicRepository,
     MusicLoaders,
     MusicTracksResolver,
+    MusicAlbumsResolver,
     ArtistMusicTracksResolver,
   ],
   exports: [MusicRepository],

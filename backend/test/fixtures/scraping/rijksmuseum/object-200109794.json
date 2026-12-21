@@ -1,0 +1,1169 @@
+{
+  "@context": "https://linked.art/ns/v1/linked-art.json",
+  "id": "https://id.rijksmuseum.nl/200109794",
+  "type": "HumanMadeObject",
+  "attributed_by": [
+    {
+      "type": "AttributeAssignment",
+      "assigned": [
+        {
+          "id": "https://id.rijksmuseum.nl/200147645",
+          "type": "HumanMadeObject"
+        }
+      ],
+      "classified_as": [
+        { "id": "http://vocab.getty.edu/aat/300444120", "type": "Type" }
+      ],
+      "identified_by": [
+        {
+          "type": "Name",
+          "content": "gerelateerd object",
+          "language": [
+            { "id": "http://vocab.getty.edu/aat/300388256", "type": "Language" }
+          ]
+        },
+        {
+          "type": "Name",
+          "content": "related object",
+          "language": [
+            { "id": "http://vocab.getty.edu/aat/300388277", "type": "Language" }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "AttributeAssignment",
+      "assigned": [
+        {
+          "id": "https://id.rijksmuseum.nl/200415154",
+          "type": "HumanMadeObject"
+        }
+      ],
+      "classified_as": [
+        { "id": "http://vocab.getty.edu/aat/300444120", "type": "Type" }
+      ],
+      "identified_by": [
+        {
+          "type": "Name",
+          "content": "object | former frame",
+          "language": [
+            { "id": "http://vocab.getty.edu/aat/300388277", "type": "Language" }
+          ]
+        },
+        {
+          "type": "Name",
+          "content": "object | voormalige lijst",
+          "language": [
+            { "id": "http://vocab.getty.edu/aat/300388256", "type": "Language" }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "AttributeAssignment",
+      "assigned": [
+        {
+          "id": "https://id.rijksmuseum.nl/20066823",
+          "type": "HumanMadeObject"
+        }
+      ],
+      "classified_as": [
+        { "id": "http://vocab.getty.edu/aat/300444120", "type": "Type" }
+      ],
+      "identified_by": [
+        {
+          "type": "Name",
+          "content": "object | former frame",
+          "language": [
+            { "id": "http://vocab.getty.edu/aat/300388277", "type": "Language" }
+          ]
+        },
+        {
+          "type": "Name",
+          "content": "object | voormalige lijst",
+          "language": [
+            { "id": "http://vocab.getty.edu/aat/300388256", "type": "Language" }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "AttributeAssignment",
+      "assigned": [
+        {
+          "id": "https://id.rijksmuseum.nl/20071343",
+          "type": "HumanMadeObject"
+        }
+      ],
+      "classified_as": [
+        { "id": "http://vocab.getty.edu/aat/300444120", "type": "Type" }
+      ],
+      "identified_by": [
+        {
+          "type": "Name",
+          "content": "object | former frame",
+          "language": [
+            { "id": "http://vocab.getty.edu/aat/300388277", "type": "Language" }
+          ]
+        },
+        {
+          "type": "Name",
+          "content": "object | voormalige lijst",
+          "language": [
+            { "id": "http://vocab.getty.edu/aat/300388256", "type": "Language" }
+          ]
+        }
+      ]
+    }
+  ],
+  "classified_as": [
+    {
+      "id": "https://id.rijksmuseum.nl/2208",
+      "type": "Type",
+      "classified_as": [
+        {
+          "id": "http://vocab.getty.edu/aat/300435443",
+          "type": "Type",
+          "_label": "Type of Work"
+        }
+      ],
+      "equivalent": [
+        { "id": "http://vocab.getty.edu/aat/300033618", "type": "Type" },
+        { "id": "http://www.wikidata.org/entity/Q3305213", "type": "Type" }
+      ],
+      "notation": [
+        { "@language": "en", "@value": "painting" },
+        { "@language": "nl", "@value": "schilderij" }
+      ]
+    }
+  ],
+  "current_location": {
+    "type": "Place",
+    "identified_by": [
+      {
+        "type": "Identifier",
+        "classified_as": [
+          { "id": "http://vocab.getty.edu/aat/300435449", "type": "Type" }
+        ],
+        "content": "HG-1.18",
+        "part": [
+          {
+            "type": "Identifier",
+            "classified_as": [
+              { "id": "http://vocab.getty.edu/aat/300004188", "type": "Type" }
+            ],
+            "content": "HG"
+          },
+          {
+            "type": "Identifier",
+            "classified_as": [
+              { "id": "http://vocab.getty.edu/aat/300260522", "type": "Type" }
+            ],
+            "content": "1.18"
+          }
+        ]
+      },
+      {
+        "type": "Name",
+        "classified_as": [
+          {
+            "id": "http://vocab.getty.edu/aat/300404670",
+            "type": "Type",
+            "classified_as": [
+              {
+                "id": "http://vocab.getty.edu/aat/300418049",
+                "type": "Type",
+                "_label": "brief text"
+              }
+            ]
+          },
+          { "id": "http://vocab.getty.edu/aat/300435449", "type": "Type" }
+        ],
+        "language": [
+          { "id": "http://vocab.getty.edu/aat/300388256", "type": "Language" }
+        ],
+        "part": [
+          {
+            "type": "Name",
+            "classified_as": [
+              { "id": "http://vocab.getty.edu/aat/300004188", "type": "Type" }
+            ],
+            "content": "Hoofdgebouw",
+            "language": [
+              {
+                "id": "http://vocab.getty.edu/aat/300388256",
+                "type": "Language"
+              }
+            ]
+          },
+          {
+            "type": "Name",
+            "classified_as": [
+              { "id": "http://vocab.getty.edu/aat/300260522", "type": "Type" }
+            ],
+            "content": "Haagse School / Amsterdamse impressionisten / Van Gogh en tijdgenoten",
+            "language": [
+              {
+                "id": "http://vocab.getty.edu/aat/300388256",
+                "type": "Language"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "Name",
+        "classified_as": [
+          {
+            "id": "http://vocab.getty.edu/aat/300404670",
+            "type": "Type",
+            "classified_as": [
+              {
+                "id": "http://vocab.getty.edu/aat/300418049",
+                "type": "Type",
+                "_label": "brief text"
+              }
+            ]
+          },
+          { "id": "http://vocab.getty.edu/aat/300435449", "type": "Type" }
+        ],
+        "language": [
+          { "id": "http://vocab.getty.edu/aat/300388277", "type": "Language" }
+        ],
+        "part": [
+          {
+            "type": "Name",
+            "classified_as": [
+              { "id": "http://vocab.getty.edu/aat/300004188", "type": "Type" }
+            ],
+            "content": "Main building",
+            "language": [
+              {
+                "id": "http://vocab.getty.edu/aat/300388277",
+                "type": "Language"
+              }
+            ]
+          },
+          {
+            "type": "Name",
+            "classified_as": [
+              { "id": "http://vocab.getty.edu/aat/300260522", "type": "Type" }
+            ],
+            "content": "The Hague School / Amsterdam impressionists / Van Gogh and contemporaries",
+            "language": [
+              {
+                "id": "http://vocab.getty.edu/aat/300388277",
+                "type": "Language"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "dimension": [
+    {
+      "type": "Dimension",
+      "classified_as": [
+        {
+          "id": "https://id.rijksmuseum.nl/22011",
+          "type": "Type",
+          "equivalent": [
+            { "id": "http://vocab.getty.edu/aat/300055644", "type": "Type" }
+          ],
+          "notation": [
+            { "@language": "en", "@value": "height" },
+            { "@language": "nl", "@value": "hoogte" }
+          ]
+        }
+      ],
+      "identified_by": [
+        {
+          "type": "Name",
+          "content": "drager",
+          "language": [
+            { "id": "http://vocab.getty.edu/aat/300388256", "type": "Language" }
+          ]
+        }
+      ],
+      "unit": {
+        "id": "http://vocab.getty.edu/aat/300379098",
+        "type": "MeasurementUnit"
+      },
+      "value": "42"
+    },
+    {
+      "type": "Dimension",
+      "classified_as": [
+        {
+          "id": "https://id.rijksmuseum.nl/22012",
+          "type": "Type",
+          "equivalent": [
+            { "id": "http://vocab.getty.edu/aat/300055647", "type": "Type" }
+          ],
+          "notation": [
+            { "@language": "en", "@value": "width" },
+            { "@language": "nl", "@value": "breedte" }
+          ]
+        }
+      ],
+      "identified_by": [
+        {
+          "type": "Name",
+          "content": "drager",
+          "language": [
+            { "id": "http://vocab.getty.edu/aat/300388256", "type": "Language" }
+          ]
+        }
+      ],
+      "unit": {
+        "id": "http://vocab.getty.edu/aat/300379098",
+        "type": "MeasurementUnit"
+      },
+      "value": "34"
+    },
+    {
+      "type": "Dimension",
+      "classified_as": [
+        {
+          "id": "https://id.rijksmuseum.nl/2203",
+          "type": "Type",
+          "equivalent": [
+            { "id": "http://vocab.getty.edu/aat/300072633", "type": "Type" }
+          ],
+          "notation": [
+            { "@language": "en", "@value": "depth" },
+            { "@language": "nl", "@value": "diepte" }
+          ]
+        }
+      ],
+      "unit": {
+        "id": "http://vocab.getty.edu/aat/300379098",
+        "type": "MeasurementUnit"
+      },
+      "value": "8"
+    }
+  ],
+  "equivalent": [
+    {
+      "id": "http://hdl.handle.net/10934/RM0001.COLLECT.9617",
+      "type": "HumanMadeObject"
+    }
+  ],
+  "identified_by": [
+    {
+      "type": "Identifier",
+      "classified_as": [
+        { "id": "http://vocab.getty.edu/aat/300312355", "type": "Type" },
+        {
+          "id": "https://id.rijksmuseum.nl/22015218",
+          "type": "Type",
+          "notation": [
+            { "@language": "en", "@value": "object number" },
+            { "@language": "nl", "@value": "objectnummer" }
+          ]
+        }
+      ],
+      "content": "SK-A-3262"
+    },
+    {
+      "id": "_:bnode0",
+      "type": "Name",
+      "classified_as": [
+        {
+          "id": "http://vocab.getty.edu/aat/300404670",
+          "type": "Type",
+          "classified_as": [
+            {
+              "id": "http://vocab.getty.edu/aat/300418049",
+              "type": "Type",
+              "_label": "brief text"
+            }
+          ]
+        },
+        { "id": "http://vocab.getty.edu/aat/300417207", "type": "Type" }
+      ],
+      "content": "Self-portrait",
+      "language": [
+        { "id": "http://vocab.getty.edu/aat/300388277", "type": "Language" }
+      ]
+    },
+    {
+      "id": "_:bnode1",
+      "type": "Name",
+      "classified_as": [
+        {
+          "id": "http://vocab.getty.edu/aat/300404670",
+          "type": "Type",
+          "classified_as": [
+            {
+              "id": "http://vocab.getty.edu/aat/300418049",
+              "type": "Type",
+              "_label": "brief text"
+            }
+          ]
+        },
+        { "id": "http://vocab.getty.edu/aat/300417207", "type": "Type" }
+      ],
+      "content": "Zelfportret",
+      "language": [
+        { "id": "http://vocab.getty.edu/aat/300388256", "type": "Language" }
+      ]
+    },
+    {
+      "type": "Name",
+      "classified_as": [
+        { "id": "http://vocab.getty.edu/aat/300417200", "type": "Type" }
+      ],
+      "content": "Self Portrait",
+      "identified_by": [
+        {
+          "type": "Identifier",
+          "classified_as": [
+            { "id": "http://vocab.getty.edu/aat/300456575", "type": "Type" }
+          ],
+          "content": "1"
+        }
+      ],
+      "language": [
+        { "id": "http://vocab.getty.edu/aat/300388277", "type": "Language" }
+      ],
+      "translation_of": [
+        {
+          "id": "_:bnode2",
+          "type": "Name",
+          "classified_as": [
+            { "id": "http://vocab.getty.edu/aat/300417200", "type": "Type" }
+          ],
+          "content": "Zelfportret",
+          "identified_by": [
+            {
+              "id": "_:bnode3",
+              "type": "Identifier",
+              "classified_as": [
+                { "id": "http://vocab.getty.edu/aat/300456575", "type": "Type" }
+              ],
+              "content": "1"
+            }
+          ],
+          "language": [
+            { "id": "http://vocab.getty.edu/aat/300388256", "type": "Language" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "_:bnode2",
+      "type": "Name",
+      "classified_as": [
+        { "id": "http://vocab.getty.edu/aat/300417200", "type": "Type" }
+      ],
+      "content": "Zelfportret",
+      "identified_by": [
+        {
+          "id": "_:bnode3",
+          "type": "Identifier",
+          "classified_as": [
+            { "id": "http://vocab.getty.edu/aat/300456575", "type": "Type" }
+          ],
+          "content": "1"
+        }
+      ],
+      "language": [
+        { "id": "http://vocab.getty.edu/aat/300388256", "type": "Language" }
+      ]
+    }
+  ],
+  "made_of": [
+    {
+      "id": "https://id.rijksmuseum.nl/220192",
+      "type": "Material",
+      "equivalent": [
+        { "id": "http://vocab.getty.edu/aat/300014224", "type": "Material" },
+        { "id": "http://www.wikidata.org/entity/Q389782", "type": "Material" }
+      ],
+      "identified_by": [
+        {
+          "type": "Identifier",
+          "assigned_by": [
+            {
+              "type": "AttributeAssignment",
+              "assigned": ["https://id.rijksmuseum.nl/200109794"],
+              "assigned_property": "influenced_by"
+            }
+          ],
+          "classified_as": [
+            { "id": "http://vocab.getty.edu/aat/300456575", "type": "Type" }
+          ],
+          "content": "1"
+        }
+      ],
+      "notation": [
+        { "@language": "en", "@value": "cardboard" },
+        { "@language": "nl", "@value": "karton" }
+      ]
+    },
+    {
+      "id": "https://id.rijksmuseum.nl/2209",
+      "type": "Material",
+      "equivalent": [
+        { "id": "http://vocab.getty.edu/aat/300015050", "type": "Material" },
+        { "id": "http://www.wikidata.org/entity/Q296955", "type": "Material" },
+        {
+          "id": "https://data.cultureelerfgoed.nl/term/id/cht/d2070bd1-9a89-4623-b793-81f9ec1f5862",
+          "type": "Material"
+        }
+      ],
+      "identified_by": [
+        {
+          "type": "Identifier",
+          "assigned_by": [
+            {
+              "type": "AttributeAssignment",
+              "assigned": ["https://id.rijksmuseum.nl/200109794"],
+              "assigned_property": "influenced_by"
+            }
+          ],
+          "classified_as": [
+            { "id": "http://vocab.getty.edu/aat/300456575", "type": "Type" }
+          ],
+          "content": "2"
+        }
+      ],
+      "notation": [
+        { "@language": "en", "@value": "oil paint (paint)" },
+        { "@language": "nl", "@value": "olieverf" }
+      ]
+    }
+  ],
+  "produced_by": {
+    "type": "Production",
+    "part": [
+      {
+        "type": "Production",
+        "carried_out_by": [
+          {
+            "id": "https://id.rijksmuseum.nl/2102256",
+            "type": "Person",
+            "equivalent": [
+              { "id": "http://viaf.org/viaf/9854560", "type": "Person" },
+              {
+                "id": "http://vocab.getty.edu/ulan/500115588",
+                "type": "Person"
+              },
+              {
+                "id": "http://www.wikidata.org/entity/Q5582",
+                "type": "Person"
+              },
+              { "id": "https://rkd.nl/artists/32439", "type": "Person" }
+            ],
+            "notation": [
+              { "@language": "en", "@value": "Vincent van Gogh" },
+              { "@language": "nl", "@value": "Vincent van Gogh" }
+            ]
+          }
+        ],
+        "classified_as": [
+          { "id": "http://vocab.getty.edu/aat/300404450", "type": "Type" }
+        ],
+        "identified_by": [
+          {
+            "type": "Identifier",
+            "classified_as": [
+              { "id": "http://vocab.getty.edu/aat/300456575", "type": "Type" }
+            ],
+            "content": "1"
+          }
+        ],
+        "referred_to_by": [
+          {
+            "type": "LinguisticObject",
+            "classified_as": [
+              { "id": "http://vocab.getty.edu/aat/300435416", "type": "Type" }
+            ],
+            "content": "painter: Vincent van Gogh",
+            "language": [
+              {
+                "id": "http://vocab.getty.edu/aat/300388277",
+                "type": "Language"
+              }
+            ]
+          },
+          {
+            "type": "LinguisticObject",
+            "classified_as": [
+              { "id": "http://vocab.getty.edu/aat/300435416", "type": "Type" }
+            ],
+            "content": "schilder: Vincent van Gogh",
+            "language": [
+              {
+                "id": "http://vocab.getty.edu/aat/300388256",
+                "type": "Language"
+              }
+            ]
+          },
+          {
+            "type": "LinguisticObject",
+            "classified_as": [
+              { "id": "http://vocab.getty.edu/aat/300435417", "type": "Type" }
+            ],
+            "content": "Vincent van Gogh",
+            "language": [
+              {
+                "id": "http://vocab.getty.edu/aat/300388256",
+                "type": "Language"
+              }
+            ]
+          },
+          {
+            "type": "LinguisticObject",
+            "classified_as": [
+              { "id": "http://vocab.getty.edu/aat/300435417", "type": "Type" }
+            ],
+            "content": "Vincent van Gogh",
+            "language": [
+              {
+                "id": "http://vocab.getty.edu/aat/300388277",
+                "type": "Language"
+              }
+            ]
+          }
+        ],
+        "technique": [
+          {
+            "id": "https://id.rijksmuseum.nl/2202217",
+            "type": "Type",
+            "equivalent": [
+              { "id": "http://vocab.getty.edu/aat/300025136", "type": "Type" }
+            ],
+            "notation": [
+              { "@language": "en", "@value": "painter" },
+              { "@language": "nl", "@value": "schilder" }
+            ]
+          }
+        ]
+      }
+    ],
+    "referred_to_by": [
+      {
+        "type": "LinguisticObject",
+        "classified_as": [
+          { "id": "http://vocab.getty.edu/aat/300435416", "type": "Type" }
+        ],
+        "content": "Vincent van Gogh",
+        "language": [
+          { "id": "http://vocab.getty.edu/aat/300388256", "type": "Language" }
+        ]
+      },
+      {
+        "type": "LinguisticObject",
+        "classified_as": [
+          { "id": "http://vocab.getty.edu/aat/300435416", "type": "Type" }
+        ],
+        "content": "Vincent van Gogh",
+        "language": [
+          { "id": "http://vocab.getty.edu/aat/300388277", "type": "Language" }
+        ]
+      }
+    ],
+    "timespan": {
+      "type": "TimeSpan",
+      "begin_of_the_begin": "1887-01-01T00:00:00Z",
+      "end_of_the_end": "1887-12-31T23:59:59Z",
+      "identified_by": [
+        {
+          "type": "Name",
+          "content": "1887",
+          "language": [
+            { "id": "http://vocab.getty.edu/aat/300388256", "type": "Language" }
+          ]
+        },
+        {
+          "type": "Name",
+          "content": "1887",
+          "language": [
+            { "id": "http://vocab.getty.edu/aat/300388277", "type": "Language" }
+          ]
+        }
+      ]
+    }
+  },
+  "referred_to_by": [
+    {
+      "type": "LinguisticObject",
+      "classified_as": [
+        {
+          "id": "http://vocab.getty.edu/aat/300026687",
+          "type": "Type",
+          "classified_as": [
+            {
+              "id": "http://vocab.getty.edu/aat/300418049",
+              "type": "Type",
+              "_label": "brief text"
+            }
+          ]
+        }
+      ],
+      "content": "Gift of F.W.M., Baroness Bonger-van der Borch van Verwolde, Almen",
+      "language": [
+        { "id": "http://vocab.getty.edu/aat/300388277", "type": "Language" }
+      ]
+    },
+    {
+      "type": "LinguisticObject",
+      "classified_as": [
+        {
+          "id": "http://vocab.getty.edu/aat/300026687",
+          "type": "Type",
+          "classified_as": [
+            {
+              "id": "http://vocab.getty.edu/aat/300418049",
+              "type": "Type",
+              "_label": "brief text"
+            }
+          ]
+        }
+      ],
+      "content": "Schenking van F.W.M. barones Bonger-van der Borch van Verwolde, Almen",
+      "language": [
+        { "id": "http://vocab.getty.edu/aat/300388256", "type": "Language" }
+      ]
+    },
+    {
+      "type": "LinguisticObject",
+      "classified_as": [
+        {
+          "id": "http://vocab.getty.edu/aat/300404670",
+          "type": "Type",
+          "classified_as": [
+            {
+              "id": "http://vocab.getty.edu/aat/300418049",
+              "type": "Type",
+              "_label": "brief text"
+            }
+          ]
+        },
+        {
+          "id": "http://vocab.getty.edu/aat/300435452",
+          "type": "Type",
+          "classified_as": [
+            {
+              "id": "http://vocab.getty.edu/aat/300418049",
+              "type": "Type",
+              "_label": "brief text"
+            }
+          ]
+        }
+      ],
+      "content": "Zelfportret van Vincent van Gogh. Borstbeeld met bruine jas en grijze hoed.",
+      "created_by": {
+        "type": "Creation",
+        "timespan": {
+          "type": "TimeSpan",
+          "begin_of_the_begin": "2001-01-11T00:00:00Z",
+          "end_of_the_end": "2001-01-11T23:59:59Z",
+          "identified_by": [
+            {
+              "type": "Name",
+              "content": "2001-01-11",
+              "language": [
+                {
+                  "id": "http://vocab.getty.edu/aat/300388256",
+                  "type": "Language"
+                }
+              ]
+            },
+            {
+              "type": "Name",
+              "content": "2001-01-11",
+              "language": [
+                {
+                  "id": "http://vocab.getty.edu/aat/300388277",
+                  "type": "Language"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "language": [
+        { "id": "http://vocab.getty.edu/aat/300388256", "type": "Language" }
+      ]
+    },
+    {
+      "type": "LinguisticObject",
+      "classified_as": [
+        {
+          "id": "http://vocab.getty.edu/aat/300435429",
+          "type": "Type",
+          "classified_as": [
+            {
+              "id": "http://vocab.getty.edu/aat/300418049",
+              "type": "Type",
+              "_label": "brief text"
+            }
+          ]
+        }
+      ],
+      "content": "olieverf op karton",
+      "language": [
+        { "id": "http://vocab.getty.edu/aat/300388256", "type": "Language" }
+      ]
+    },
+    {
+      "type": "LinguisticObject",
+      "classified_as": [
+        {
+          "id": "http://vocab.getty.edu/aat/300435430",
+          "type": "Type",
+          "classified_as": [
+            {
+              "id": "http://vocab.getty.edu/aat/300418049",
+              "type": "Type",
+              "_label": "brief text"
+            }
+          ]
+        }
+      ],
+      "content": "depth 8 cm",
+      "identified_by": [
+        {
+          "type": "Identifier",
+          "classified_as": [
+            { "id": "http://vocab.getty.edu/aat/300456575", "type": "Type" }
+          ],
+          "content": "2"
+        }
+      ],
+      "language": [
+        { "id": "http://vocab.getty.edu/aat/300388277", "type": "Language" }
+      ]
+    },
+    {
+      "type": "LinguisticObject",
+      "classified_as": [
+        {
+          "id": "http://vocab.getty.edu/aat/300435430",
+          "type": "Type",
+          "classified_as": [
+            {
+              "id": "http://vocab.getty.edu/aat/300418049",
+              "type": "Type",
+              "_label": "brief text"
+            }
+          ]
+        }
+      ],
+      "content": "diepte 8 cm",
+      "identified_by": [
+        {
+          "type": "Identifier",
+          "classified_as": [
+            { "id": "http://vocab.getty.edu/aat/300456575", "type": "Type" }
+          ],
+          "content": "2"
+        }
+      ],
+      "language": [
+        { "id": "http://vocab.getty.edu/aat/300388256", "type": "Language" }
+      ]
+    },
+    {
+      "type": "LinguisticObject",
+      "classified_as": [
+        {
+          "id": "http://vocab.getty.edu/aat/300435430",
+          "type": "Type",
+          "classified_as": [
+            {
+              "id": "http://vocab.getty.edu/aat/300418049",
+              "type": "Type",
+              "_label": "brief text"
+            }
+          ]
+        }
+      ],
+      "content": "drager: hoogte 42 cm x breedte 34 cm",
+      "identified_by": [
+        {
+          "type": "Identifier",
+          "classified_as": [
+            { "id": "http://vocab.getty.edu/aat/300456575", "type": "Type" }
+          ],
+          "content": "1"
+        }
+      ],
+      "language": [
+        { "id": "http://vocab.getty.edu/aat/300388256", "type": "Language" }
+      ]
+    },
+    {
+      "type": "LinguisticObject",
+      "classified_as": [
+        {
+          "id": "http://vocab.getty.edu/aat/300435430",
+          "type": "Type",
+          "classified_as": [
+            {
+              "id": "http://vocab.getty.edu/aat/300418049",
+              "type": "Type",
+              "_label": "brief text"
+            }
+          ]
+        }
+      ],
+      "content": "height 42 cm x width 34 cm",
+      "identified_by": [
+        {
+          "type": "Identifier",
+          "classified_as": [
+            { "id": "http://vocab.getty.edu/aat/300456575", "type": "Type" }
+          ],
+          "content": "1"
+        }
+      ],
+      "language": [
+        { "id": "http://vocab.getty.edu/aat/300388277", "type": "Language" }
+      ]
+    },
+    {
+      "type": "LinguisticObject",
+      "classified_as": [
+        {
+          "id": "http://vocab.getty.edu/aat/300444174",
+          "type": "Type",
+          "classified_as": [
+            {
+              "id": "http://vocab.getty.edu/aat/300418049",
+              "type": "Type",
+              "_label": "brief text"
+            }
+          ]
+        }
+      ],
+      "content": "Given by the artist to Andries Bonger (1861-1936), Hilversum, Amsterdam and Aerdenhout, by 1893;{Amsterdam 1972, p. 48, no. 112.} donated by his widow, Françoise W.M. Bonger (1887-1975), Almen, to the museum, 1936",
+      "language": [
+        { "id": "http://vocab.getty.edu/aat/300388277", "type": "Language" }
+      ],
+      "referred_to_by": [
+        {
+          "type": "LinguisticObject",
+          "content": "Deze herkomstzin is geformuleerd met een speciale focus op de periode 1933-45 en zou daarom nog onvolledig kunnen zijn. Er kan aanvullende herkomstinformatie in het museum aanwezig zijn.\nIndien het object een mogelijk niet-heldere of incomplete herkomst heeft voor de periode 1933-45, ontvangt het museum graag aanvullende informatie met betrekking tot de Tweede Wereldoorlog-periode.",
+          "language": [
+            { "id": "http://vocab.getty.edu/aat/300388256", "type": "Language" }
+          ]
+        },
+        {
+          "type": "LinguisticObject",
+          "content": "Please note that this provenance was formulated with a special focus on provenance research for the years 1933-45 and could therefore be incomplete. There may be more (mostly earlier) provenance information known in the museum.\nIn case this item has an uncertain or incomplete provenance for the years 1933-45, the Rijksmuseum welcomes information and assistance in the investigation and clarification of the provenance of all works during that era.",
+          "language": [
+            { "id": "http://vocab.getty.edu/aat/300388277", "type": "Language" }
+          ]
+        }
+      ]
+    }
+  ],
+  "shows": [
+    { "id": "https://id.rijksmuseum.nl/202109794", "type": "VisualItem" }
+  ],
+  "subject_of": [
+    {
+      "type": "LinguisticObject",
+      "digitally_carried_by": [
+        {
+          "type": "DigitalObject",
+          "access_point": [
+            {
+              "id": "https://iiif.micr.io/bTpft/full/max/0/default.jpg",
+              "type": "DigitalObject"
+            }
+          ],
+          "referred_to_by": [
+            {
+              "type": "LinguisticObject",
+              "_label": "Public Domain",
+              "classified_as": [
+                {
+                  "id": "https://vocab.getty.edu/aat/300460240",
+                  "type": "Type"
+                }
+              ],
+              "content": "https://creativecommons.org/publicdomain/mark/1.0/"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "LinguisticObject",
+      "digitally_carried_by": [
+        {
+          "type": "DigitalObject",
+          "access_point": [
+            {
+              "id": "https://www.rijksmuseum.nl/nl/collectie/object/SK-A-3262--72f97ac66c33f86b161cd51d62f7d365",
+              "type": "DigitalObject"
+            }
+          ],
+          "classified_as": [
+            { "id": "http://vocab.getty.edu/aat/300264578", "type": "Type" }
+          ],
+          "format": "text/html"
+        }
+      ],
+      "language": [
+        { "id": "http://vocab.getty.edu/aat/300388256", "type": "Language" }
+      ]
+    },
+    {
+      "type": "LinguisticObject",
+      "classified_as": [
+        {
+          "id": "http://vocab.getty.edu/aat/300404670",
+          "type": "Type",
+          "classified_as": [
+            {
+              "id": "http://vocab.getty.edu/aat/300418049",
+              "type": "Type",
+              "_label": "brief text"
+            }
+          ]
+        },
+        { "id": "http://vocab.getty.edu/aat/300417268", "type": "Type" }
+      ],
+      "language": [
+        { "id": "http://vocab.getty.edu/aat/300388256", "type": "Language" }
+      ],
+      "part": [
+        {
+          "type": "LinguisticObject",
+          "classified_as": [
+            { "id": "http://vocab.getty.edu/aat/300048722", "type": "Type" }
+          ],
+          "content": "Nadat hij van zijn broer Theo had gehoord over de nieuwe kleurige Franse schilderkunst ging Vincent in 1886 in Parijs wonen. Al snel probeerde hij de Franse stijl uit op een aantal zelfportretten. Dit deed hij vooral om de kosten voor een model uit te sparen. Hier schilderde hij zichzelf als een mondain geklede Parijzenaar, met losse, ritmische penseelstreken in opvallende kleuren."
+        },
+        {
+          "type": "LinguisticObject",
+          "classified_as": [
+            { "id": "http://vocab.getty.edu/aat/300312075", "type": "Type" }
+          ],
+          "part": [
+            {
+              "type": "LinguisticObject",
+              "content": "Vincent van Gogh (1853–1890), olieverf op karton, 1887"
+            },
+            {
+              "id": "_:bnode1",
+              "type": "Name",
+              "classified_as": [
+                {
+                  "id": "http://vocab.getty.edu/aat/300404670",
+                  "type": "Type",
+                  "classified_as": [
+                    {
+                      "id": "http://vocab.getty.edu/aat/300418049",
+                      "type": "Type",
+                      "_label": "brief text"
+                    }
+                  ]
+                },
+                { "id": "http://vocab.getty.edu/aat/300417207", "type": "Type" }
+              ],
+              "content": "Zelfportret",
+              "language": [
+                {
+                  "id": "http://vocab.getty.edu/aat/300388256",
+                  "type": "Language"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "LinguisticObject",
+      "classified_as": [
+        {
+          "id": "http://vocab.getty.edu/aat/300404670",
+          "type": "Type",
+          "classified_as": [
+            {
+              "id": "http://vocab.getty.edu/aat/300418049",
+              "type": "Type",
+              "_label": "brief text"
+            }
+          ]
+        },
+        { "id": "http://vocab.getty.edu/aat/300417268", "type": "Type" }
+      ],
+      "language": [
+        { "id": "http://vocab.getty.edu/aat/300388277", "type": "Language" }
+      ],
+      "part": [
+        {
+          "type": "LinguisticObject",
+          "classified_as": [
+            { "id": "http://vocab.getty.edu/aat/300048722", "type": "Type" }
+          ],
+          "content": "Vincent moved to Paris in 1886, after hearing from his brother Theo about the new, colourful style of French painting. Wasting no time, he tried it out in several self-portraits. He did this mostly to avoid having to pay for a model. Using rhythmic brushstrokes in striking colours, he portrayed himself here as a fashionably dressed Parisian."
+        },
+        {
+          "type": "LinguisticObject",
+          "classified_as": [
+            { "id": "http://vocab.getty.edu/aat/300312075", "type": "Type" }
+          ],
+          "part": [
+            {
+              "type": "LinguisticObject",
+              "content": "Vincent van Gogh (1853–1890), oil on cardboard, 1887"
+            },
+            {
+              "id": "_:bnode0",
+              "type": "Name",
+              "classified_as": [
+                {
+                  "id": "http://vocab.getty.edu/aat/300404670",
+                  "type": "Type",
+                  "classified_as": [
+                    {
+                      "id": "http://vocab.getty.edu/aat/300418049",
+                      "type": "Type",
+                      "_label": "brief text"
+                    }
+                  ]
+                },
+                { "id": "http://vocab.getty.edu/aat/300417207", "type": "Type" }
+              ],
+              "content": "Self-portrait",
+              "language": [
+                {
+                  "id": "http://vocab.getty.edu/aat/300388277",
+                  "type": "Language"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "https://data.rijksmuseum.nl/200109794",
+      "type": "LinguisticObject",
+      "classified_as": [
+        { "id": "http://vocab.getty.edu/aat/300379475", "type": "Type" }
+      ],
+      "subject_to": [
+        {
+          "type": "Right",
+          "classified_as": [
+            {
+              "id": "https://creativecommons.org/publicdomain/zero/1.0/",
+              "type": "Type"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -8,6 +8,7 @@ import {
 import { DependencyChecks } from './health/dependency-checks.js';
 import { WorkerHealthServer } from './health/worker-health.server.js';
 import { ImagesModule, ImagesWorkerModule } from './images/images.module.js';
+import { ScrapingWorkerModule } from './scraping/scraping.module.js';
 
 /** Background worker process: queue consumers and schedulers; only a tiny health port, no API. */
 @Module({
@@ -19,6 +20,7 @@ import { ImagesModule, ImagesWorkerModule } from './images/images.module.js';
     AudioWorkerModule,
     DocumentModule,
     DocumentWorkerModule,
+    ScrapingWorkerModule,
   ],
   providers: [DependencyChecks, WorkerHealthServer],
 })

@@ -30,6 +30,8 @@ import { toArtistModel } from './artist.mapper.js';
 import { ArtistConnection, ArtistFilter, ArtistModel } from './artist.model.js';
 import { ArtistsLoaders } from './artists.loaders.js';
 import { ArtistsRepository } from './artists.repository.js';
+import { SourceModel } from '../sources/source.model.js';
+import { SourcesLoaders } from '../sources/sources.loaders.js';
 
 /**
  * Artists and their own fields. The works of an artist (paintings, musicTracks, novels, poems)
@@ -41,6 +43,7 @@ export class ArtistsResolver {
     private readonly repo: ArtistsRepository,
     private readonly loaders: ArtistsLoaders,
     private readonly lookups: LookupsLoaders,
+    private readonly sourceLoaders: SourcesLoaders,
     @InjectDisk(PUBLIC_DISK) private readonly publicDisk: StorageDisk,
   ) {}
 
@@ -123,6 +126,55 @@ export class ArtistsResolver {
       .for(ctx, artist.locale)
       .languages.load(artist.id);
     return langs.map((l) => toLanguageModel(l, artist.locale));
+  }
+
+  @ResolveField(() => [SourceModel], {
+    description: 'Where its data came from, by source',
+  })
+  async sources(
+    @Parent() artist: ArtistModel,
+    @Context() ctx: object,
+  ): Promise<SourceModel[]> {
+    return this.sourceLoaders
+      .for(ctx, artist.locale)
+      .of('artist')
+      .load(artist.id);
+  }
+
+  private async related(
+    ctx: object,
+    artist: ArtistModel,
+    key: Parameters<ReturnType<ArtistsLoaders['for']>['related']>[0],
+  ): Promise<ArtistModel[]> {
+    const rows = await this.loaders
+      .for(ctx, artist.locale)
+      .related(key)
+      .load(artist.id);
+    return rows.map((row) => toArtistModel(row, artist.locale));
+  }
+
+  @ResolveField(() => [ArtistModel], { description: 'Who taught this artist' })
+  teachers(@Parent() artist: ArtistModel, @Context() ctx: object) {
+    return this.related(ctx, artist, 'teacher:forward');
+  }
+
+  @ResolveField(() => [ArtistModel], { description: 'Who this artist taught' })
+  students(@Parent() artist: ArtistModel, @Context() ctx: object) {
+    return this.related(ctx, artist, 'teacher:backward');
+  }
+
+  @ResolveField(() => [ArtistModel], {
+    description: 'Artists who influenced this one',
+  })
+  influencedBy(@Parent() artist: ArtistModel, @Context() ctx: object) {
+    return this.related(ctx, artist, 'influence:forward');
+  }
+
+  @ResolveField(() => [ArtistModel], {
+    description: 'Artists this one influenced',
+  })
+  influenced(@Parent() artist: ArtistModel, @Context() ctx: object) {
+    return this.related(ctx, artist, 'influence:backward');
   }
 
   @ResolveField(() => [ImageModel], { description: 'In display order' })

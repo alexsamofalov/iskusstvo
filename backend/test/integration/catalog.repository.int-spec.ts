@@ -339,4 +339,64 @@ describe('Artist, painting, lookup and media repositories (Postgres)', () => {
       ]);
     });
   });
+
+  describe('provenance', () => {
+    it("reads a painting's facts, localized medium included, and filters by museum", async () => {
+      const pearl = await paintingsRepo.findPaintingBySlug(
+        'girl-with-a-pearl-earring',
+        'ru',
+      );
+      expect(pearl).toMatchObject({
+        medium: 'Холст, масло',
+        widthCm: 39,
+        heightCm: 44.5,
+        inventoryNumber: '670',
+        wikidataId: 'Q185372',
+        museumId: data.museums.mauritshuis.id,
+      });
+      const kept = await paintingsRepo.listPaintings({
+        first: 10,
+        filter: { museum: 'mauritshuis' },
+        locale: 'en',
+      });
+      expect(slugs(kept.items)).toEqual(['girl-with-a-pearl-earring']);
+    });
+
+    it('lists museums with their country, and finds them by id', async () => {
+      const [museum] = await lookups.listMuseums();
+      expect(museum).toMatchObject({
+        slug: 'mauritshuis',
+        wikidataId: 'Q221092',
+        country: { slug: 'dutch-republic' },
+      });
+      const byId = await lookups.museumsById([data.museums.mauritshuis.id]);
+      expect(byId.get(data.museums.mauritshuis.id)?.slug).toBe('mauritshuis');
+    });
+
+    it('reads related artists both ways', async () => {
+      const { vermeer, hokusai } = data.artists;
+      const teachers = await artistsRepo.relatedArtists(
+        'teacher',
+        true,
+        [vermeer.id, hokusai.id],
+        'en',
+      );
+      expect(slugs(teachers.get(vermeer.id)!)).toEqual(['katsushika-hokusai']);
+      expect(teachers.get(hokusai.id)).toEqual([]);
+      const students = await artistsRepo.relatedArtists(
+        'teacher',
+        false,
+        [hokusai.id],
+        'en',
+      );
+      expect(slugs(students.get(hokusai.id)!)).toEqual(['johannes-vermeer']);
+      const influences = await artistsRepo.relatedArtists(
+        'influence',
+        true,
+        [vermeer.id],
+        'en',
+      );
+      expect(influences.get(vermeer.id)).toEqual([]);
+    });
+  });
 });

@@ -3,6 +3,8 @@ import type { Database } from '../../src/db/db.module.js';
 import {
   audioUploads,
   keywords,
+  musicAlbums,
+  musicAlbumTranslations,
   musicGenres,
   musicTrackArtists,
   musicTrackGenres,
@@ -21,7 +23,9 @@ import type { seedCatalog } from './catalog.js';
  * - Tolstoy's Waltz in F (1849, en + ru, classical; keywords sea 1 and waves 3);
  * - a folk song (undated, ru only, folk, sung in Russian, with lyrics, no artist);
  * - a Hokusai + Tolstoy piece (1830–1832, no translation, Ukiyo-e, credited Hokusai first),
- *   with a ready mp3 and the pearl image as its cover.
+ *   with a ready mp3 and the pearl image as its cover;
+ * - an album, "At Yasnaya Polyana" (1849, en only, the pearl image as cover): the folk song
+ *   first, then the waltz.
  */
 export async function seedMusic(
   db: Database,
@@ -62,10 +66,28 @@ export async function seedMusic(
     })
     .returning();
 
+  const [album] = await db
+    .insert(musicAlbums)
+    .values({
+      slug: 'at-yasnaya-polyana',
+      yearFrom: 1849,
+      yearTo: 1849,
+      imageId: catalog.images.pearlImage.id,
+    })
+    .returning();
+  await db
+    .insert(musicAlbumTranslations)
+    .values([{ ownerId: album.id, locale: 'en', title: 'At Yasnaya Polyana' }]);
+
   const insertTrack = async (
     slug: string,
     years: [number, number] | null,
-    extra: { audioId?: string; imageId?: string } = {},
+    extra: {
+      audioId?: string;
+      imageId?: string;
+      albumId?: string;
+      albumPosition?: number;
+    } = {},
   ) =>
     (
       await db
@@ -78,8 +100,14 @@ export async function seedMusic(
         })
         .returning()
     )[0];
-  const waltz = await insertTrack('waltz-in-f', [1849, 1849]);
-  const song = await insertTrack('volga-boatmen', null);
+  const waltz = await insertTrack('waltz-in-f', [1849, 1849], {
+    albumId: album.id,
+    albumPosition: 2,
+  });
+  const song = await insertTrack('volga-boatmen', null, {
+    albumId: album.id,
+    albumPosition: 1,
+  });
   const waveTrack = await insertTrack('wave-sound', [1830, 1832], {
     audioId: audio.id,
     imageId: catalog.images.pearlImage.id,
@@ -123,5 +151,5 @@ export async function seedMusic(
     .insert(musicTrackLanguages)
     .values([{ trackId: song.id, languageCode: 'ru' }]);
 
-  return { tracks: { waltz, song, waveTrack }, audio };
+  return { tracks: { waltz, song, waveTrack }, audio, album };
 }

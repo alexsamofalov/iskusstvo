@@ -4,6 +4,7 @@ import http, { type IncomingMessage } from 'node:http';
 import https from 'node:https';
 import net from 'node:net';
 import { isPublicAddress } from './ip-guard.js';
+import { BLOCKED_PAUSE_MS, behindFirewall } from './firewall.js';
 
 /** What a download may be: the Accept header sent, and the content types taken. */
 export interface MediaRule {
@@ -57,6 +58,8 @@ export class DownloadError extends Error {
     readonly retryable: boolean,
     /** Server-requested wait before the next attempt (HTTP Retry-After), if any. */
     readonly retryAfterMs?: number,
+    /** The HTTP status, when the server answered with an error. */
+    readonly status?: number,
   ) {
     super(message);
     this.name = 'DownloadError';
@@ -141,14 +144,25 @@ export async function safeDownload(
 
     if (status < 200 || status >= 300) {
       res.resume();
-      const retryable = RETRYABLE_STATUS.has(status);
-      const retryAfterMs = retryable
-        ? parseRetryAfter(res.headers['retry-after'])
-        : undefined;
+      // A firewall's 403 is a block for now: retry once it has passed (the caller pauses the
+      // host for every worker).
+      const blocked =
+        status === 403 &&
+        behindFirewall((name) => {
+          const value = res.headers[name];
+          return Array.isArray(value) ? value[0] : value;
+        });
+      const retryable = blocked || RETRYABLE_STATUS.has(status);
+      const retryAfterMs = blocked
+        ? BLOCKED_PAUSE_MS
+        : retryable
+          ? parseRetryAfter(res.headers['retry-after'])
+          : undefined;
       throw new DownloadError(
         `Source responded with HTTP ${status}`,
         retryable,
         retryAfterMs,
+        status,
       );
     }
 

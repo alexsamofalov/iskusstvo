@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { InMemoryDisk } from '@nestjs/storage';
 import { DelayedError, UnrecoverableError, type Job } from 'bullmq';
 import sharp from 'sharp';
@@ -11,6 +11,7 @@ import {
   ImageImportProcessor,
   isPermanent,
   MAX_RETRY_AFTER_DELAYS,
+  TOO_MANY_REQUESTS_WAIT_MS,
 } from './image-import.processor.js';
 import { StoredFileNotFoundError } from '../uploads/import-worker.js';
 import { InvalidImageError } from './image-pipeline.js';
@@ -74,7 +75,7 @@ function uniqueViolation() {
   });
 }
 
-function setup() {
+function setup(env: Record<string, string> = {}) {
   const repo = {
     findById: vi.fn().mockResolvedValue(imageRow({ id: ID })),
     findReadyByHash: vi.fn().mockResolvedValue(undefined),
@@ -85,7 +86,11 @@ function setup() {
     updateAliases: vi.fn().mockResolvedValue(0),
   };
   const downloader = { download: vi.fn() };
-  const limiter = { reserve: vi.fn().mockResolvedValue(0) };
+  const limiter = {
+    reserve: vi.fn().mockResolvedValue(0),
+    pause: vi.fn().mockResolvedValue(undefined),
+    pausedFor: vi.fn().mockResolvedValue(0),
+  };
   const publicDisk = new InMemoryDisk({
     publicUrl: 'https://s3.test/media/public/',
   });
@@ -95,7 +100,7 @@ function setup() {
     downloader as unknown as ImageDownloader,
     publicDisk,
     rawDisk,
-    configService({ IMAGE_WORKER_CONCURRENCY: '3' }),
+    configService({ IMAGE_WORKER_CONCURRENCY: '3', ...env }),
     limiter as unknown as HostRateLimiter,
     new StorageSource(configService()),
   );
@@ -339,7 +344,9 @@ describe('ImageImportProcessor', () => {
     });
 
     it('refuses a stored file over the size limit', async () => {
-      const { repo, rawDisk, processor } = setup();
+      const { repo, rawDisk, processor } = setup({
+        IMAGE_IMPORT_MAX_BYTES: String(50 * 1024 * 1024),
+      });
       repo.findById.mockResolvedValue(imageRow({ id: ID, originalUrl: url }));
       await rawDisk.put(KEY, Buffer.alloc(51 * 1024 * 1024));
       await expect(processor.process(job())).rejects.toBeInstanceOf(
@@ -357,6 +364,85 @@ describe('ImageImportProcessor', () => {
       vi.spyOn(rawDisk, 'get').mockRejectedValue(new Error('S3 busy'));
       await expect(processor.process(job())).rejects.toThrow('S3 busy');
       expect(repo.markFailed).not.toHaveBeenCalled(); // not the last attempt
+    });
+  });
+
+  describe('originals over IMAGE_ORIGINAL_MAX_BYTES', () => {
+    const LIMIT = 64 * 1024;
+    const big = () => {
+      const width = 700;
+      const height = 500;
+      const data = randomBytes(width * height * 3);
+      return sharp(data, { raw: { width, height, channels: 3 } })
+        .png()
+        .toBuffer();
+    };
+
+    it('stores a downloaded one as a compressed JPEG; variants and hash come from the source', async () => {
+      const { repo, downloader, rawDisk, processor } = setup({
+        IMAGE_ORIGINAL_MAX_BYTES: String(LIMIT),
+      });
+      const source = await big();
+      downloader.download.mockResolvedValue(download(source, 'image/png'));
+
+      await expect(processor.process(job())).resolves.toMatchObject({
+        status: 'ready',
+        width: 700,
+        height: 500,
+      });
+
+      expect(rawDisk.keys()).toEqual([`images/${ID}/original.jpg`]);
+      const raw = await rawDisk.get(`images/${ID}/original.jpg`);
+      expect(raw.contentType).toBe('image/jpeg');
+      expect(raw.size).toBeLessThanOrEqual(LIMIT);
+      expect(repo.markReady.mock.calls[0][1]).toMatchObject({
+        rawImage: `images/${ID}/original.jpg`,
+        contentSha256: SHA,
+        width: 700,
+      });
+    });
+
+    it('keeps a big file put into raw/ untouched and stores a compressed copy', async () => {
+      const KEY = 'uploads/huge.png';
+      const { repo, rawDisk, processor } = setup({
+        IMAGE_ORIGINAL_MAX_BYTES: String(LIMIT),
+      });
+      repo.findById.mockResolvedValue(
+        imageRow({
+          id: ID,
+          originalUrl: `https://s3.iskusstvo.test/media/raw/${KEY}`,
+        }),
+      );
+      const source = await big();
+      await rawDisk.put(KEY, source, { contentType: 'image/png' });
+
+      await processor.process(job());
+
+      expect(new Set(rawDisk.keys())).toEqual(
+        new Set([KEY, `images/${ID}/original.jpg`]),
+      );
+      const kept = await rawDisk.get(KEY);
+      expect(Buffer.concat(await kept.body.toArray()).equals(source)).toBe(
+        true,
+      );
+      expect(repo.markReady.mock.calls[0][1].rawImage).toBe(
+        `images/${ID}/original.jpg`,
+      );
+    });
+
+    it('never deletes a file of raw/ when a reprocess replaces it with a compressed copy', async () => {
+      const KEY = 'uploads/huge.png';
+      const { repo, rawDisk, processor } = setup({
+        IMAGE_ORIGINAL_MAX_BYTES: String(LIMIT),
+      });
+      repo.findById.mockResolvedValue(readyRow({ id: ID, rawImage: KEY }));
+      await rawDisk.put(KEY, await big(), { contentType: 'image/png' });
+
+      await processor.process(job({ force: true }));
+
+      expect(new Set(rawDisk.keys())).toEqual(
+        new Set([KEY, `images/${ID}/original.jpg`]),
+      );
     });
   });
 
@@ -602,6 +688,43 @@ describe('ImageImportProcessor', () => {
       expect(repo.markFailed).toHaveBeenCalled();
     });
 
+    it('waits a doubling minute after a 429 that names no time, and pauses the whole host', async () => {
+      const { repo, downloader, limiter, processor } = setup();
+      downloader.download.mockRejectedValue(
+        new DownloadError(
+          'Source responded with HTTP 429',
+          true,
+          undefined,
+          429,
+        ),
+      );
+      const j = job({ data: { retryAfterDelays: 2 } });
+      const before = Date.now();
+      await expect(processor.process(j, 'token-1')).rejects.toBeInstanceOf(
+        DelayedError,
+      );
+      const [until] = j.moveToDelayed.mock.calls[0];
+      expect(until).toBeGreaterThanOrEqual(
+        before + 4 * TOO_MANY_REQUESTS_WAIT_MS,
+      );
+      expect(limiter.pause).toHaveBeenCalledWith(
+        'example.com',
+        4 * TOO_MANY_REQUESTS_WAIT_MS,
+      );
+      expect(repo.markFailed).not.toHaveBeenCalled();
+    });
+
+    it('pauses the host and waits when its firewall blocks us (403)', async () => {
+      const { downloader, limiter, processor } = setup();
+      downloader.download.mockRejectedValue(
+        new DownloadError('Source responded with HTTP 403', true, 900_000, 403),
+      );
+      await expect(processor.process(job(), 'token-1')).rejects.toBeInstanceOf(
+        DelayedError,
+      );
+      expect(limiter.pause).toHaveBeenCalledWith('example.com', 900_000);
+    });
+
     it('needs the job token to move the job (not available outside a worker)', async () => {
       const { downloader, processor } = setup();
       const error = busy();
@@ -651,6 +774,23 @@ describe('ImageImportProcessor', () => {
       });
       expect(limiter.reserve).not.toHaveBeenCalled();
       expect(j.data).not.toHaveProperty('hostSlotAt'); // a later retry queues for a slot again
+    });
+
+    it('reserves a new slot when woken up while the host is paused (a 429 since)', async () => {
+      const { downloader, limiter, processor } = setup();
+      limiter.pausedFor.mockResolvedValue(30_000);
+      limiter.reserve.mockResolvedValue(31_000);
+      const j = job({ data: { hostSlotAt: Date.now() } });
+      const before = Date.now();
+
+      await expect(processor.process(j, 'token-1')).rejects.toBeInstanceOf(
+        DelayedError,
+      );
+      expect(limiter.reserve).toHaveBeenCalledWith('example.com');
+      expect(j.moveToDelayed.mock.calls[0][0]).toBeGreaterThanOrEqual(
+        before + 31_000,
+      );
+      expect(downloader.download).not.toHaveBeenCalled();
     });
 
     it('does not rate-limit outside a worker (no job token)', async () => {

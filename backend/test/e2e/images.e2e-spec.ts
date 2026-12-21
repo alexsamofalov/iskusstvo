@@ -211,6 +211,7 @@ describe('Image import (GraphQL API + worker, real services)', () => {
         'document-import',
         'image-import',
         'image-maintenance',
+        'painting-scrape',
       ]);
     });
   });

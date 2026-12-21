@@ -5,11 +5,13 @@ import { DRIZZLE, type Database } from '../../db/db.module.js';
 import {
   artistImages,
   artistLanguages,
+  artistRelations,
   artists,
   artistTranslations,
   imageUploads,
   languages,
   type Artist,
+  type ArtistRelation,
   type ImageUpload,
 } from '../../db/schema/index.js';
 import type {
@@ -142,6 +144,27 @@ export class ArtistsRepository {
       .where(inArray(artistLanguages.artistId, [...artistIds]))
       .orderBy(asc(languages.code));
     return groupBy(artistIds, rows, (row) => row.artistId, strip('artistId'));
+  }
+
+  /**
+   * Related artists, by slug. `forward`: the artists each one has as `kind` (its teachers, the
+   * artists who influenced it); backward: the artists that have it as `kind` (its students,
+   * the artists it influenced).
+   */
+  async relatedArtists(
+    kind: ArtistRelation,
+    forward: boolean,
+    artistIds: readonly string[],
+    locale: string,
+  ): Promise<Map<string, LocalizedArtist[]>> {
+    const [mine, theirs] = forward
+      ? [artistRelations.artistId, artistRelations.relatedArtistId]
+      : [artistRelations.relatedArtistId, artistRelations.artistId];
+    const rows = await this.selectArtists(locale, { ownerId: mine })
+      .innerJoin(artistRelations, eq(theirs, artists.id))
+      .where(and(eq(artistRelations.kind, kind), inArray(mine, [...artistIds])))
+      .orderBy(asc(artists.slug));
+    return groupBy(artistIds, rows, (row) => row.ownerId, strip('ownerId'));
   }
 
   /** Each artist's images, in display order. */

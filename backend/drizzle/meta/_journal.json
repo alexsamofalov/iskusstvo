@@ -120,6 +120,41 @@
       "when": 1797741920407,
       "tag": "0016_poem_texts",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1797745246731,
+      "tag": "0017_provenance",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797747128061,
+      "tag": "0018_painter_rank",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797754304808,
+      "tag": "0019_enrichment",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1797888395817,
+      "tag": "0020_audio_rights",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1797888611830,
+      "tag": "0021_music_albums",
+      "breakpoints": true
     }
   ]
 }

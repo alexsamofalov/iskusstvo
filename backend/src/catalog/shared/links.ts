@@ -1,4 +1,6 @@
 import {
+  artistSources,
+  paintingSources,
   artistCountries,
   artistKeywords,
   artistProfessions,
@@ -94,3 +96,15 @@ export const MOODS = {
   novel: 'novelMoods',
   poem: 'poemMoods',
 } as const satisfies Record<WorkKind, TermLink>;
+
+/** What keeps a list of sources: where its data came from (`sources()` in the schema). */
+export type SourceOwner = 'artist' | 'painting';
+
+const SOURCES = {
+  artist: artistSources,
+  painting: paintingSources,
+} as const satisfies Record<SourceOwner, unknown>;
+
+export function sourcesOf(owner: SourceOwner) {
+  return SOURCES[owner] as typeof artistSources;
+}

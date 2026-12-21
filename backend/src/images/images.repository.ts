@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { and, count, desc, eq, isNull, lt, ne, or, sql } from 'drizzle-orm';
+import type { UploadRights } from '../uploads/media-import.js';
 import {
   DRIZZLE,
   type Database,
@@ -25,6 +26,9 @@ export interface ImageAssets {
 export interface ReadyImageData extends ImageAssets {
   contentSha256: string;
 }
+
+/** The reuse terms a source gives for an image. */
+export type ImageRights = UploadRights;
 
 /** Position in the newest-first listing; the next page starts strictly after it. */
 export interface ListCursor {
@@ -84,6 +88,18 @@ export class ImagesRepository {
       .onConflictDoNothing({ target: imageUploads.originalUrl })
       .returning();
     return row;
+  }
+
+  /** Records the reuse terms of an image that has none yet (the first source to say wins). */
+  async setRightsIfMissing(id: string, rights: ImageRights): Promise<void> {
+    await this.db
+      .update(imageUploads)
+      .set({
+        license: rights.license,
+        credit: rights.credit ?? null,
+        sourcePageUrl: rights.sourcePageUrl ?? null,
+      })
+      .where(and(eq(imageUploads.id, id), isNull(imageUploads.license)));
   }
 
   async findById(id: string): Promise<ImageUpload | undefined> {

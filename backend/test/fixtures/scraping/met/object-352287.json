@@ -1,0 +1,100 @@
+{
+  "objectID": 352287,
+  "isHighlight": false,
+  "accessionNumber": "2002.78",
+  "accessionYear": "2002",
+  "isPublicDomain": true,
+  "primaryImage": "https://images.metmuseum.org/CRDImages/dp/original/DP800778.jpg",
+  "primaryImageSmall": "https://images.metmuseum.org/CRDImages/dp/web-large/DP800778.jpg",
+  "additionalImages": [],
+  "constituents": [
+    {
+      "constituentID": 83514,
+      "role": "Artist",
+      "name": "Vincent Jansz. van der Vinne",
+      "constituentULAN_URL": "http://vocab.getty.edu/page/ulan/500002580",
+      "constituentWikidata_URL": "https://www.wikidata.org/wiki/Q474522",
+      "gender": ""
+    }
+  ],
+  "department": "Drawings and Prints",
+  "objectName": "Drawing",
+  "title": "Landscape with a Rainbow over a Farmhouse and Distant Village",
+  "culture": "",
+  "period": "",
+  "dynasty": "",
+  "reign": "",
+  "portfolio": "",
+  "artistRole": "Artist",
+  "artistPrefix": "",
+  "artistDisplayName": "Vincent Jansz. van der Vinne",
+  "artistDisplayBio": "Dutch, 1736–1811",
+  "artistSuffix": "",
+  "artistAlphaSort": "Vinne, Vincent van der",
+  "artistNationality": "Dutch",
+  "artistBeginDate": "1736",
+  "artistEndDate": "1811",
+  "artistGender": "",
+  "artistWikidata_URL": "https://www.wikidata.org/wiki/Q474522",
+  "artistULAN_URL": "http://vocab.getty.edu/page/ulan/500002580",
+  "objectDate": "n.d.",
+  "objectBeginDate": 1745,
+  "objectEndDate": 1811,
+  "medium": "Watercolor over black chalk",
+  "dimensions": "sheet: 8 11/16 x 11 5/8 in. (22.1 x 29.6 cm)",
+  "measurements": [
+    {
+      "elementName": "Sheet",
+      "elementDescription": null,
+      "elementMeasurements": { "Height": 22.1, "Width": 29.6 }
+    }
+  ],
+  "creditLine": "Purchase, Katherine Mondadori Gift, 2002",
+  "geographyType": "",
+  "city": "",
+  "state": "",
+  "county": "",
+  "country": "",
+  "region": "",
+  "subregion": "",
+  "locale": "",
+  "locus": "",
+  "excavation": "",
+  "river": "",
+  "classification": "Drawings",
+  "rightsAndReproduction": "",
+  "linkResource": "",
+  "metadataDate": "2025-08-19T04:50:07.47Z",
+  "repository": "Metropolitan Museum of Art, New York, NY",
+  "objectURL": "https://www.metmuseum.org/art/collection/search/352287",
+  "tags": [
+    {
+      "term": "Villages",
+      "AAT_URL": "http://vocab.getty.edu/page/aat/300008372",
+      "Wikidata_URL": "https://www.wikidata.org/wiki/Q532"
+    },
+    {
+      "term": "Cows",
+      "AAT_URL": "http://vocab.getty.edu/page/aat/300250120",
+      "Wikidata_URL": "https://www.wikidata.org/wiki/Q830"
+    },
+    {
+      "term": "Landscapes",
+      "AAT_URL": "http://vocab.getty.edu/page/aat/300132294",
+      "Wikidata_URL": "https://www.wikidata.org/wiki/Q191163"
+    },
+    {
+      "term": "Trees",
+      "AAT_URL": "http://vocab.getty.edu/page/aat/300132410",
+      "Wikidata_URL": "https://www.wikidata.org/wiki/Q10884"
+    },
+    {
+      "term": "Rainbows",
+      "AAT_URL": "http://vocab.getty.edu/page/aat/300379215",
+      "Wikidata_URL": "https://www.wikidata.org/wiki/Q1052"
+    }
+  ],
+  "objectWikidata_URL": "",
+  "isTimelineWork": false,
+  "GalleryNumber": ""
+}

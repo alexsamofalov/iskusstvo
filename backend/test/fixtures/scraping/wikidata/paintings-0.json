@@ -1,0 +1,293 @@
+{
+  "head": { "vars": ["p", "n"] },
+  "results": {
+    "bindings": [
+      {
+        "p": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q45585"
+        },
+        "n": {
+          "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+          "type": "literal",
+          "value": "77"
+        }
+      },
+      {
+        "p": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q154469"
+        },
+        "n": {
+          "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+          "type": "literal",
+          "value": "54"
+        }
+      },
+      {
+        "p": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q2282256"
+        },
+        "n": {
+          "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+          "type": "literal",
+          "value": "43"
+        }
+      },
+      {
+        "p": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q634122"
+        },
+        "n": {
+          "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+          "type": "literal",
+          "value": "43"
+        }
+      },
+      {
+        "p": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q1025704"
+        },
+        "n": {
+          "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+          "type": "literal",
+          "value": "40"
+        }
+      },
+      {
+        "p": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q1464531"
+        },
+        "n": {
+          "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+          "type": "literal",
+          "value": "38"
+        }
+      },
+      {
+        "p": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q674846"
+        },
+        "n": {
+          "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+          "type": "literal",
+          "value": "38"
+        }
+      },
+      {
+        "p": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q1213917"
+        },
+        "n": {
+          "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+          "type": "literal",
+          "value": "37"
+        }
+      },
+      {
+        "p": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q1926628"
+        },
+        "n": {
+          "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+          "type": "literal",
+          "value": "37"
+        }
+      },
+      {
+        "p": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q2200610"
+        },
+        "n": {
+          "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+          "type": "literal",
+          "value": "37"
+        }
+      },
+      {
+        "p": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q14866847"
+        },
+        "n": {
+          "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+          "type": "literal",
+          "value": "31"
+        }
+      },
+      {
+        "p": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q500554"
+        },
+        "n": {
+          "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+          "type": "literal",
+          "value": "29"
+        }
+      },
+      {
+        "p": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q26220165"
+        },
+        "n": {
+          "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+          "type": "literal",
+          "value": "25"
+        }
+      },
+      {
+        "p": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q5930190"
+        },
+        "n": {
+          "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+          "type": "literal",
+          "value": "25"
+        }
+      },
+      {
+        "p": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q7536969"
+        },
+        "n": {
+          "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+          "type": "literal",
+          "value": "25"
+        }
+      },
+      {
+        "p": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q1171740"
+        },
+        "n": {
+          "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+          "type": "literal",
+          "value": "24"
+        }
+      },
+      {
+        "p": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q13528770"
+        },
+        "n": {
+          "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+          "type": "literal",
+          "value": "24"
+        }
+      },
+      {
+        "p": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q2278818"
+        },
+        "n": {
+          "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+          "type": "literal",
+          "value": "22"
+        }
+      },
+      {
+        "p": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q1432536"
+        },
+        "n": {
+          "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+          "type": "literal",
+          "value": "21"
+        }
+      },
+      {
+        "p": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q3630735"
+        },
+        "n": {
+          "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+          "type": "literal",
+          "value": "21"
+        }
+      },
+      {
+        "p": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q1118295"
+        },
+        "n": {
+          "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+          "type": "literal",
+          "value": "19"
+        }
+      },
+      {
+        "p": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q4118041"
+        },
+        "n": {
+          "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+          "type": "literal",
+          "value": "19"
+        }
+      },
+      {
+        "p": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q1132723"
+        },
+        "n": {
+          "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+          "type": "literal",
+          "value": "18"
+        }
+      },
+      {
+        "p": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q22329831"
+        },
+        "n": {
+          "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+          "type": "literal",
+          "value": "18"
+        }
+      },
+      {
+        "p": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q948894"
+        },
+        "n": {
+          "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+          "type": "literal",
+          "value": "17"
+        }
+      },
+      {
+        "p": {
+          "type": "uri",
+          "value": "http://www.wikidata.org/entity/Q4126322"
+        },
+        "n": {
+          "datatype": "http://www.w3.org/2001/XMLSchema#integer",
+          "type": "literal",
+          "value": "16"
+        }
+      }
+    ]
+  }
+}

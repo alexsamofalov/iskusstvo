@@ -1,0 +1,134 @@
+import * as z from 'zod';
+import { KEYWORD_WEIGHT } from '../db/schema/index.js';
+
+/**
+ * What an AI run may save, validated before anything is written: the MCP tools take these as
+ * their input schemas, so the `.describe()` texts are what the model reads.
+ */
+
+const locale = z
+  .string()
+  .regex(/^[a-z]{2,3}$/, 'a catalog language code: en, ru…');
+const year = z.number().int().min(-3000).max(2100);
+const slug = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
+
+/** Texts by catalog language; English and Russian are asked for, others welcome. */
+const texts = (what: string, min: number, max: number) =>
+  z
+    .record(locale, z.string().trim().min(min).max(max))
+    .describe(`${what}, by catalog language code ({"en": "…", "ru": "…"})`);
+
+/** A keyword in several languages: English is required, it is the keyword's identity. */
+const keywordNames = z
+  .record(locale, z.string().trim().min(1).max(80))
+  .refine((n) => !!n.en, 'an English name ("en") is required')
+  .describe(
+    'The keyword in each language, English required: {"en": "sunflower", "ru": "подсолнух"}',
+  );
+
+export const painterEnrichmentSchema = z.object({
+  id: z.uuid().describe('The painter id from next_painter_to_enrich'),
+  names: texts(
+    'The painter’s name, only for languages it is missing in',
+    1,
+    200,
+  ).optional(),
+  biographies: texts(
+    'Biography: 3–6 paragraphs on life, training, style, main works and influence',
+    200,
+    8000,
+  ).optional(),
+  birthYear: year.optional().describe('Only if the catalog has none'),
+  deathYear: year.optional().describe('Only if the catalog has none'),
+  styles: z
+    .array(slug)
+    .max(10)
+    .optional()
+    .describe(
+      'Movements and styles, as slugs from the `vocabulary.styles` list',
+    ),
+  professions: z
+    .array(slug)
+    .max(10)
+    .optional()
+    .describe('Professions, as slugs from the `vocabulary.professions` list'),
+  countries: z
+    .array(z.string().regex(/^[A-Z]{2}$/))
+    .max(5)
+    .optional()
+    .describe('Countries the painter belongs to, ISO 3166-1 alpha-2 (NL, FR)'),
+  keywords: z
+    .array(keywordNames)
+    .max(30)
+    .optional()
+    .describe('Themes, subjects, techniques and ideas typical of the painter'),
+});
+export type PainterEnrichment = z.infer<typeof painterEnrichmentSchema>;
+
+export const paintingEnrichmentSchema = z.object({
+  id: z.uuid().describe('The painting id from next_painting_to_enrich'),
+  titles: texts(
+    'The title, only for languages it is missing in',
+    1,
+    300,
+  ).optional(),
+  descriptions: texts(
+    'Description: what it shows, its composition, colours and technique, its meaning and history',
+    150,
+    6000,
+  ).optional(),
+  years: z
+    .object({ from: year, to: year, circa: z.boolean().default(false) })
+    .refine((y) => y.from <= y.to, 'from must not be after to')
+    .optional()
+    .describe('When it was painted: only if the catalog has no years'),
+  styles: z
+    .array(slug)
+    .max(5)
+    .optional()
+    .describe(
+      'Movements and styles, as slugs from the `vocabulary.styles` list',
+    ),
+  moods: z
+    .array(slug)
+    .max(5)
+    .optional()
+    .describe('Moods it conveys, as slugs from the `vocabulary.moods` list'),
+  keywords: z
+    .array(
+      z.object({
+        names: keywordNames,
+        weight: z
+          .number()
+          .int()
+          .min(KEYWORD_WEIGHT.min)
+          .max(KEYWORD_WEIGHT.max)
+          .describe(
+            '10: what the painting is about; 5: clearly visible; 1: a small detail',
+          ),
+      }),
+    )
+    .max(40)
+    .optional()
+    .describe(
+      'Objects, people, places, themes, symbols, colours, techniques, the genre',
+    ),
+});
+export type PaintingEnrichment = z.infer<typeof paintingEnrichmentSchema>;
+
+export const ENRICHMENT_KINDS = ['painter', 'painting'] as const;
+export type EnrichmentKind = (typeof ENRICHMENT_KINDS)[number];
+
+export const skipSchema = z.object({
+  kind: z.enum(ENRICHMENT_KINDS),
+  id: z.uuid(),
+  reason: z
+    .string()
+    .trim()
+    .min(3)
+    .max(500)
+    .describe(
+      'Why it can’t be enriched: "not a painting", "nothing reliable known"…',
+    ),
+});
+export type SkipEnrichment = z.infer<typeof skipSchema>;

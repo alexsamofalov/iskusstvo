@@ -2,6 +2,7 @@ import { sql } from 'drizzle-orm';
 import {
   check,
   index,
+  integer,
   pgTable,
   primaryKey,
   smallint,
@@ -10,7 +11,15 @@ import {
   uuid,
   type AnyPgColumn,
 } from 'drizzle-orm/pg-core';
-import { id, timestamps, link } from './columns.js';
+import {
+  enrichmentColumns,
+  id,
+  timestamps,
+  link,
+  sources,
+  wikidataId,
+  wikidataRules,
+} from './columns.js';
 import { imageUploads } from './uploads.js';
 import {
   languages,
@@ -33,10 +42,21 @@ export const artists = pgTable(
     /** Signed: negative years are BCE. Null when unknown. */
     birthYear: smallint('birth_year'),
     deathYear: smallint('death_year'),
+    wikidataId: wikidataId(),
+    /** How many Wikipedia editions have an article: what the painter list ranks by. */
+    popularity: integer('popularity'),
+    /** Place on the scraped list of the world's top painters, 1 first; null when not on it. */
+    topRank: integer('top_rank'),
+    /** Place on the scraped list of the top classical composers, 1 first; null when not on it. */
+    composerRank: integer('composer_rank'),
+    ...enrichmentColumns(),
     ...timestamps(),
   },
   (t) => [
     uniqueIndex('artists_slug_key').on(t.slug),
+    index('artists_top_rank_idx').on(t.topRank),
+    index('artists_composer_rank_idx').on(t.composerRank),
+    ...wikidataRules('artists', t.wikidataId),
     check(
       'artists_years_check',
       sql`${t.deathYear} IS NULL OR ${t.birthYear} IS NULL OR ${t.deathYear} >= ${t.birthYear}`,
@@ -137,6 +157,42 @@ export const artistImages = pgTable(
   (t) => [
     primaryKey({ columns: [t.artistId, t.imageId] }),
     uniqueIndex('artist_images_image_id_key').on(t.imageId),
+  ],
+);
+
+/** Where an artist's data came from: Wikidata, Wikipedia articles (`en:Title`), ULAN, RKD… */
+export const artistSources = sources('artist_sources', artist);
+
+/**
+ * How two artists are related: `teacher` (related_artist taught artist) or `influence`
+ * (related_artist influenced artist). Students and the influenced are the same rows read the
+ * other way. Deleting either artist deletes the row.
+ */
+export const ARTIST_RELATIONS = ['teacher', 'influence'] as const;
+export type ArtistRelation = (typeof ARTIST_RELATIONS)[number];
+
+export const artistRelations = pgTable(
+  'artist_relations',
+  {
+    artistId: uuid('artist_id')
+      .notNull()
+      .references(() => artists.id, { onDelete: 'cascade' }),
+    relatedArtistId: uuid('related_artist_id')
+      .notNull()
+      .references(() => artists.id, { onDelete: 'cascade' }),
+    kind: text('kind').$type<ArtistRelation>().notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.artistId, t.relatedArtistId, t.kind] }),
+    index('artist_relations_related_artist_id_idx').on(t.relatedArtistId),
+    check(
+      'artist_relations_kind_check',
+      sql`${t.kind} IN ('teacher', 'influence')`,
+    ),
+    check(
+      'artist_relations_not_self_check',
+      sql`${t.artistId} <> ${t.relatedArtistId}`,
+    ),
   ],
 );
 

@@ -1,0 +1,37 @@
+{
+ "responseHeader": {
+  "status": 0,
+  "QTime": 27,
+  "params": {
+   "query": "mediatype:audio AND (licenseurl:*publicdomain* OR licenseurl:*zero*) AND title:&quot;Tchaikovsky&quot; AND -collection:(librivoxaudio OR podcasts OR radioprograms OR oldtimeradio OR audio_bookspoetry)",
+   "qin": "mediatype:audio AND (licenseurl:*publicdomain* OR licenseurl:*zero*) AND title:(&quot;Tchaikovsky&quot;) AND -collection:(librivoxaudio OR podcasts OR radioprograms OR oldtimeradio OR audio_bookspoetry)",
+   "fields": "identifier,title,creator,licenseurl",
+   "wt": "json",
+   "sort": "downloads desc",
+   "rows": 3,
+   "start": 0
+  }
+ },
+ "response": {
+  "numFound": 14,
+  "start": 0,
+  "docs": [
+   {
+    "identifier": "geniesduclassique_vol3no06",
+    "licenseurl": "http://creativecommons.org/publicdomain/mark/1.0/",
+    "title": "Les génies du classique, volume III no 6: Tchaikovsky"
+   },
+   {
+    "identifier": "geniesduclassique_vol3no07",
+    "licenseurl": "http://creativecommons.org/publicdomain/mark/1.0/",
+    "title": "Les génies du classique, volume III no 7: Tchaikovsky"
+   },
+   {
+    "creator": "Piotr Ilich Tchaikovsky",
+    "identifier": "the-best-of-tchaikovsky",
+    "licenseurl": "http://creativecommons.org/publicdomain/mark/1.0/",
+    "title": "The Best of Tchaikovsky"
+   }
+  ]
+ }
+}

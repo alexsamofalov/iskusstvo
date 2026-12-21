@@ -1,0 +1,163 @@
+objectid,constituentid,displayorder,roletype,role,prefix,suffix,displaydate,beginyear,endyear,country,zipcode
+10717,12,2,owner,current owner,,,1943 -,1943,,United States,20565
+10717,1349,1,artist,artist,,,,,,,
+10717,2718,1,donor,donor,,,,,,,
+10717,2718,1,owner,previous owner,,", Philadelphia, PA",- 1943,,1943,,
+10717,2718,2,donor,source,,,,,,,
+10717,53517,2,artist,printer,,,,,,,
+39823,12,2,owner,current owner,,,1951 -,1951,,United States,20565
+39823,1349,1,artist,artist,,,,,,,
+39823,2718,1,donor,donor,,,,,,,
+39823,2718,1,owner,previous owner,,", Philadelphia, PA",- 1951,,1951,,
+39823,2718,2,donor,source,,,,,,,
+46505,12,7,owner,current owner,,,1963 -,1963,,United States,20565
+46505,229,1,donor,donor,,,,,,United States,10021
+46505,229,2,donor,source,,,,,,United States,10021
+46505,229,6,owner,previous owner,,", New York, NY",1951 - 1963,1951,1963,,
+46505,1349,1,artist,painter,,,,,,,
+46505,16729,5,owner,previous owner,,", Zurich, CHE",1929 - 1951,1929,1951,,
+46505,25451,3,owner,previous owner,,", Zurich, CHE",1908 - 1917,1908,1917,,
+46505,25452,4,owner,previous owner,,", Zurich, CHE",1917- 1929,1917,1929,,
+46505,25455,1,owner,previous owner,,", Amsterdam, NLD",1891 - 1908,1891,1908,,
+46505,29368,2,owner,previous owner,,", Amsterdam, NLD",1908 - 1908,1908,1908,,
+46506,12,8,owner,current owner,,,1963 -,1963,,United States,20565
+46506,229,1,donor,donor,,,,,,United States,10021
+46506,229,2,donor,source,,,,,,United States,10021
+46506,229,7,owner,previous owner,,", New York, NY",1927 - 1963,1927,1963,,
+46506,1349,1,artist,painter,,,,,,,
+46506,9487,1,owner,previous owner,,,,,,,
+46506,10205,4,owner,previous owner,,", Paris, FRA",- 1927,,1927,,
+46506,10244,2,owner,previous owner,,", London, England",,,,,
+46506,10245,5,owner,previous owner,,", Paris, FRA",- 1927,,1927,,
+46506,18556,6,owner,previous owner,,,1927 - 1927,1927,1927,,
+46506,28875,3,owner,previous owner,,,,,,,
+46626,12,14,owner,current owner,,,1963 -,1963,,United States,20565
+46626,229,1,donor,donor,,,,,,United States,10021
+46626,229,2,donor,source,,,,,,United States,10021
+46626,229,13,owner,previous owner,,", New York, NY",1929 - 1963,1929,1963,,
+46626,505,6,owner,previous owner,,,,,,,
+46626,789,10,owner,previous owner,,", New York, NY",1918 - 1929,1918,1929,,
+46626,1349,1,artist,painter,,,,,,,
+46626,10205,12,owner,previous owner,,", Paris, FRA",1929 - 1929,1929,1929,,
+46626,10243,11,owner,previous owner,,,1928 - 1928,1928,1928,,
+46626,10244,9,owner,previous owner,,", London, England",1918 - 1929,1918,1929,,
+46626,10281,2,owner,previous owner,,", Paris, FRA",,,,,
+46626,11298,1,owner,previous owner,,", Paris, FRA",,,,,
+46626,22498,7,owner,previous owner,,", Paris, FRA",1917 - 1918,1917,1918,,
+46626,25455,4,owner,previous owner,,", Amsterdam, NLD",,,,,
+46626,28878,3,owner,previous owner,,,,,,,
+46626,28879,8,owner,previous owner,,,1918 - 1918,1918,1918,,
+46626,29368,5,owner,previous owner,,", Amsterdam, NLD",,,,,
+46627,12,10,owner,current owner,,,1963 -,1963,,United States,20565
+46627,229,1,donor,donor,,,,,,United States,10021
+46627,229,2,donor,source,,,,,,United States,10021
+46627,229,9,owner,previous owner,,", New York, NY",1931 - 1963,1931,1963,,
+46627,789,7,owner,previous owner,,", New York, NY",1929 - 1931,1929,1931,,
+46627,1349,1,artist,painter,,,,,,,
+46627,8438,3,owner,previous owner,,", Berlin, GER",1916 - 1916,1916,1916,,
+46627,10205,6,owner,previous owner,,", Paris, FRA",1929 - 1931,1929,1931,,
+46627,10243,5,owner,previous owner,,,1929 - 1929,1929,1929,,
+46627,10244,8,owner,previous owner,,", London, England",1929 - 1931,1929,1931,,
+46627,25455,1,owner,previous owner,,", Amsterdam, NLD",,,,,
+46627,26357,2,owner,previous owner,,", Berlin, GER",1912 - 1916,1912,1916,,
+46627,28880,4,owner,previous owner,,,,,,,
+46628,12,4,owner,current owner,,,1963 -,1963,,United States,20565
+46628,13,1,artist,painter,,,,,,,
+46628,229,1,donor,donor,,,,,,United States,10021
+46628,229,2,donor,source,,,,,,United States,10021
+46628,229,3,owner,previous owner,,", New York, NY",1928 - 1963,1928,1963,,
+46628,1349,2,artist,related artist,Imitator of,,,,,,
+46628,9773,2,owner,previous owner,,", New York, NY",1928 - 1928,1928,1928,,
+46628,28905,1,owner,previous owner,,,,,,,
+51144,12,4,owner,current owner,,,1969 -,1969,,United States,20565
+51144,13,1,artist,painter,,,,,,,
+51144,1349,2,artist,related artist,Imitator of,,,,,,
+51144,1622,1,donor,donor,,,,,,France,75008
+51144,1622,1,owner,previous owner,,,- 1969,,1969,France,75008
+51144,1622,2,donor,source,,,,,,France,75008
+51144,28908,2,owner,previous owner,,,1912 - 1912,1912,1912,,
+51144,28909,3,owner,previous owner,,,1925 - 1925,1925,1925,,
+52178,12,8,owner,current owner,,,1970 -,1970,,United States,20565
+52178,192,1,donor,donor,,,,,,United States,20006
+52178,192,2,donor,source,,,,,,United States,20006
+52178,192,7,owner,previous owner,,", Washington, DC",1955 - 1970,1955,1970,,
+52178,1349,1,artist,painter,,,,,,,
+52178,1723,6,owner,previous owner,,", Paris, FRA",1934 - 1955,1934,1955,,
+52178,12872,4,owner,previous owner,,", Paris, FRA",1891 - 1919,1891,1919,,
+52178,13194,5,owner,previous owner,,", Paris, FRA",1919 - 1934,1919,1934,,
+52178,25455,1,owner,previous owner,,", Amsterdam, NLD",1890 - 1890,1890,1890,,
+52178,27665,2,owner,previous owner,,", Paris, FRA",1890 - 1890,1890,1890,,
+52178,27666,3,owner,previous owner,,", Paris, FRA",1890 - 1891,1890,1891,,
+61371,12,15,owner,current owner,,,1983 -,1983,,United States,20565
+61371,425,1,donor,donor,,,,,,United States,20036
+61371,425,2,donor,source,,,,,,United States,20036
+61371,425,14,owner,previous owner,,", Upperville, VA",1955 - 1983,1955,1983,,
+61371,789,13,owner,previous owner,,", New York, NY",1954 - 1955,1954,1955,,
+61371,844,11,owner,previous owner,,", New York, NY",1954 - 1954,1954,1954,,
+61371,1349,1,artist,painter,,,,,,,
+61371,9487,9,owner,previous owner,,,1919 - 1919,1919,1919,,
+61371,25465,10,owner,previous owner,,", Voorburg, NLD",1919 - 1954,1919,1954,,
+61371,25466,8,owner,previous owner,,,1905 - 1919,1905,1919,,
+61371,25467,7,owner,previous owner,,", Rotterdam, NLD",1904-1905,1904,1905,,
+61371,30989,12,owner,previous owner,,,1954 - 1954,1954,1954,,
+61371,48774,1,owner,previous owner,,,,,,,
+61371,48775,3,owner,previous owner,,,,,,,
+61371,48776,4,owner,previous owner,,,,,,,
+61371,48777,5,owner,previous owner,,,by 1902,1902,1902,,
+61371,48778,6,owner,previous owner,,,by 1902,1902,1902,,
+61371,52603,2,owner,previous owner,,,by 1886,1886,1886,,
+72328,12,9,owner,current owner,,,1991 -,1991,,United States,20565
+72328,44,1,donor,donor,,,,,,United States,20007
+72328,44,2,donor,source,,,,,,United States,20007
+72328,44,8,owner,previous owner,,,1972 - 1991,1972,1991,,
+72328,316,7,owner,previous owner,,", New York, NY",1930 - 1972,1930,1972,,
+72328,789,6,owner,previous owner,,,1930,1930,1930,,
+72328,1349,1,artist,painter,,,,,,,
+72328,10186,4,owner,previous owner,,", Paris, FRA",1917 - 1926,1917,1926,,
+72328,10244,5,owner,previous owner,,", London, England",1926 - 1930,1926,1930,,
+72328,25455,2,owner,previous owner,,,1891,1891,1891,,
+72328,25896,3,owner,previous owner,,", Paris, FRA",1891 - 1917,1891,1917,,
+72328,38430,1,owner,previous owner,,,1890 - 1891,1890,1891,,
+106382,12,8,owner,current owner,,,1998 -,1998,,United States,20565
+106382,41,6,owner,previous owner,,", Manhasset, NY",1947 - 1982,1947,1982,,
+106382,102,1,donor,donor,,,,,,United States,10020
+106382,102,2,donor,source,,,,,,United States,10020
+106382,102,7,owner,previous owner,,", Manhasset, NY",1947 - 1998,1947,1998,United States,11030
+106382,789,5,owner,previous owner,,", New York, NY",1947 - 1947,1947,1947,,
+106382,1349,1,artist,painter,,,,,,,
+106382,10376,2,owner,previous owner,,,,,,,
+106382,21781,4,owner,previous owner,,,,,,,
+106382,28903,3,owner,previous owner,,,1904 - 1944,1904,1944,,
+106382,28904,1,owner,previous owner,,,,,,,
+163323,12,9,owner,current owner,,,2013 -,2013,,,
+163323,425,1,donor,source,,,,,,,
+163323,425,2,donor,donor,,,,,,,
+163323,425,7,owner,previous owner,,,1955 - 1999,1955,1999,,
+163323,1187,6,owner,previous owner,,,1955 - 1955,1955,1955,,
+163323,1349,1,artist,painter,,,,,,,
+163323,8438,3,owner,previous owner,,,1906 - 1906,1906,1906,,
+163323,21656,8,owner,previous owner,,,1999 - 2013,1999,2013,United States,20184
+163323,25455,2,owner,previous owner,,,1891 - 1906,1891,1906,,
+163323,38209,4,owner,previous owner,,,1906 - 1929,1906,1929,,
+163323,38430,1,owner,previous owner,,,1889 - 1891,1889,1891,,
+163323,38431,5,owner,previous owner,,,,,,,
+164923,12,17,owner,current owner,,,2014 -,2014,,,
+164923,425,1,donor,donor,,,,,,,
+164923,425,2,donor,source,,,,,,,
+164923,425,16,owner,previous owner,,,- 1999,,1999,,
+164923,883,14,owner,previous owner,,,1962 - 1962,1962,1962,,
+164923,1349,1,artist,painter,,,,,,,
+164923,3503,4,owner,previous owner,,,,,,,
+164923,7085,5,owner,previous owner,,,,,,,
+164923,8613,10,owner,previous owner,,,,,,,
+164923,17721,11,owner,previous owner,,,,,,,
+164923,25455,2,owner,previous owner,,,1891 -,1891,,,
+164923,38430,1,owner,previous owner,,,1889 - 1891,1889,1891,,
+164923,38432,6,owner,previous owner,,,1907 - 1911,1907,1911,,
+164923,38527,3,owner,previous owner,,,,,,,
+164923,38528,7,owner,previous owner,,,1911 - 1942,1911,1942,,
+164923,38529,9,owner,previous owner,,,1950 -,1950,,,
+164923,38530,12,owner,previous owner,,,- 1956,,1956,,
+164923,38532,13,owner,previous owner,,,1956 - 1962,1956,1962,,
+164923,38533,15,owner,previous owner,,,1962 -,1962,,,
+164923,38566,8,owner,previous owner,,,1942 - 1950,1942,1950,,

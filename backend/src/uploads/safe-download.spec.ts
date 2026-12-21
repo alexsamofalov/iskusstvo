@@ -1,3 +1,4 @@
+import { BLOCKED_PAUSE_MS } from './firewall.js';
 import { createHash } from 'node:crypto';
 import dns from 'node:dns';
 import {
@@ -95,6 +96,23 @@ describe('safeDownload', () => {
       retryable: true,
       retryAfterMs: 7000,
     });
+  });
+
+  it('takes a firewall 403 as a block to wait out, and a plain 403 as final', async () => {
+    server.routes.set('/blocked', (_req, res) =>
+      res.writeHead(403, { server: 'cloudflare' }).end(),
+    );
+    server.routes.set('/forbidden', (_req, res) => res.writeHead(403).end());
+    await expect(
+      safeDownload(`${server.url}/blocked`, options()),
+    ).rejects.toMatchObject({
+      retryable: true,
+      retryAfterMs: BLOCKED_PAUSE_MS,
+      status: 403,
+    });
+    await expect(
+      safeDownload(`${server.url}/forbidden`, options()),
+    ).rejects.toMatchObject({ retryable: false, status: 403 });
   });
 
   it('ignores Retry-After on permanent errors', async () => {

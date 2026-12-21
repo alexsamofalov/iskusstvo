@@ -1,12 +1,16 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { desc, eq, inArray, sql } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/pg-core';
 import { DRIZZLE, type Database } from '../../db/db.module.js';
 import {
   artTypes,
+  countries,
   keywords,
+  museums,
   languages,
   moods,
   styleArtTypes,
+  type Names,
   styles,
 } from '../../db/schema/index.js';
 import type {
@@ -21,6 +25,13 @@ import {
   type WorkKind,
 } from '../shared/links.js';
 import { groupBy, linkedTo, strip } from '../shared/query-helpers.js';
+
+/** A museum with its country (a lookup row, or null). */
+export interface MuseumRow extends Term {
+  id: string;
+  wikidataId: string | null;
+  country: Term | null;
+}
 
 /**
  * The lookup rows (styles, art types, countries, keywords, languages…) and the links every
@@ -54,6 +65,57 @@ export class LookupsRepository {
       .select({ slug: moods.slug, names: moods.names })
       .from(moods)
       .orderBy(sql`${moods.names}->>'en'`);
+  }
+
+  private selectMuseums() {
+    const country = alias(countries, 'museum_country');
+    return this.db
+      .select({
+        id: museums.id,
+        slug: museums.slug,
+        names: museums.names,
+        wikidataId: museums.wikidataId,
+        countrySlug: country.slug,
+        countryNames: country.names,
+      })
+      .from(museums)
+      .leftJoin(country, eq(country.id, museums.countryId))
+      .$dynamic();
+  }
+
+  private static toMuseumRow(row: {
+    id: string;
+    slug: string;
+    names: Names;
+    wikidataId: string | null;
+    countrySlug: string | null;
+    countryNames: Names | null;
+  }): MuseumRow {
+    const { countrySlug, countryNames, ...museum } = row;
+    return {
+      ...museum,
+      country:
+        countrySlug && countryNames
+          ? { slug: countrySlug, names: countryNames }
+          : null,
+    };
+  }
+
+  /** Every museum, by English name. */
+  async listMuseums(): Promise<MuseumRow[]> {
+    const rows = await this.selectMuseums().orderBy(
+      sql`${museums.names}->>'en'`,
+    );
+    return rows.map((row) => LookupsRepository.toMuseumRow(row));
+  }
+
+  async museumsById(ids: readonly string[]): Promise<Map<string, MuseumRow>> {
+    const rows = await this.selectMuseums().where(
+      inArray(museums.id, [...ids]),
+    );
+    return new Map(
+      rows.map((row) => [row.id, LookupsRepository.toMuseumRow(row)]),
+    );
   }
 
   /** The kinds of art each style applies to, by English name; keyed by style slug. */

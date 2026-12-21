@@ -16,7 +16,7 @@ import {
 import { InjectDisk, type StorageDisk } from '@nestjs/storage';
 import { context, propagation } from '@opentelemetry/api';
 import type { Job, Queue } from 'bullmq';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, isNull } from 'drizzle-orm';
 import { createHash, randomUUID } from 'node:crypto';
 import type { Env } from '../config/env.js';
 import {
@@ -25,7 +25,11 @@ import {
   type DbExecutor,
   type Transaction,
 } from '../db/db.module.js';
-import type { documentUploads } from '../db/schema/index.js';
+import type {
+  audioUploads,
+  documentUploads,
+  ImageLicense,
+} from '../db/schema/index.js';
 import { PUBLIC_DISK, RAW_DISK } from '../storage/storage.config.js';
 import { HostRateLimiter } from './host-rate-limiter.js';
 import {
@@ -71,6 +75,23 @@ export interface UploadRow {
   file: string | null;
 }
 
+/** The reuse terms a source gives for a file (see rightsColumns() in the schema). */
+export interface UploadRights {
+  license: ImageLicense;
+  credit?: string;
+  sourcePageUrl?: string;
+}
+
+export interface MediaEnqueueOptions {
+  /** Requeue a file whose import failed. */
+  retryFailed?: boolean;
+  /**
+   * Records the file's license, credit and source page unless it already has some. Only for a
+   * definition with `rights: true`.
+   */
+  rights?: UploadRights;
+}
+
 /** Job data and outbox payload: the row id under the definition's `idKey`. */
 export type MediaJobData = Record<string, unknown> & HostSlotData;
 
@@ -92,6 +113,8 @@ export interface MediaImportDefinition<Info extends object> {
   dedupId(id: string): string;
   /** Which Content-Types a download may have. */
   media: MediaRule;
+  /** The table also has rightsColumns(): enqueueImport accepts `rights`. */
+  rights?: boolean;
   settings: {
     maxBytes: NumberSetting;
     timeoutMs: NumberSetting;
@@ -139,12 +162,13 @@ export interface MediaRepository<Info, Row> {
     data: Info & { contentSha256: string; sizeBytes: number; file: string },
   ): Promise<void>;
   markFailed(id: string, error: string): Promise<void>;
+  setRightsIfMissing(id: string, rights: UploadRights): Promise<void>;
 }
 
 export interface MediaService<Row> {
   enqueueImport(
     url: string,
-    options?: { retryFailed?: boolean },
+    options?: MediaEnqueueOptions,
   ): Promise<MediaEnqueueResult<Row>>;
   findById(id: string): Promise<Row | undefined>;
   requestImport(tx: Transaction, id: string): Promise<void>;
@@ -299,6 +323,19 @@ export function createMediaImport<Info extends object, Row extends UploadRow>(
         .set({ status: 'failed', error: error.slice(0, MAX_ERROR_LENGTH) })
         .where(eq(table.id, id));
     }
+
+    /** Only for a table with rightsColumns(); a file keeps the first rights it was given. */
+    async setRightsIfMissing(id: string, rights: UploadRights): Promise<void> {
+      const withRights = def.table as typeof audioUploads;
+      await this.db
+        .update(withRights)
+        .set({
+          license: rights.license,
+          credit: rights.credit ?? null,
+          sourcePageUrl: rights.sourcePageUrl ?? null,
+        })
+        .where(and(eq(withRights.id, id), isNull(withRights.license)));
+    }
   }
 
   @Injectable()
@@ -314,11 +351,35 @@ export function createMediaImport<Info extends object, Row extends UploadRow>(
      * Registers a source URL and queues its import. Idempotent: the same (normalized) URL
      * never creates a second row or download. A `failed` file is retried only with
      * `retryFailed`. A URL of a file in our bucket's raw/ area is stored in one canonical form.
+     * `rights` records the file's license, credit and source page unless it already has some.
      * @throws InvalidSourceUrlError for malformed / non-http(s) URLs
      */
     async enqueueImport(
       url: string,
-      options: { retryFailed?: boolean } = {},
+      options: MediaEnqueueOptions = {},
+    ): Promise<MediaEnqueueResult<Row>> {
+      const result = await this.enqueue(url, options);
+      const { rights } = options;
+      if (!rights) return result;
+      if (!def.rights)
+        throw new Error(`${def.name} files have no license columns`);
+      const item = result.item as Row & { license?: ImageLicense | null };
+      if (item.license) return result;
+      await this.repo.setRightsIfMissing(item.id, rights);
+      return {
+        ...result,
+        item: {
+          ...item,
+          license: rights.license,
+          credit: rights.credit ?? null,
+          sourcePageUrl: rights.sourcePageUrl ?? null,
+        },
+      };
+    }
+
+    private async enqueue(
+      url: string,
+      options: MediaEnqueueOptions,
     ): Promise<MediaEnqueueResult<Row>> {
       const normalized = normalizeSourceUrl(url);
       const storedKey = this.storageSource.rawKeyOf(normalized);

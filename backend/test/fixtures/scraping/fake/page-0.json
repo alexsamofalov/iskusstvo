@@ -1,0 +1,16 @@
+{
+  "items": [
+    {
+      "id": "1",
+      "title": "Sunflowers",
+      "license": "cc0",
+      "next": true
+    },
+    {
+      "id": "2",
+      "title": "Irises",
+      "license": "copyrighted"
+    }
+  ],
+  "next": "1"
+}

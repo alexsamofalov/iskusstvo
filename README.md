@@ -31,9 +31,17 @@ audio/  documents/  mp3 and book file import: a probe + a definition for media-i
                     and their GraphQL type
 catalog/            the read-only catalog, one folder per feature:
   shared/           types, kind-keyed link tables, query helpers, GraphQL helpers, loaders base
-  lookups/  media/  styles, moods, keywords, languages… / imported files by id
+  lookups/  media/  styles, moods, museums, keywords, languages… / imported files by id
+  sources/          where artists and paintings came from (provenance)
   artists/  paintings/  music/  literature/  books/
-cli.ts              `cli images:import | audio:import | documents:import`
+scraping/           painters, paintings, composers and recordings from open sources: the
+                    ranking (painters/, composers/), one file per painting source (sources/),
+                    the recording sources (recordings/), merging into the catalog (ingest/)
+attachments/        attaching an image by hand to an artist, a track or an album
+enrichment/         AI enrichment: claims, saves that only add, the MCP tools and prompts
+mcp/                the MCP server (only with MCP_ENABLED=true)
+cli.ts              `cli images:import | images:attach | audio:import | documents:import |
+                    scrape:* | enrich:*`
 ```
 
 A catalog feature folder holds its repository, its DataLoaders, its GraphQL models, mappers and
@@ -91,7 +99,7 @@ cron / CronJob   ─┘   .enqueueImport        │ + outbox message image.impor
 
 | Column | Stored as |
 |---|---|
-| `raw_image` | the original bytes, untouched, private (`raw/…`) |
+| `raw_image` | the original bytes, untouched, private (`raw/…`); an original over `IMAGE_ORIGINAL_MAX_BYTES` (5 MB) is stored instead as a JPEG within that size (quality 90 → 70, then scaled down in 10% steps) |
 | `image` | AVIF, fits inside 2560×2560 |
 | `desktop_thumb` / `mobile_thumb` | AVIF, 800 / 480 px wide |
 | `image_social` | JPEG 1200×630 (Open Graph); the whole painting on its dominant color |
@@ -120,9 +128,9 @@ aws --endpoint-url https://s3.iskusstvo.test s3 cp painting.jpg s3://media/raw/u
 make import url="https://s3.iskusstvo.test/media/raw/uploads/painting.jpg"
 ```
 
-- For a URL in our own bucket (public or internal endpoint, query string ignored), the worker **reads the file from storage** instead of downloading it, and **that file becomes the image's original as it is**: no copy under `images/<id>/original.*`. The pipeline never deletes it; reprocessing reads it again.
+- For a URL in our own bucket (public or internal endpoint, query string ignored), the worker **reads the file from storage** instead of downloading it, and **that file becomes the image's original as it is**: no copy under `images/<id>/original.*`. The pipeline never deletes it; reprocessing reads it again. A file over 5 MB is left untouched too, and a compressed copy under `images/<id>/original.jpg` becomes the original.
 - `original_url` is stored in one canonical form (`https://s3.<domain>/<bucket>/raw/<key>`), so the same file is one image.
-- Only `raw/` is accepted: `public/` holds generated files. The same size limit as downloads applies (`IMAGE_IMPORT_MAX_BYTES`).
+- Only `raw/` is accepted: `public/` holds generated files. The same size limit as downloads applies (`IMAGE_IMPORT_MAX_BYTES`, 200 MB: museum masters are large, and are compressed afterwards).
 
 ## Audio import (mp3)
 
@@ -137,7 +145,21 @@ make import-audio url="https://s3.iskusstvo.test/media/raw/uploads/song.mp3"
 - The worker checks the bytes really are an mp3 (MPEG Layer III, read with `music-metadata`; the file name and Content-Type don't count) and records its duration, bitrate, sample rate and channels in `audio_uploads`.
 - The file is stored **as it is**, with no transcoding, at `audio/{id}/track.{hash}.mp3` on the public disk, cached `immutable` for a year: other bytes get another URL. A file from `raw/` stays where it is.
 - Not an mp3, larger than `AUDIO_IMPORT_MAX_BYTES` (100 MB), missing, or a 4xx: the import fails at once. Other errors are retried (`AUDIO_IMPORT_ATTEMPTS`). Downloads share the per-host rate limit with images.
-- GraphQL: `importAudio(url, retryFailed)` (admin key) and `audio(id) { status url durationMs … }`.
+- A scraped recording records its license (public domain or CC0), credit and source page, like an image; a file imported by hand has none.
+- GraphQL: `importAudio(url, retryFailed)` (admin key) and `audio(id) { status url durationMs license credit … }`.
+
+## Attaching an image by hand
+
+A composer's photo, or the cover of a track or an album, can be added from any URL. The image is imported like any other (deduplicated, processed by the worker), then linked: an artist gains it after their other images, a track or an album gets it as its cover.
+
+```bash
+make attach-image target=artist slug=pyotr-ilyich-tchaikovsky url="https://…/photo.jpg"
+make attach-image target=album slug=les-genies-du-classique-volume-iii-no-6-tchaikovsky \
+  url="https://…/cover.jpg" license=pd credit="Library of Congress"
+```
+
+- `license` (pd or cc0) and `credit` are only for images from free sources; an image you may use yourself needs neither.
+- GraphQL: `attachImage(target: ARTIST | TRACK | ALBUM, slug, url, license, credit)` (admin key).
 
 ## Book file import (pdf, epub)
 
@@ -153,6 +175,125 @@ make import-book url="https://s3.iskusstvo.test/media/raw/uploads/book.epub"
 - The file is stored as it is at `books/{id}/book.{hash}.pdf|epub` on the public disk, cached `immutable` for a year.
 - Neither pdf nor epub, a pdf that can't be read, larger than `DOCUMENT_IMPORT_MAX_BYTES` (200 MB), missing, or a 4xx: the import fails at once. Other errors are retried (`DOCUMENT_IMPORT_ATTEMPTS`).
 - GraphQL: `importDocument(url, retryFailed)` (admin key) and `document(id) { status url format pageCount … }`.
+
+## Scraping painters and paintings
+
+Painters and paintings come from open sources (Wikidata, museum open-access APIs). Each source implements one interface (`PaintingSource` in `src/scraping/painting-source.ts`: a painter's paintings, a page at a time) and only maps its records to `ScrapedPainting`; it never writes to the database.
+
+```bash
+make scrape-painters wait=1                        # step 1: rank the top 1000 painters, fetch their details
+make scrape-painters dry-run=1                     # only make the list (backend/data/painters.json)
+make scrape-painters from-file=1                   # queue the saved list again, without ranking
+make scrape-paintings per-painter=30 wait=1        # step 2: every ranked painter, every source
+make scrape-paintings top=100 per-painter=10       # the first 100 of the list
+make scrape-paintings source=met painter=Q5582     # one source, one painter (Wikidata id)
+```
+
+**Step 1, the painter list** (`src/scraping/painters/`, about 3 minutes to rank, 6 to fetch):
+
+- **Ranking:** Wikidata painters and printmakers with more than 10 Wikipedia articles, ranked by that count (`artists.popularity`). Only paintings count, not prints, so a printmaker without paintings drops off. A painter needs paintings with an image on Wikidata to count: 5 in Western Europe and North America, 3 in Eastern Europe, 1 elsewhere, where fewer paintings have items. This keeps out the famous for something else.
+- **The whole world:** about 600 places go to the global ranking. Each other region has places of its own (`REGION_QUOTAS` in `regions.ts`: Eastern Europe 110, East Asia 90…). A region with fewer painters gives its places back. Three hand-kept files in `backend/data/` correct Wikidata:
+  - `painters-extra.json` adds the masters Wikipedia under-counts (Chinese, Persian, Mughal, African, Latin American…), each with a note.
+  - `painters-exclude.json` drops people Wikidata calls painters who are famous for something else (kings, novelists, inventors), each with a reason.
+  - `painters-countries.json` sets a country by art history where Wikidata's facts mislead (van Dyck, Flemish, died in London).
+- **Country:** the present-day country that citizenship, death place, birth place, work locations and the state's capital agree on, each weighted, unless a file above sets it. It decides the region, and it is the painter's first country in the catalog. Citizenships of states that no longer exist (Kingdom of France, Duchy of Bavaria) are left out.
+- **List:** `backend/data/painters.json`, one painter per line with rank, region and why they are on it. `artists.top_rank` keeps the place, and a painter who drops off the list loses it. The CLI prints the count per region and per country.
+- **Details** (`painter-scrape` queue, 50 painters a job): names in every catalog language (Wikidata's `mul` names stand in for English), birth and death years, countries, professions, movements (styles), genres (keywords), a public-domain or CC0 portrait from Commons, and sources (Wikidata, each Wikipedia article, Getty ULAN, RKD). A painter already in the catalog is matched by Wikidata id or name, and keeps the facts it has. Once every batch is done, one job links teachers and influences among the painters we have.
+
+**Step 2, the paintings** (`src/scraping/sources/`, one file per source; `source=` takes the id):
+
+| Source (`id`) | What it reads | A painter's works found by | Images |
+|---|---|---|---|
+| Wikidata + Commons (`wikidata`) | SPARQL, then the items and their Commons files | creator (P170), the most-linked first | The file's own license: PD or CC0 only, at most 3840 px |
+| The Met (`met`) | `v1.1/search` and `v1/objects` | name search, then the artist's Wikidata id | CC0 (`isPublicDomain`) |
+| Cleveland Museum of Art (`cleveland`) | the open access API, curators' descriptions included | name, checked against the creator line's birth year | CC0, 3400 px |
+| Rijksmuseum (`rijksmuseum`) | Linked Art search and objects; English and Dutch texts | name search, then the maker's ULAN or Wikidata id | Public domain mark, IIIF at 3000 px |
+| National Gallery of Art (`nga`) | its open data CSVs on GitHub (no search API) | Wikidata id, in an index of its ~4,000 paintings | CC0, IIIF at 3000 px |
+
+- **Not the Art Institute of Chicago:** it was a source until its firewall (Cloudflare) kept blocking our API calls and image downloads. Its records already in the catalog stay, and Wikidata records still merge into them by its id (P4610).
+- **Paintings only:** prints (woodblock prints included), drawings, photographs and objects are left out, and so are works "after", "workshop of", "follower of" or "imitator of" the painter. Wikidata counts paintings, hanging scrolls, handscrolls, miniatures, album leaves and icons; the museums, the works they class as paintings.
+- **Wikidata ids for museum records:** a record that doesn't name its Wikidata item gets it from Wikidata, by the museum's id property (P3634 Met, P11110 Cleveland, P13234 Rijksmuseum, P4683 NGA) or by inventory number in that museum. One query a page; without an answer the record goes in as it is.
+- **The NGA index:** the first `nga` job of a month downloads some 230 MB of CSV as a stream (about 80 seconds) and keeps the paintings index, about 2 MB gzipped, in Redis (`scraping:nga-index:v1`) for 30 days, for every worker.
+- **Keywords:** Wikidata's genres (weight 8), main subjects (7) and depicted things (5); the museums' subject tags (4 to 6). Styles: Wikidata's movements and NGA's styles.
+
+- **Queue:** `painting-scrape` (Bull Board). One job is one page of one painter from one source; it queues the next page until `per-painter` paintings were taken. Job ids make a re-run a no-op; `force=1` runs again.
+- **Politeness:** every API request waits for its host's slot (one a second by default, shared by all workers through Redis), sends `SCRAPER_USER_AGENT`, and retries network errors, 429 and 5xx with backoff (Retry-After honoured). Set `SCRAPER_USER_AGENT` to something with a contact, as Wikimedia asks.
+- **Merging** (`PaintingIngestService`, one transaction per painting, safe to repeat): a painting is matched by Wikidata id, else by any of its source records, so a museum record and its Wikidata item become one painting. Facts fill what is empty; the museum that keeps a painting is authoritative for its medium, size and inventory number. Titles add missing locales (only catalog languages); styles, keywords, museums and countries are found by Wikidata id or slug, or created. Keyword weights keep the heaviest.
+- **Images:** only public domain or CC0 images are imported, with their license, credit and source page; never over an image the painting already has.
+
+## Scraping composers and recordings (classical music)
+
+The top classical composers and their recordings, as mp3, public domain or CC0 only. Two steps, built like the painters':
+
+```bash
+make scrape-composers dry-run=1                      # step 1: rank the top 100, save backend/data/composers.json
+make scrape-composers from-file=1 wait=1             # fetch their details (after checking the list)
+make scrape-recordings wait=1                        # step 2: up to 20 recordings per composer
+make scrape-recordings composer=Q7315 per-composer=5 # one composer (Wikidata id)
+make scrape-recordings source=archive top=10         # one source, the first 10 composers
+```
+
+**Step 1, the composer list** (`src/scraping/composers/`, about 3 minutes):
+
+- **Ranking:** Wikidata composers who died by 1955, ranked by their Wikipedia articles (`artists.popularity`). In 2026 their works are public domain under life + 70, and later composers have few free recordings anyway. A composer needs at least 5 compositions on Wikidata (P86): kings, poets and philosophers called composers have a song or two. One global ranking, no regional places.
+- **Hand-kept files** in `backend/data/`, as for painters: `composers-exclude.json` (jazz, blues, tango and country musicians, the few non-composers left), `composers-countries.json` (emigrants such as Bartók and Rachmaninoff, Franco-Flemish masters), `composers-extra.json` (additions, if any).
+- **Details** go through the painter pipeline (`painter-scrape` queue): names, years, countries, professions, movements, a free portrait, teachers, and sources, MusicBrainz and IMSLP included. `artists.composer_rank` keeps the place on the list; `top_rank` stays the painters'.
+
+**Step 2, the recordings** (`src/scraping/recordings/`, one file per source):
+
+| Source (`id`) | What it reads | A composer's recordings found by | Audio |
+|---|---|---|---|
+| Wikimedia Commons (`commons`) | the category API, then each file's info | the category "Audio files of music by …", by English name or Wikidata's Commons category (P373); 73 of the 100 have one | The file's own license, PD or CC0; the original if it's an mp3, else Commons' mp3 transcode of the Ogg file |
+| Internet Archive (`archive`) | `advancedsearch.php`, then each item's metadata | items whose title names the composer, most downloaded first | Items under a public domain mark or dedication, or CC0; their VBR mp3s |
+
+- **Order:** Commons first, its titles are better; once a composer has no more there, the Internet Archive fills up to `per-composer` new tracks. Only new tracks count, so a re-run or a recording both sources have doesn't use up the limit.
+- **What is left out:** MIDI, video and files under 30 s on Commons. On the Archive: audiobooks (LibriVox biographies of composers), podcasts and radio, titles of remixes, interviews, lectures and shows, files under a minute, and files over an hour (mixes like "The Best of…").
+- **Albums:** an Archive item is an album, with its tracks in order and its scanned sleeve as cover.
+- **Merging** (`RecordingIngestService`): a track per recording, with its title (the composer's name trimmed from it), the composer as its only credit, the `classical` genre and its source record. A track is found again by source record or by mp3 URL. The mp3 goes through the audio import with its license and credit (the performers, as the source names them).
+- **Queue:** `recording-scrape`. One job is one page of one composer from one source. Downloads from archive.org go at one a second, from Wikimedia at one every two seconds (`IMAGE_HOST_RATES`).
+- **Known gaps:** a recording on both Commons and the Archive under different URLs becomes two tracks. Composers who share a surname (the Bachs, the Strausses) can get each other's Archive items, since the search is by surname.
+
+## Images on an external drive
+
+A full scrape stores tens of gigabytes of images (originals up to 5 MB each, plus their AVIF versions). When the internal disk can't hold them, S3 storage can keep its data on an external drive.
+
+- **An APFS disk image on the drive.** S3 storage (RustFS) needs a file system with proper permissions and attributes, which exFAT lacks. An APFS sparse bundle works on any drive, takes only the space actually used, and leaves the drive's other files alone:
+  ```bash
+  hdiutil create -size 500g -type SPARSEBUNDLE -fs APFS -volname iskusstvo-data /Volumes/<drive>/iskusstvo-data.sparsebundle
+  hdiutil attach /Volumes/<drive>/iskusstvo-data.sparsebundle   # mounts /Volumes/iskusstvo-data
+  mkdir -p /Volumes/iskusstvo-data/s3
+  ```
+- **Turn it on in `.env`:** `COMPOSE_FILE=compose.yaml:compose.ssd.yaml`, `S3_DATA_DIR=/Volumes/iskusstvo-data/s3` and `SSD_IMAGE=/Volumes/<drive>/iskusstvo-data.sparsebundle`. `compose.ssd.yaml` then mounts that folder into the s3 container in place of the `s3data` volume.
+- **Moving existing data:** stop s3, copy the volume into the folder, and start it again:
+  ```bash
+  docker compose stop s3
+  docker run --rm -v iskusstvo_s3data:/from:ro -v /Volumes/iskusstvo-data/s3:/to alpine cp -a /from/. /to/
+  docker compose up -d s3
+  ```
+- **After a restart or replugging the drive:** run `make ssd` before `make up`. With the image not mounted, s3 refuses to start: it never starts empty on the internal disk.
+
+## Enriching with Claude (steps 3 and 4)
+
+A local Claude Code adds what the sources lack: biographies, painting descriptions written from the image, keywords, moods, styles, professions, countries, and names and titles in missing languages. It works through the app's MCP server, one item per run, so a run is short and usage is spread out.
+
+```bash
+make enrich-status                      # what is left: to do, enriched, claimed, skipped
+make enrich-painters count=5            # step 3: five painters, the highest-ranked first
+make enrich-paintings count=5           # step 4: five paintings (only those whose image is ready)
+make night until=07:00                  # both in turn until 07:00, the Mac kept awake
+```
+
+- **Needs:** the dev stack up, and Claude Code installed and signed in (`claude`). Night mode uses your Claude plan's limits, shared with your interactive sessions.
+- **MCP server** (`backend/src/mcp/`, `backend/src/enrichment/`): Streamable HTTP at `https://api.<domain>/mcp`. It has no auth, so the api serves it only with `MCP_ENABLED=true`, which only `compose.yaml` sets. Never set it in production. Tools: `enrichment_status`, `next_painter_to_enrich`, `save_painter_enrichment`, `next_painting_to_enrich` (the facts and the image, 800 px JPEG), `save_painting_enrichment`, `skip_enrichment`. Prompts: `enrich-painter` and `enrich-painting`, the instructions a run starts with (`cli enrich:prompt` prints them).
+- **A run** (`scripts/enrich.sh`): `claude -p` with only the six enrichment tools (no shell, files or web), from a temp folder. It trusts mkcert's CA through `NODE_EXTRA_CA_CERTS`. `ENRICH_MODEL` picks a model.
+- **Claims:** taking an item claims it for 10 minutes, so parallel runs never take the same one, and a crashed run's claim runs out. An item Claude can't enrich reliably is skipped with a reason; `docker compose exec api pnpm cli enrich:unskip painter` offers the skipped ones again.
+- **What a save may change:** it only adds.
+  - A biography or description is written where there is none, where there is only a label under 150 characters (Wikidata's "painting by Vincent van Gogh"), or where AI wrote the one there. A text a person or a museum wrote is never replaced.
+  - Names and titles only fill missing languages; years only when unknown.
+  - Styles, professions and moods must be in the catalog (Claude gets the lists). Keywords are created. A keyword weight a source gave stays.
+  - The answer lists what was saved and what was ignored and why, and Claude fixes its mistakes once.
+- **Provenance:** every save is kept in `enrichments` (the payload as sent, agent `claude`), and the item gets a `claude` source.
+- **Night mode** (`scripts/night.sh`): painters and paintings in turn, `ENRICH_INTERVAL` seconds between runs (20). On a usage limit it waits until the reset time Claude Code names, plus a minute, or else `ENRICH_BACKOFF` (30 minutes, doubling up to 4 hours). It stops if the limit outlasts the `until` time, and stops when nothing is left. One line per item in `logs/night-<date>.log`. To start it every evening by itself, install `scripts/night.plist.example` as a launchd agent (the file says how).
 
 ## Catalog: artists, paintings, music and literature
 
@@ -205,8 +346,9 @@ Poems have the same translations, styles, keywords and moods tables as novels (`
   - Short labels of lookups (styles, moods, countries, keywords, professions, art types, music genres, languages) are a `names` jsonb, e.g. `{"en": "Baroque", "ru": "Барокко"}`.
   - English is the required fallback.
 - **Professions and art types:** `professions` is what an artist does (painter, writer, poet…); `art_types` are kinds of art (painting, music, novel, poem, film…). `style_art_types` says which kinds of art a style applies to: Romanticism → painting, music, novel, poem; Ukiyo-e → painting, graphic art.
+- **Provenance:** artists, paintings, countries, styles, keywords, moods, professions and museums can carry a `wikidata_id` (Q-id, unique): the key that merges what several sources say about one thing. `artist_sources` and `painting_sources` keep each record a row came from (Wikidata item, museum object, Wikipedia article as `en:Title`…), unique by (source, external id). A painting has its `medium` (translated), `width_cm`/`height_cm`, `museum_id` (the `museums` lookup) and `inventory_number`; an image its `license` (`pd` or `cc0`), `credit` and `source_page_url`. `artist_relations` links teachers and influences (`teacher`, `influence`), read both ways in GraphQL (`teachers`/`students`, `influencedBy`/`influenced`).
 - **Moods:** `moods` (calm, joyful, melancholic…) are shared by every kind of work, so one mood finds paintings, music, novels and poems alike. A work can have several (`painting_moods`, `music_track_moods`, `novel_moods`, `poem_moods`).
-- **Music:** tracks reuse artists, styles, keywords (weighted per track, like paintings) and languages (what a track is sung in; none means instrumental), and add `music_genres` (classical, opera, jazz…). A track's mp3 is an `audio_uploads` row (see Audio import); one file belongs to one track. Albums come later.
+- **Music:** tracks reuse artists, styles, keywords (weighted per track, like paintings) and languages (what a track is sung in; none means instrumental), and add `music_genres` (classical, opera, jazz…). A track's mp3 is an `audio_uploads` row (see Audio import); one file belongs to one track. An album (`music_albums`) holds tracks in order (`album_id`, `album_position`) and has its own cover; tracks and albums keep their source records (`music_track_sources`, `music_album_sources`). GraphQL: `musicAlbum(slug)`, `musicAlbums`, `MusicTrack.album` and `position`, and an `album` filter on `musicTracks`.
 - **Literature:**
   - A novel or a poem is the work, not an edition. It has its slug, years, authors, styles and keywords, and `language_code`: the language it was written in. A novel's text is not in the database, only in book files. A poem, being short, can also keep its text as plain text in `poem_texts`: one row per language, each marked with its language code; the row in the poem's own language is the original, the others are translations.
   - A book is one edition in exactly one language, with its pdf or epub (`document_uploads`, one file per book), a cover and an optional unique ISBN. Its title and texts are as printed, so a book has no translations table: a translation is another book.
@@ -257,7 +399,7 @@ The GraphQL API is read-only and public. Every query takes an optional `locale` 
 }
 ```
 
-Lists are newest first and paged by cursor (`first`, `after`). Artists can be filtered by `style`, `profession`, `country`, `keyword` and `language`; paintings by `artist`, `style`, `keyword`, `mood` and an overlapping `yearFrom`/`yearTo` range; music tracks by `artist`, `style`, `genre`, `keyword`, `mood`, `language` and years; novels and poems by `artist`, `style`, `keyword`, `mood`, original `language` and years; books by `language` and the `novel` or `poem` they contain. `styles` lists every style, or with `artType` only the styles of that kind of art; `Style.artTypes` is also available on the styles of artists and paintings. Lookup lists are sorted by English name. Nested fields are batched per request with DataLoader, so a page costs a fixed number of queries whatever its size.
+Lists are newest first and paged by cursor (`first`, `after`). Artists can be filtered by `style`, `profession`, `country`, `keyword` and `language`; paintings by `artist`, `style`, `keyword`, `mood`, `museum` and an overlapping `yearFrom`/`yearTo` range; music tracks by `artist`, `style`, `genre`, `keyword`, `mood`, `language` and years; novels and poems by `artist`, `style`, `keyword`, `mood`, original `language` and years; books by `language` and the `novel` or `poem` they contain. `styles` lists every style, or with `artType` only the styles of that kind of art; `Style.artTypes` is also available on the styles of artists and paintings. Lookup lists are sorted by English name. Nested fields are batched per request with DataLoader, so a page costs a fixed number of queries whatever its size.
 
 ## Operations
 
