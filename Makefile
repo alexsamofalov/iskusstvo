@@ -4,7 +4,7 @@ export
 HOSTS := $(DOMAIN) api.$(DOMAIN) traefik.$(DOMAIN) mail.$(DOMAIN) s3.$(DOMAIN) s3-console.$(DOMAIN) grafana.$(DOMAIN) pgadmin.$(DOMAIN)
 CERTS := docker/traefik/certs
 
-.PHONY: help scaffold certs hosts dev up down logs ps reset migrate seed import import-audio import-book test test-int test-e2e test-all obs image
+.PHONY: help scaffold certs hosts dev up down logs ps reset migrate seed import import-audio import-book test test-int test-e2e test-all obs image enrich-painters enrich-paintings enrich-status night
 
 help: ## Show this help
 	@grep -hE '^[a-z0-9-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  \033[36m%-10s\033[0m %s\n", $$1, $$2}'
@@ -64,6 +64,18 @@ scrape-paintings: ## Step 2: queue painters' paintings: make scrape-paintings [p
 	docker compose exec api pnpm cli scrape:paintings \
 		$(if $(per-painter),--per-painter $(per-painter)) $(if $(source),--source $(source)) \
 		$(if $(painter),--painter $(painter)) $(if $(top),--top $(top)) $(if $(force),--force) $(if $(wait),--wait)
+
+enrich-painters: ## Step 3: enrich painters with a local Claude, one per run: make enrich-painters [count=1]
+	scripts/enrich.sh painter $(or $(count),1)
+
+enrich-paintings: ## Step 4: enrich paintings with a local Claude, one per run: make enrich-paintings [count=1]
+	scripts/enrich.sh painting $(or $(count),1)
+
+enrich-status: ## What is left to enrich
+	docker compose exec api pnpm -s cli enrich:status
+
+night: ## Enrich painters and paintings in turn until a time, Mac kept awake: make night [until=07:00]
+	scripts/night.sh $(or $(until),07:00)
 
 TEST_RUN = docker compose --progress quiet --profile test run --rm --build backend-test
 

@@ -204,6 +204,29 @@ make scrape-paintings source=met painter=Q5582     # one source, one painter (Wi
 - **Merging** (`PaintingIngestService`, one transaction per painting, safe to repeat): a painting is matched by Wikidata id, else by any of its source records, so a museum record and its Wikidata item become one painting. Facts fill what is empty; the museum that keeps a painting is authoritative for its medium, size and inventory number. Titles add missing locales (only catalog languages); styles, keywords, museums and countries are found by Wikidata id or slug, or created. Keyword weights keep the heaviest.
 - **Images:** only public domain or CC0 images are imported, with their license, credit and source page; never over an image the painting already has.
 
+## Enriching with Claude (steps 3 and 4)
+
+A local Claude Code adds what the sources lack: biographies, painting descriptions written from the image, keywords, moods, styles, professions, countries, and names and titles in missing languages. It works through the app's MCP server, one item per run, so a run is short and usage is spread out.
+
+```bash
+make enrich-status                      # what is left: to do, enriched, claimed, skipped
+make enrich-painters count=5            # step 3: five painters, the highest-ranked first
+make enrich-paintings count=5           # step 4: five paintings (only those whose image is ready)
+make night until=07:00                  # both in turn until 07:00, the Mac kept awake
+```
+
+- **Needs:** the dev stack up, and Claude Code installed and signed in (`claude`). Night mode uses your Claude plan's limits, shared with your interactive sessions.
+- **MCP server** (`backend/src/mcp/`, `backend/src/enrichment/`): Streamable HTTP at `https://api.<domain>/mcp`. It has no auth, so the api serves it only with `MCP_ENABLED=true`, which only `compose.yaml` sets. Never set it in production. Tools: `enrichment_status`, `next_painter_to_enrich`, `save_painter_enrichment`, `next_painting_to_enrich` (the facts and the image, 800 px JPEG), `save_painting_enrichment`, `skip_enrichment`. Prompts: `enrich-painter` and `enrich-painting`, the instructions a run starts with (`cli enrich:prompt` prints them).
+- **A run** (`scripts/enrich.sh`): `claude -p` with only the six enrichment tools (no shell, files or web), from a temp folder. It trusts mkcert's CA through `NODE_EXTRA_CA_CERTS`. `ENRICH_MODEL` picks a model.
+- **Claims:** taking an item claims it for 10 minutes, so parallel runs never take the same one, and a crashed run's claim runs out. An item Claude can't enrich reliably is skipped with a reason; `docker compose exec api pnpm cli enrich:unskip painter` offers the skipped ones again.
+- **What a save may change:** it only adds.
+  - A biography or description is written where there is none, where there is only a label under 150 characters (Wikidata's "painting by Vincent van Gogh"), or where AI wrote the one there. A text a person or a museum wrote is never replaced.
+  - Names and titles only fill missing languages; years only when unknown.
+  - Styles, professions and moods must be in the catalog (Claude gets the lists). Keywords are created. A keyword weight a source gave stays.
+  - The answer lists what was saved and what was ignored and why, and Claude fixes its mistakes once.
+- **Provenance:** every save is kept in `enrichments` (the payload as sent, agent `claude`), and the item gets a `claude` source.
+- **Night mode** (`scripts/night.sh`): painters and paintings in turn, `ENRICH_INTERVAL` seconds between runs (20). On a usage limit it waits until the reset time Claude Code names, plus a minute, or else `ENRICH_BACKOFF` (30 minutes, doubling up to 4 hours). It stops if the limit outlasts the `until` time, and stops when nothing is left. One line per item in `logs/night-<date>.log`. To start it every evening by itself, install `scripts/night.plist.example` as a launchd agent (the file says how).
+
 ## Catalog: artists, paintings, music and literature
 
 ```mermaid

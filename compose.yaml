@@ -205,6 +205,8 @@ services:
       <<: *backend-env
       PORT: 3000
       OTEL_SERVICE_NAME: api
+      # The enrichment MCP server (/mcp) for a local Claude: no auth, so dev only.
+      MCP_ENABLED: "true"
       # The dev watcher type-checks the whole app (~0.6 GB and growing). Inside a 1 GB container
       # V8 picks a ~0.5 GB heap on its own and the compile dies; state it instead.
       NODE_OPTIONS: --max-old-space-size=1024

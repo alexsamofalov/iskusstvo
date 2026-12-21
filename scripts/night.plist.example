@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Starts `scripts/night.sh` every evening at 23:00 (until 07:00). Install:
+    sed "s|REPO|$PWD|g; s|HOME_DIR|$HOME|g" scripts/night.plist.example > ~/Library/LaunchAgents/test.iskusstvo.night.plist
+    launchctl load ~/Library/LaunchAgents/test.iskusstvo.night.plist
+  Remove: launchctl unload ~/Library/LaunchAgents/test.iskusstvo.night.plist
+  The Mac must be awake at 23:00 (it is kept awake from then on), and the dev stack up.
+-->
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>test.iskusstvo.night</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/bash</string>
+    <string>REPO/scripts/night.sh</string>
+    <string>07:00</string>
+  </array>
+  <key>WorkingDirectory</key>
+  <string>REPO</string>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <!-- launchd starts with a bare PATH: docker, claude and mkcert must be on this one. -->
+    <key>PATH</key>
+    <string>HOME_DIR/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+  </dict>
+  <key>StartCalendarInterval</key>
+  <dict>
+    <key>Hour</key>
+    <integer>23</integer>
+    <key>Minute</key>
+    <integer>0</integer>
+  </dict>
+  <key>StandardOutPath</key>
+  <string>REPO/logs/launchd-night.log</string>
+  <key>StandardErrorPath</key>
+  <string>REPO/logs/launchd-night.log</string>
+</dict>
+</plist>
