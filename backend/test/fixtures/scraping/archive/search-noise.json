@@ -1,0 +1,17 @@
+{
+ "response": {
+  "numFound": 2,
+  "docs": [
+   {
+    "identifier": "tchaikovsky_biography_librivox",
+    "title": "Tchaikovsky: a biography (LibriVox audiobook)",
+    "licenseurl": "http://creativecommons.org/publicdomain/mark/1.0/"
+   },
+   {
+    "identifier": "Pyotr_Ilich_Tchaikovsky_Poloneze_remix",
+    "title": "Pyotr_Ilich_Tchaikovsky_Poloneze_TheSoundLaw_remix",
+    "licenseurl": "http://creativecommons.org/publicdomain/mark/1.0/"
+   }
+  ]
+ }
+}

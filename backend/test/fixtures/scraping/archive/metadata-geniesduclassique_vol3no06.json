@@ -1,0 +1,466 @@
+{
+ "metadata": {
+  "identifier": "geniesduclassique_vol3no06",
+  "title": "Les génies du classique, volume III no 6: Tchaikovsky",
+  "date": "1991",
+  "licenseurl": "http://creativecommons.org/publicdomain/mark/1.0/"
+ },
+ "files": [
+  {
+   "name": "01 Le Lac Des Cygnes Valse N4.afpk",
+   "format": "Columbia Peaks"
+  },
+  {
+   "name": "01 Le Lac Des Cygnes Valse N4.flac",
+   "format": "Flac",
+   "length": "414.69"
+  },
+  {
+   "name": "01 Le Lac Des Cygnes Valse N4.mp3",
+   "format": "VBR MP3",
+   "length": "414.72"
+  },
+  {
+   "name": "01 Le Lac Des Cygnes Valse N4.png",
+   "format": "PNG"
+  },
+  {
+   "name": "01 Le Lac Des Cygnes Valse N4.wav",
+   "format": "WAVE",
+   "track": "01",
+   "length": "414.69"
+  },
+  {
+   "name": "01 Le Lac Des Cygnes Valse N4_spectrogram.png",
+   "format": "Spectrogram"
+  },
+  {
+   "name": "02 Scene N13.afpk",
+   "format": "Columbia Peaks"
+  },
+  {
+   "name": "02 Scene N13.flac",
+   "format": "Flac",
+   "length": "474.87"
+  },
+  {
+   "name": "02 Scene N13.mp3",
+   "format": "VBR MP3",
+   "length": "474.91"
+  },
+  {
+   "name": "02 Scene N13.png",
+   "format": "PNG"
+  },
+  {
+   "name": "02 Scene N13.wav",
+   "format": "WAVE",
+   "track": "02",
+   "length": "474.87"
+  },
+  {
+   "name": "02 Scene N13_spectrogram.png",
+   "format": "Spectrogram"
+  },
+  {
+   "name": "03 Danse Des Cygnes.afpk",
+   "format": "Columbia Peaks"
+  },
+  {
+   "name": "03 Danse Des Cygnes.flac",
+   "format": "Flac",
+   "length": "84.64"
+  },
+  {
+   "name": "03 Danse Des Cygnes.mp3",
+   "format": "VBR MP3",
+   "length": "84.69"
+  },
+  {
+   "name": "03 Danse Des Cygnes.png",
+   "format": "PNG"
+  },
+  {
+   "name": "03 Danse Des Cygnes.wav",
+   "format": "WAVE",
+   "track": "03",
+   "length": "84.64"
+  },
+  {
+   "name": "03 Danse Des Cygnes_spectrogram.png",
+   "format": "Spectrogram"
+  },
+  {
+   "name": "04 Scene Finale.afpk",
+   "format": "Columbia Peaks"
+  },
+  {
+   "name": "04 Scene Finale.flac",
+   "format": "Flac",
+   "length": "168.23"
+  },
+  {
+   "name": "04 Scene Finale.mp3",
+   "format": "VBR MP3",
+   "length": "168.25"
+  },
+  {
+   "name": "04 Scene Finale.png",
+   "format": "PNG"
+  },
+  {
+   "name": "04 Scene Finale.wav",
+   "format": "WAVE",
+   "track": "04",
+   "length": "168.23"
+  },
+  {
+   "name": "04 Scene Finale_spectrogram.png",
+   "format": "Spectrogram"
+  },
+  {
+   "name": "05 Danse Espagnole.afpk",
+   "format": "Columbia Peaks"
+  },
+  {
+   "name": "05 Danse Espagnole.flac",
+   "format": "Flac",
+   "length": "171.97"
+  },
+  {
+   "name": "05 Danse Espagnole.mp3",
+   "format": "VBR MP3",
+   "length": "172.02"
+  },
+  {
+   "name": "05 Danse Espagnole.png",
+   "format": "PNG"
+  },
+  {
+   "name": "05 Danse Espagnole.wav",
+   "format": "WAVE",
+   "track": "05",
+   "length": "171.97"
+  },
+  {
+   "name": "05 Danse Espagnole_spectrogram.png",
+   "format": "Spectrogram"
+  },
+  {
+   "name": "06 Danse Hongroise.afpk",
+   "format": "Columbia Peaks"
+  },
+  {
+   "name": "06 Danse Hongroise.flac",
+   "format": "Flac",
+   "length": "193.89"
+  },
+  {
+   "name": "06 Danse Hongroise.mp3",
+   "format": "VBR MP3",
+   "length": "193.93"
+  },
+  {
+   "name": "06 Danse Hongroise.png",
+   "format": "PNG"
+  },
+  {
+   "name": "06 Danse Hongroise.wav",
+   "format": "WAVE",
+   "track": "06",
+   "length": "193.89"
+  },
+  {
+   "name": "06 Danse Hongroise_spectrogram.png",
+   "format": "Spectrogram"
+  },
+  {
+   "name": "07 La Belle Au Bois Introduction.afpk",
+   "format": "Columbia Peaks"
+  },
+  {
+   "name": "07 La Belle Au Bois Introduction.flac",
+   "format": "Flac",
+   "length": "373.07"
+  },
+  {
+   "name": "07 La Belle Au Bois Introduction.mp3",
+   "format": "VBR MP3",
+   "length": "373.11"
+  },
+  {
+   "name": "07 La Belle Au Bois Introduction.png",
+   "format": "PNG"
+  },
+  {
+   "name": "07 La Belle Au Bois Introduction.wav",
+   "format": "WAVE",
+   "track": "07",
+   "length": "373.07"
+  },
+  {
+   "name": "07 La Belle Au Bois Introduction_spectrogram.png",
+   "format": "Spectrogram"
+  },
+  {
+   "name": "08 Pas De Six.afpk",
+   "format": "Columbia Peaks"
+  },
+  {
+   "name": "08 Pas De Six.flac",
+   "format": "Flac",
+   "length": "411.6"
+  },
+  {
+   "name": "08 Pas De Six.mp3",
+   "format": "VBR MP3",
+   "length": "411.64"
+  },
+  {
+   "name": "08 Pas De Six.png",
+   "format": "PNG"
+  },
+  {
+   "name": "08 Pas De Six.wav",
+   "format": "WAVE",
+   "track": "08",
+   "length": "411.6"
+  },
+  {
+   "name": "08 Pas De Six_spectrogram.png",
+   "format": "Spectrogram"
+  },
+  {
+   "name": "09 Valse III.afpk",
+   "format": "Columbia Peaks"
+  },
+  {
+   "name": "09 Valse III.flac",
+   "format": "Flac",
+   "length": "265"
+  },
+  {
+   "name": "09 Valse III.mp3",
+   "format": "VBR MP3",
+   "length": "265.04"
+  },
+  {
+   "name": "09 Valse III.png",
+   "format": "PNG"
+  },
+  {
+   "name": "09 Valse III.wav",
+   "format": "WAVE",
+   "track": "09",
+   "length": "265"
+  },
+  {
+   "name": "09 Valse III_spectrogram.png",
+   "format": "Spectrogram"
+  },
+  {
+   "name": "10 Polonaise.afpk",
+   "format": "Columbia Peaks"
+  },
+  {
+   "name": "10 Polonaise.flac",
+   "format": "Flac",
+   "length": "259"
+  },
+  {
+   "name": "10 Polonaise.mp3",
+   "format": "VBR MP3",
+   "length": "259.03"
+  },
+  {
+   "name": "10 Polonaise.png",
+   "format": "PNG"
+  },
+  {
+   "name": "10 Polonaise.wav",
+   "format": "WAVE",
+   "track": "10",
+   "length": "259"
+  },
+  {
+   "name": "10 Polonaise_spectrogram.png",
+   "format": "Spectrogram"
+  },
+  {
+   "name": "11 Pas De Quatre.afpk",
+   "format": "Columbia Peaks"
+  },
+  {
+   "name": "11 Pas De Quatre.flac",
+   "format": "Flac",
+   "length": "318.57"
+  },
+  {
+   "name": "11 Pas De Quatre.mp3",
+   "format": "VBR MP3",
+   "length": "318.62"
+  },
+  {
+   "name": "11 Pas De Quatre.png",
+   "format": "PNG"
+  },
+  {
+   "name": "11 Pas De Quatre.wav",
+   "format": "WAVE",
+   "track": "11",
+   "length": "318.57"
+  },
+  {
+   "name": "11 Pas De Quatre_spectrogram.png",
+   "format": "Spectrogram"
+  },
+  {
+   "name": "12 Apotheose.afpk",
+   "format": "Columbia Peaks"
+  },
+  {
+   "name": "12 Apotheose.flac",
+   "format": "Flac",
+   "length": "106.33"
+  },
+  {
+   "name": "12 Apotheose.mp3",
+   "format": "VBR MP3",
+   "length": "106.37"
+  },
+  {
+   "name": "12 Apotheose.png",
+   "format": "PNG"
+  },
+  {
+   "name": "12 Apotheose.wav",
+   "format": "WAVE",
+   "track": "12",
+   "length": "106.33"
+  },
+  {
+   "name": "12 Apotheose_spectrogram.png",
+   "format": "Spectrogram"
+  },
+  {
+   "name": "13 Casse Noisette Ouverture.afpk",
+   "format": "Columbia Peaks"
+  },
+  {
+   "name": "13 Casse Noisette Ouverture.flac",
+   "format": "Flac",
+   "length": "194.49"
+  },
+  {
+   "name": "13 Casse Noisette Ouverture.mp3",
+   "format": "VBR MP3",
+   "length": "194.53"
+  },
+  {
+   "name": "13 Casse Noisette Ouverture.png",
+   "format": "PNG"
+  },
+  {
+   "name": "13 Casse Noisette Ouverture.wav",
+   "format": "WAVE",
+   "track": "13",
+   "length": "194.49"
+  },
+  {
+   "name": "13 Casse Noisette Ouverture_spectrogram.png",
+   "format": "Spectrogram"
+  },
+  {
+   "name": "14 Danses Caracteristique.afpk",
+   "format": "Columbia Peaks"
+  },
+  {
+   "name": "14 Danses Caracteristique.flac",
+   "format": "Flac",
+   "length": "736.57"
+  },
+  {
+   "name": "14 Danses Caracteristique.mp3",
+   "format": "VBR MP3",
+   "length": "736.6"
+  },
+  {
+   "name": "14 Danses Caracteristique.png",
+   "format": "PNG"
+  },
+  {
+   "name": "14 Danses Caracteristique.wav",
+   "format": "WAVE",
+   "track": "14",
+   "length": "736.57"
+  },
+  {
+   "name": "14 Danses Caracteristique_spectrogram.png",
+   "format": "Spectrogram"
+  },
+  {
+   "name": "15 Valse Des Fleurs.afpk",
+   "format": "Columbia Peaks"
+  },
+  {
+   "name": "15 Valse Des Fleurs.flac",
+   "format": "Flac",
+   "length": "307.63"
+  },
+  {
+   "name": "15 Valse Des Fleurs.mp3",
+   "format": "VBR MP3",
+   "length": "307.67"
+  },
+  {
+   "name": "15 Valse Des Fleurs.png",
+   "format": "PNG"
+  },
+  {
+   "name": "15 Valse Des Fleurs.wav",
+   "format": "WAVE",
+   "track": "15",
+   "length": "307.63"
+  },
+  {
+   "name": "15 Valse Des Fleurs_spectrogram.png",
+   "format": "Spectrogram"
+  },
+  {
+   "name": "__ia_thumb.jpg",
+   "format": "Item Tile"
+  },
+  {
+   "name": "geniesduclassique_vol3no06_archive.torrent",
+   "format": "Archive BitTorrent"
+  },
+  {
+   "name": "geniesduclassique_vol3no06_files.xml",
+   "format": "Metadata"
+  },
+  {
+   "name": "geniesduclassique_vol3no06_meta.sqlite",
+   "format": "Metadata"
+  },
+  {
+   "name": "geniesduclassique_vol3no06_meta.xml",
+   "format": "Metadata"
+  },
+  {
+   "name": "vol3no06-recto.jpg",
+   "format": "JPEG"
+  },
+  {
+   "name": "vol3no06-recto_thumb.jpg",
+   "format": "JPEG Thumb"
+  },
+  {
+   "name": "vol3no06-verso.jpg",
+   "format": "JPEG"
+  },
+  {
+   "name": "vol3no06-verso_thumb.jpg",
+   "format": "JPEG Thumb"
+  }
+ ]
+}

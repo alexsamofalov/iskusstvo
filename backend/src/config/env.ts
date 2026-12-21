@@ -60,11 +60,11 @@ export const envSchema = z.object({
   IMAGE_HOST_RATE_PER_SEC: z.coerce.number().min(0).default(2),
   /**
    * Per-host exceptions, "host=per-second" separated by commas. Wikimedia answers bulk
-   * downloads at 2/s with HTTP 429.
+   * downloads at 2/s with HTTP 429; the Internet Archive serves mp3s of tens of MB.
    */
   IMAGE_HOST_RATES: z
     .string()
-    .default('upload.wikimedia.org=0.5,thumb.wikimedia.org=0.5')
+    .default('upload.wikimedia.org=0.5,thumb.wikimedia.org=0.5,archive.org=1')
     .transform((value, ctx) => {
       const rates: Record<string, number> = {};
       for (const pair of value
