@@ -19,5 +19,8 @@ export function toAudioModel(
     sampleRate: row.sampleRate,
     channels: row.channels,
     sizeBytes: row.sizeBytes,
+    license: row.license,
+    credit: row.credit,
+    sourcePageUrl: row.sourcePageUrl,
   };
 }

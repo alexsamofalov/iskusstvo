@@ -91,6 +91,11 @@ type Audio {
   """Bits per second"""
   bitrate: Int
   channels: Int
+
+  """
+  Who to credit, e.g. "Musopen"
+  """
+  credit: String
   dateAdd: DateTime!
   durationMs: Int
 
@@ -98,12 +103,18 @@ type Audio {
   error: String
   id: ID!
 
+  """Null when not recorded (files added by hand)"""
+  license: ImageLicense
+
   """Normalized source URL (unique)"""
   originalUrl: String!
 
   """Hz"""
   sampleRate: Int
   sizeBytes: Int
+
+  """The source's page for the recording"""
+  sourcePageUrl: String
   status: AudioStatus!
 
   """Public mp3 URL (null until ready); cached for a year"""

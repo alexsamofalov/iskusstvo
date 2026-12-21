@@ -1,16 +1,13 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { and, count, desc, eq, isNull, lt, ne, or, sql } from 'drizzle-orm';
+import type { UploadRights } from '../uploads/media-import.js';
 import {
   DRIZZLE,
   type Database,
   type DbExecutor,
   type Transaction,
 } from '../db/db.module.js';
-import {
-  imageUploads,
-  type ImageLicense,
-  type ImageUpload,
-} from '../db/schema/index.js';
+import { imageUploads, type ImageUpload } from '../db/schema/index.js';
 
 /** Everything an alias copies from the image it duplicates. */
 export interface ImageAssets {
@@ -31,11 +28,7 @@ export interface ReadyImageData extends ImageAssets {
 }
 
 /** The reuse terms a source gives for an image. */
-export interface ImageRights {
-  license: ImageLicense;
-  credit?: string;
-  sourcePageUrl?: string;
-}
+export type ImageRights = UploadRights;
 
 /** Position in the newest-first listing; the next page starts strictly after it. */
 export interface ListCursor {
