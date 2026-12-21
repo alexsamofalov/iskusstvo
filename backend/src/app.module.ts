@@ -12,6 +12,7 @@ import { CoreModule } from './core.module.js';
 import { HealthModule } from './health/health.module.js';
 import { AudioGraphqlModule } from './audio/audio.module.js';
 import { DocumentGraphqlModule } from './documents/document.module.js';
+import { AttachmentsGraphqlModule } from './attachments/attachments.module.js';
 import { CatalogModule } from './catalog/catalog.module.js';
 import { ImagesGraphqlModule } from './images/images.module.js';
 import { McpServerModule } from './mcp/mcp-server.module.js';
@@ -53,6 +54,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     AudioGraphqlModule,
     DocumentGraphqlModule,
     CatalogModule,
+    AttachmentsGraphqlModule,
     HealthModule,
     QueuesDashboardModule,
     // The enrichment MCP server has no auth: only for a local Claude, only where it's switched on.

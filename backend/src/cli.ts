@@ -10,6 +10,9 @@ import {
   type EnqueueOutcome,
 } from './cli/import-command.js';
 import { CoreModule } from './core.module.js';
+import { ATTACH_USAGE, runAttachCommand } from './cli/attach-command.js';
+import { AttachmentsModule } from './attachments/attachments.module.js';
+import { ImageAttachmentsService } from './attachments/image-attachments.service.js';
 import { ENRICH_USAGE, runEnrichCommand } from './cli/enrich-command.js';
 import { ENRICHMENT_PROMPTS } from './enrichment/enrichment.prompts.js';
 import { EnrichmentModule } from './enrichment/enrichment.module.js';
@@ -48,6 +51,7 @@ import { ScrapingService } from './scraping/scraping.service.js';
     DocumentModule,
     ScrapingModule,
     EnrichmentModule,
+    AttachmentsModule,
   ],
 })
 class CliModule {}
@@ -99,6 +103,16 @@ const TASKS: Record<
   string,
   { usage: string; run: (app: CliApp, args: string[]) => Promise<number> }
 > = {
+  'images:attach': {
+    usage: ATTACH_USAGE,
+    run: (app, args) => {
+      const attachments = app.get(ImageAttachmentsService);
+      return runAttachCommand(args, {
+        attach: (target, slug, url, rights) =>
+          attachments.attach(target, slug, url, rights),
+      });
+    },
+  },
   'enrich:status': enrich('enrich:status'),
   'enrich:prompt': enrich('enrich:prompt'),
   'enrich:unskip': enrich('enrich:unskip'),

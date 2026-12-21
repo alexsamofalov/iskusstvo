@@ -4,7 +4,7 @@ export
 HOSTS := $(DOMAIN) api.$(DOMAIN) traefik.$(DOMAIN) mail.$(DOMAIN) s3.$(DOMAIN) s3-console.$(DOMAIN) grafana.$(DOMAIN) pgadmin.$(DOMAIN)
 CERTS := docker/traefik/certs
 
-.PHONY: help scaffold certs hosts dev up down logs ps reset migrate seed import import-audio import-book test test-int test-e2e test-all obs image enrich-painters enrich-paintings enrich-status night ssd
+.PHONY: help scaffold certs hosts dev up down logs ps reset migrate seed import import-audio import-book attach-image test test-int test-e2e test-all obs image enrich-painters enrich-paintings enrich-status night ssd
 
 help: ## Show this help
 	@grep -hE '^[a-z0-9-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  \033[36m%-10s\033[0m %s\n", $$1, $$2}'
@@ -46,6 +46,10 @@ seed: ## Catalog reference data (languages, countries, styles…); add demo=1 fo
 import: ## Queue image imports: make import url="https://…" (or file=urls.txt, add retry=1)
 	docker compose exec api pnpm cli images:import \
 		$(if $(retry),--retry-failed) $(if $(file),--file $(file)) $(url)
+
+attach-image: ## Attach an image: make attach-image target=artist|track|album slug=… url="https://…" [license=pd|cc0 credit=…]
+	docker compose exec api pnpm cli images:attach $(target) $(slug) "$(url)" \
+		$(if $(license),--license $(license)) $(if $(credit),--credit "$(credit)")
 
 import-audio: ## Queue mp3 imports: make import-audio url="https://…" (or file=urls.txt, add retry=1)
 	docker compose exec api pnpm cli audio:import \
