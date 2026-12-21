@@ -4,7 +4,7 @@ export
 HOSTS := $(DOMAIN) api.$(DOMAIN) traefik.$(DOMAIN) mail.$(DOMAIN) s3.$(DOMAIN) s3-console.$(DOMAIN) grafana.$(DOMAIN) pgadmin.$(DOMAIN)
 CERTS := docker/traefik/certs
 
-.PHONY: help scaffold certs hosts dev up down logs ps reset migrate seed import import-audio import-book test test-int test-e2e test-all obs image enrich-painters enrich-paintings enrich-status night
+.PHONY: help scaffold certs hosts dev up down logs ps reset migrate seed import import-audio import-book test test-int test-e2e test-all obs image enrich-painters enrich-paintings enrich-status night ssd
 
 help: ## Show this help
 	@grep -hE '^[a-z0-9-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  \033[36m%-10s\033[0m %s\n", $$1, $$2}'
@@ -64,6 +64,11 @@ scrape-paintings: ## Step 2: queue painters' paintings: make scrape-paintings [p
 	docker compose exec api pnpm cli scrape:paintings \
 		$(if $(per-painter),--per-painter $(per-painter)) $(if $(source),--source $(source)) \
 		$(if $(painter),--painter $(painter)) $(if $(top),--top $(top)) $(if $(force),--force) $(if $(wait),--wait)
+
+ssd: ## Mount the external drive's disk image that holds S3 data (SSD_IMAGE in .env)
+	@test -n "$(SSD_IMAGE)" || { echo "Set SSD_IMAGE in .env (see README, Images on an external drive)"; exit 1; }
+	@test -e "$(SSD_IMAGE)" || { echo "$(SSD_IMAGE) not found: is the drive connected?"; exit 1; }
+	@test -d "$(S3_DATA_DIR)" && echo "Already mounted: $(S3_DATA_DIR)" || hdiutil attach "$(SSD_IMAGE)"
 
 enrich-painters: ## Step 3: enrich painters with a local Claude, one per run: make enrich-painters [count=1]
 	scripts/enrich.sh painter $(or $(count),1)

@@ -204,6 +204,25 @@ make scrape-paintings source=met painter=Q5582     # one source, one painter (Wi
 - **Merging** (`PaintingIngestService`, one transaction per painting, safe to repeat): a painting is matched by Wikidata id, else by any of its source records, so a museum record and its Wikidata item become one painting. Facts fill what is empty; the museum that keeps a painting is authoritative for its medium, size and inventory number. Titles add missing locales (only catalog languages); styles, keywords, museums and countries are found by Wikidata id or slug, or created. Keyword weights keep the heaviest.
 - **Images:** only public domain or CC0 images are imported, with their license, credit and source page; never over an image the painting already has.
 
+## Images on an external drive
+
+A full scrape stores tens of gigabytes of images (originals up to 5 MB each, plus their AVIF versions). When the internal disk can't hold them, S3 storage can keep its data on an external drive.
+
+- **An APFS disk image on the drive.** S3 storage (RustFS) needs a file system with proper permissions and attributes, which exFAT lacks. An APFS sparse bundle works on any drive, takes only the space actually used, and leaves the drive's other files alone:
+  ```bash
+  hdiutil create -size 500g -type SPARSEBUNDLE -fs APFS -volname iskusstvo-data /Volumes/<drive>/iskusstvo-data.sparsebundle
+  hdiutil attach /Volumes/<drive>/iskusstvo-data.sparsebundle   # mounts /Volumes/iskusstvo-data
+  mkdir -p /Volumes/iskusstvo-data/s3
+  ```
+- **Turn it on in `.env`:** `COMPOSE_FILE=compose.yaml:compose.ssd.yaml`, `S3_DATA_DIR=/Volumes/iskusstvo-data/s3` and `SSD_IMAGE=/Volumes/<drive>/iskusstvo-data.sparsebundle`. `compose.ssd.yaml` then mounts that folder into the s3 container in place of the `s3data` volume.
+- **Moving existing data:** stop s3, copy the volume into the folder, and start it again:
+  ```bash
+  docker compose stop s3
+  docker run --rm -v iskusstvo_s3data:/from:ro -v /Volumes/iskusstvo-data/s3:/to alpine cp -a /from/. /to/
+  docker compose up -d s3
+  ```
+- **After a restart or replugging the drive:** run `make ssd` before `make up`. With the image not mounted, s3 refuses to start: it never starts empty on the internal disk.
+
 ## Enriching with Claude (steps 3 and 4)
 
 A local Claude Code adds what the sources lack: biographies, painting descriptions written from the image, keywords, moods, styles, professions, countries, and names and titles in missing languages. It works through the app's MCP server, one item per run, so a run is short and usage is spread out.
