@@ -9,7 +9,9 @@ export const VARIANTS = {
   social: { width: 1200, height: 630, quality: 82 },
 } as const;
 
-const AVIF_EFFORT = 4; // 0 (fast) … 9 (smallest); 4 is libvips' default trade-off
+// 0 (fast) … 9 (smallest). 2, not libvips' default 4: about 5× faster on a 3840 px painting for
+// files about 2% bigger at the same quality (measured 2026-12-20: 4.7 s vs 22.6 s, 534 vs 523 kB).
+const AVIF_EFFORT = 2;
 
 export interface EncodedImage {
   body: Buffer;
