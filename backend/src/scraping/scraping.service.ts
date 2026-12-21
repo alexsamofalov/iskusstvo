@@ -79,7 +79,9 @@ export class ScrapingService {
           })),
         },
         opts: {
-          jobId: `batch_${run}_${i}_${batch[0]!.qid}`,
+          // First and last painter and size: a shorter list that starts the same (a test
+          // run of the top 6) must not pass for this batch, done.
+          jobId: `batch_${run}_${i}_${batch.length}_${batch[0]!.qid}_${batch.at(-1)!.qid}`,
           ignoreDependencyOnFailure: true,
           attempts: 3,
           backoff: { type: 'exponential', delay: 60_000 },
