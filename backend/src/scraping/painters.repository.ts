@@ -16,6 +16,10 @@ import {
   artistSources,
   artistTranslations,
 } from '../db/schema/index.js';
+import {
+  RANK_COLUMNS,
+  type RankList,
+} from './painters/painter-ingest.service.js';
 import type { PainterRef } from './scraped.js';
 
 /** Reads painters the way scrapers look them up. */
@@ -64,14 +68,18 @@ export class PaintersRepository {
     };
   }
 
-  /** Takes painters off the list who are no longer on it. */
-  async clearRanksExcept(qids: readonly string[]): Promise<void> {
+  /** Takes people off a list (painters by default) who are no longer on it. */
+  async clearRanksExcept(
+    qids: readonly string[],
+    list: RankList = 'painters',
+  ): Promise<void> {
+    const column = RANK_COLUMNS[list];
     await this.db
       .update(artists)
-      .set({ topRank: null })
+      .set({ [column]: null })
       .where(
         and(
-          isNotNull(artists.topRank),
+          isNotNull(artists[column]),
           or(
             isNull(artists.wikidataId),
             notInArray(artists.wikidataId, [...qids]),

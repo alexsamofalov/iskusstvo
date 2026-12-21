@@ -265,4 +265,31 @@ describe('PainterIngestService (Postgres)', () => {
       .where(eq(artists.wikidataId, 'Q5582'));
     expect(row?.topRank).toBeNull();
   });
+
+  it('ranks a composer on their own list, leaving the painter rank alone', async () => {
+    const tchaikovsky = {
+      ...vanGogh,
+      qid: 'Q7315',
+      names: { en: 'Pyotr Ilyich Tchaikovsky' },
+      birthYear: 1840,
+      deathYear: 1893,
+      portrait: undefined,
+      sources: [],
+      influencedBy: [],
+    };
+    const { artistId } = await ingest.ingest(tchaikovsky, {
+      rank: 7,
+      popularity: 150,
+      list: 'composers',
+    });
+    const row = async () =>
+      (await db().select().from(artists).where(eq(artists.id, artistId)))[0];
+    expect(await row()).toMatchObject({ composerRank: 7, topRank: null });
+
+    const repo = app.get(PaintersRepository);
+    await repo.clearRanksExcept([], 'painters');
+    expect((await row())?.composerRank).toBe(7);
+    await repo.clearRanksExcept([], 'composers');
+    expect((await row())?.composerRank).toBeNull();
+  });
 });

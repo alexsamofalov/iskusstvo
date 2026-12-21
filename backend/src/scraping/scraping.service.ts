@@ -2,6 +2,7 @@ import { InjectFlowProducer, InjectQueue } from '@nestjs/bullmq';
 import { Inject, Injectable } from '@nestjs/common';
 import type { FlowProducer, Queue } from 'bullmq';
 import type { RankedPainter } from './painters/painter-ranking.js';
+import type { RankList } from './painters/painter-ingest.service.js';
 import {
   PAINTER_BATCH_JOB,
   PAINTER_FLOW,
@@ -51,8 +52,12 @@ export class ScrapingService {
   async queuePainters(
     list: readonly RankedPainter[],
     force = false,
+    rankList: RankList = 'painters',
   ): Promise<number> {
-    const run = force ? Date.now().toString(36) : 'r0';
+    // Painter jobs keep their ids of before there were other lists.
+    const run =
+      (rankList === 'painters' ? '' : `${rankList}-`) +
+      (force ? Date.now().toString(36) : 'r0');
     const batches: RankedPainter[][] = [];
     for (let i = 0; i < list.length; i += WIKIBASE_BATCH)
       batches.push(list.slice(i, i + WIKIBASE_BATCH));
@@ -69,6 +74,7 @@ export class ScrapingService {
             qid: p.qid,
             rank: p.rank,
             popularity: p.sitelinks,
+            ...(rankList === 'painters' ? {} : { list: rankList }),
             ...(p.iso ? { iso: p.iso } : {}),
           })),
         },

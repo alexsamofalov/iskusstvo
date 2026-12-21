@@ -60,8 +60,31 @@ export interface ExcludedPainter {
  * Printmakers stay candidates (Wikidata calls some painters only that), but the ranking counts
  * paintings alone (ARTWORK_TYPES has no prints): a printmaker without them falls off the list.
  */
-const OCCUPATIONS = ['Q1028181', 'Q11569986'];
+const PAINTER_OCCUPATIONS = ['Q1028181', 'Q11569986'];
 const BATCH = 80;
+
+/** Who a ranking considers, and how it counts their works: painters, composers. */
+export interface RankingProfile {
+  /** Occupations (P106) of the candidates. */
+  occupations: readonly string[];
+  /** More SPARQL patterns on a candidate ?a, e.g. a date of death. */
+  candidateFilter?: string;
+  /** A query binding ?a and its number of works ?n, for the candidates in `values`. */
+  worksQuery: (values: string) => string;
+  /** What the works are, for progress lines: "paintings". */
+  worksNoun: string;
+}
+
+/** Painters, ranked by the paintings with an image they have on Wikidata. */
+export const PAINTER_PROFILE: RankingProfile = {
+  occupations: PAINTER_OCCUPATIONS,
+  worksQuery: (values) => `
+        SELECT ?a (COUNT(DISTINCT ?p) AS ?n) WHERE {
+          VALUES ?a { ${values} } VALUES ?t { ${ARTWORK_TYPES.map((q) => `wd:${q}`).join(' ')} }
+          ?p wdt:P170 ?a ; wdt:P31 ?t ; wdt:P18 ?img .
+        } GROUP BY ?a`,
+  worksNoun: 'paintings',
+};
 /** The smallest batch a failing query is split down to before the ranking gives up. */
 const MIN_SPLIT = 5;
 /**
@@ -224,7 +247,10 @@ export function voteCountry(
   )[0]?.[0];
 }
 
-/** Reads the candidates from Wikidata: a few hundred SPARQL queries, paced (a few minutes). */
+/**
+ * Reads the candidates from Wikidata: a few hundred SPARQL queries, paced (a few minutes).
+ * Painters by default; another profile ranks other people (composers).
+ */
 @Injectable()
 export class PainterRanking {
   private readonly logger = new Logger(PainterRanking.name);
@@ -235,13 +261,14 @@ export class PainterRanking {
     minSitelinks: number,
     extraQids: readonly string[] = [],
     progress: (line: string) => void = (l) => this.logger.log(l),
+    profile: RankingProfile = PAINTER_PROFILE,
   ): Promise<Candidate[]> {
     const sitelinks = new Map<string, number>();
     const rows = await this.wikidata.sparql(`
       SELECT ?a ?links WHERE {
-        VALUES ?o { ${OCCUPATIONS.map((q) => `wd:${q}`).join(' ')} }
+        VALUES ?o { ${profile.occupations.map((q) => `wd:${q}`).join(' ')} }
         ?a wdt:P106 ?o ; wdt:P31 wd:Q5 ; wikibase:sitelinks ?links .
-        FILTER(?links > ${minSitelinks})
+        FILTER(?links > ${minSitelinks})${profile.candidateFilter ? `\n        ${profile.candidateFilter}` : ''}
       }`);
     for (const r of rows) sitelinks.set(r.a!, Number(r.links));
     for (const qid of extraQids) if (!sitelinks.has(qid)) sitelinks.set(qid, 0);
@@ -251,20 +278,15 @@ export class PainterRanking {
     );
 
     const works = new Map<string, number>();
-    const types = ARTWORK_TYPES.map((q) => `wd:${q}`).join(' ');
     for (let i = 0; i < qids.length; i += BATCH) {
       const counted = await this.inHalves(
         qids.slice(i, i + BATCH),
-        (values) => `
-        SELECT ?a (COUNT(DISTINCT ?p) AS ?n) WHERE {
-          VALUES ?a { ${values} } VALUES ?t { ${types} }
-          ?p wdt:P170 ?a ; wdt:P31 ?t ; wdt:P18 ?img .
-        } GROUP BY ?a`,
+        profile.worksQuery,
       );
       for (const r of counted) works.set(r.a!, Number(r.n));
       if ((i / BATCH) % 10 === 0)
         progress(
-          `counted paintings of ${Math.min(i + BATCH, qids.length)}/${qids.length}`,
+          `counted ${profile.worksNoun} of ${Math.min(i + BATCH, qids.length)}/${qids.length}`,
         );
     }
 
@@ -313,7 +335,7 @@ export class PainterRanking {
           ),
         });
     }
-    progress(`${keep.length} candidates have paintings on Wikidata`);
+    progress(`${keep.length} candidates have ${profile.worksNoun} on Wikidata`);
 
     return keep.map((qid) => {
       const f = facts.get(qid);
@@ -329,8 +351,8 @@ export class PainterRanking {
   }
 
   /**
-   * Runs a query for a batch of painters; when it fails (Wikidata times out on some heavy
-   * batches, retries included), runs it again for each half, down to MIN_SPLIT painters.
+   * Runs a query for a batch of candidates; when it fails (Wikidata times out on some heavy
+   * batches, retries included), runs it again for each half, down to MIN_SPLIT of them.
    */
   private async inHalves(
     qids: readonly string[],
@@ -344,7 +366,7 @@ export class PainterRanking {
       if (qids.length <= MIN_SPLIT) throw error;
       const half = Math.ceil(qids.length / 2);
       this.logger.warn(
-        `Query for ${qids.length} painters failed (${(error as Error).message}): splitting it`,
+        `Query for ${qids.length} candidates failed (${(error as Error).message}): splitting it`,
       );
       return [
         ...(await this.inHalves(qids.slice(0, half), query)),

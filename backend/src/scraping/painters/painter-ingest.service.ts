@@ -18,9 +18,19 @@ import { TermsWriter, type TermTable } from '../ingest/terms.writer.js';
 import { slugify } from '../slug.js';
 import type { PainterDetails } from './painter-details.js';
 
+/** The lists people are ranked on, each with its own column of artists. */
+export const RANK_LISTS = ['painters', 'composers'] as const;
+export type RankList = (typeof RANK_LISTS)[number];
+export const RANK_COLUMNS = {
+  painters: 'topRank',
+  composers: 'composerRank',
+} as const satisfies Record<RankList, keyof typeof artists.$inferSelect>;
+
 export interface PainterRank {
   rank: number;
   popularity: number;
+  /** The list the rank is on; painters when not given. */
+  list?: RankList;
 }
 
 /**
@@ -224,7 +234,7 @@ export class PainterIngestService {
       } else if (born === undefined && died !== undefined) set.deathYear = died;
     }
     if (rank) {
-      set.topRank = rank.rank;
+      set[RANK_COLUMNS[rank.list ?? 'painters']] = rank.rank;
       set.popularity = rank.popularity;
     }
     if (Object.keys(set).length)

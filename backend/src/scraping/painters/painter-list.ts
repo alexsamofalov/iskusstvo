@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import type { RankList } from './painter-ingest.service.js';
 import {
   withFixes,
   type CountryOverride,
@@ -11,10 +12,6 @@ import {
 
 /** backend/data: the curated additions (committed) and the last list made (a snapshot). */
 const DATA = join(process.cwd(), 'data');
-export const LIST_FILE = join(DATA, 'painters.json');
-export const EXTRA_FILE = join(DATA, 'painters-extra.json');
-export const EXCLUDE_FILE = join(DATA, 'painters-exclude.json');
-export const COUNTRIES_FILE = join(DATA, 'painters-countries.json');
 
 /** A hand-kept file of data/, or nothing when it is missing. */
 async function readOptional<T>(file: string): Promise<T[]> {
@@ -23,35 +20,67 @@ async function readOptional<T>(file: string): Promise<T[]> {
     : [];
 }
 
-export const readCurated = () => readOptional<CuratedPainter>(EXTRA_FILE);
-export const readExcluded = () => readOptional<ExcludedPainter>(EXCLUDE_FILE);
-export const readCountries = () =>
-  readOptional<CountryOverride>(COUNTRIES_FILE);
-
-export async function readList(): Promise<RankedPainter[]> {
-  return JSON.parse(await readFile(LIST_FILE, 'utf8')) as RankedPainter[];
-}
-
 /**
- * The saved list with today's hand-kept files applied (exclusions, countries), ranks
- * renumbered: corrections without ranking again.
+ * The files of one ranked list (painters, composers) in data/: `<list>.json`, the list made
+ * last, and the hand-kept `<list>-extra.json`, `<list>-exclude.json` and
+ * `<list>-countries.json`.
  */
-export async function readFixedList(): Promise<RankedPainter[]> {
-  const fixed = withFixes(await readList(), await readCurated(), {
-    excluded: await readExcluded(),
-    countries: await readCountries(),
-  });
-  return fixed.map((p, i) => ({ ...p, rank: i + 1 }));
+export function listFiles(list: RankList) {
+  const files = {
+    list: join(DATA, `${list}.json`),
+    extra: join(DATA, `${list}-extra.json`),
+    exclude: join(DATA, `${list}-exclude.json`),
+    countries: join(DATA, `${list}-countries.json`),
+  };
+  const readCurated = () => readOptional<CuratedPainter>(files.extra);
+  const readExcluded = () => readOptional<ExcludedPainter>(files.exclude);
+  const readCountries = () => readOptional<CountryOverride>(files.countries);
+  const readList = async (): Promise<RankedPainter[]> =>
+    JSON.parse(await readFile(files.list, 'utf8')) as RankedPainter[];
+  return {
+    files,
+    readCurated,
+    readExcluded,
+    readCountries,
+    readList,
+    /**
+     * The saved list with today's hand-kept files applied (exclusions, countries), ranks
+     * renumbered: corrections without ranking again.
+     */
+    readFixedList: async (): Promise<RankedPainter[]> => {
+      const fixed = withFixes(await readList(), await readCurated(), {
+        excluded: await readExcluded(),
+        countries: await readCountries(),
+      });
+      return fixed.map((p, i) => ({ ...p, rank: i + 1 }));
+    },
+    writeList: async (ranked: RankedPainter[]): Promise<void> => {
+      // One person per line: reviewable as a diff.
+      const lines = ranked.map((p) => `  ${JSON.stringify(p)}`);
+      await writeFile(files.list, `[\n${lines.join(',\n')}\n]\n`);
+    },
+  };
 }
 
-export async function writeList(list: RankedPainter[]): Promise<void> {
-  // One painter per line: reviewable as a diff.
-  const lines = list.map((p) => `  ${JSON.stringify(p)}`);
-  await writeFile(LIST_FILE, `[\n${lines.join(',\n')}\n]\n`);
-}
+const painters = listFiles('painters');
+export const LIST_FILE = painters.files.list;
+export const EXTRA_FILE = painters.files.extra;
+export const EXCLUDE_FILE = painters.files.exclude;
+export const COUNTRIES_FILE = painters.files.countries;
+export const {
+  readCurated,
+  readExcluded,
+  readCountries,
+  readList,
+  readFixedList,
+  writeList,
+} = painters;
 
-/** Painters per region, most first, and the ten most common countries. */
-export function summarize(list: readonly RankedPainter[]): string[] {
+/** People per region, most first, and the ten most common countries. */
+export function summarize(
+  list: readonly RankedPainter[],
+  noun = 'painters',
+): string[] {
   const count = (key: (p: RankedPainter) => string) => {
     const m = new Map<string, number>();
     for (const p of list) m.set(key(p), (m.get(key(p)) ?? 0) + 1);
@@ -61,7 +90,7 @@ export function summarize(list: readonly RankedPainter[]): string[] {
     .map(([r, n]) => `${r} ${n}`)
     .join(', ');
   return [
-    `${list.length} painters (${reasons})`,
+    `${list.length} ${noun} (${reasons})`,
     'By region:',
     ...count((p) => p.region).map(([r, n]) => `  ${r.padEnd(26)} ${n}`),
     'Most common countries:',

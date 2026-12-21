@@ -59,6 +59,7 @@ export class PainterScrapeProcessor extends WorkerHost {
         const rank = ranks.get(d.qid)!;
         const r = await this.ingest.ingest(withCountry(d, rank.iso, locales), {
           rank: rank.rank,
+          list: rank.list,
           // The live count, unless Wikidata returned none.
           popularity: d.sitelinks || rank.popularity,
         });
