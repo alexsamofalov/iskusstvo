@@ -34,11 +34,14 @@ catalog/            the read-only catalog, one folder per feature:
   lookups/  media/  styles, moods, museums, keywords, languages… / imported files by id
   sources/          where artists and paintings came from (provenance)
   artists/  paintings/  music/  literature/  books/
-scraping/           painters and paintings from open sources: the ranking (painters/), one file
-                    per painting source (sources/), merging into the catalog (ingest/), queues
+scraping/           painters, paintings, composers and recordings from open sources: the
+                    ranking (painters/, composers/), one file per painting source (sources/),
+                    the recording sources (recordings/), merging into the catalog (ingest/)
+attachments/        attaching an image by hand to an artist, a track or an album
 enrichment/         AI enrichment: claims, saves that only add, the MCP tools and prompts
 mcp/                the MCP server (only with MCP_ENABLED=true)
-cli.ts              `cli images:import | audio:import | documents:import | scrape:* | enrich:*`
+cli.ts              `cli images:import | images:attach | audio:import | documents:import |
+                    scrape:* | enrich:*`
 ```
 
 A catalog feature folder holds its repository, its DataLoaders, its GraphQL models, mappers and
@@ -142,7 +145,21 @@ make import-audio url="https://s3.iskusstvo.test/media/raw/uploads/song.mp3"
 - The worker checks the bytes really are an mp3 (MPEG Layer III, read with `music-metadata`; the file name and Content-Type don't count) and records its duration, bitrate, sample rate and channels in `audio_uploads`.
 - The file is stored **as it is**, with no transcoding, at `audio/{id}/track.{hash}.mp3` on the public disk, cached `immutable` for a year: other bytes get another URL. A file from `raw/` stays where it is.
 - Not an mp3, larger than `AUDIO_IMPORT_MAX_BYTES` (100 MB), missing, or a 4xx: the import fails at once. Other errors are retried (`AUDIO_IMPORT_ATTEMPTS`). Downloads share the per-host rate limit with images.
-- GraphQL: `importAudio(url, retryFailed)` (admin key) and `audio(id) { status url durationMs … }`.
+- A scraped recording records its license (public domain or CC0), credit and source page, like an image; a file imported by hand has none.
+- GraphQL: `importAudio(url, retryFailed)` (admin key) and `audio(id) { status url durationMs license credit … }`.
+
+## Attaching an image by hand
+
+A composer's photo, or the cover of a track or an album, can be added from any URL. The image is imported like any other (deduplicated, processed by the worker), then linked: an artist gains it after their other images, a track or an album gets it as its cover.
+
+```bash
+make attach-image target=artist slug=pyotr-ilyich-tchaikovsky url="https://…/photo.jpg"
+make attach-image target=album slug=les-genies-du-classique-volume-iii-no-6-tchaikovsky \
+  url="https://…/cover.jpg" license=pd credit="Library of Congress"
+```
+
+- `license` (pd or cc0) and `credit` are only for images from free sources; an image you may use yourself needs neither.
+- GraphQL: `attachImage(target: ARTIST | TRACK | ALBUM, slug, url, license, credit)` (admin key).
 
 ## Book file import (pdf, epub)
 
@@ -203,6 +220,38 @@ make scrape-paintings source=met painter=Q5582     # one source, one painter (Wi
 - **Politeness:** every API request waits for its host's slot (one a second by default, shared by all workers through Redis), sends `SCRAPER_USER_AGENT`, and retries network errors, 429 and 5xx with backoff (Retry-After honoured). Set `SCRAPER_USER_AGENT` to something with a contact, as Wikimedia asks.
 - **Merging** (`PaintingIngestService`, one transaction per painting, safe to repeat): a painting is matched by Wikidata id, else by any of its source records, so a museum record and its Wikidata item become one painting. Facts fill what is empty; the museum that keeps a painting is authoritative for its medium, size and inventory number. Titles add missing locales (only catalog languages); styles, keywords, museums and countries are found by Wikidata id or slug, or created. Keyword weights keep the heaviest.
 - **Images:** only public domain or CC0 images are imported, with their license, credit and source page; never over an image the painting already has.
+
+## Scraping composers and recordings (classical music)
+
+The top classical composers and their recordings, as mp3, public domain or CC0 only. Two steps, built like the painters':
+
+```bash
+make scrape-composers dry-run=1                      # step 1: rank the top 100, save backend/data/composers.json
+make scrape-composers from-file=1 wait=1             # fetch their details (after checking the list)
+make scrape-recordings wait=1                        # step 2: up to 20 recordings per composer
+make scrape-recordings composer=Q7315 per-composer=5 # one composer (Wikidata id)
+make scrape-recordings source=archive top=10         # one source, the first 10 composers
+```
+
+**Step 1, the composer list** (`src/scraping/composers/`, about 3 minutes):
+
+- **Ranking:** Wikidata composers who died by 1955, ranked by their Wikipedia articles (`artists.popularity`). In 2026 their works are public domain under life + 70, and later composers have few free recordings anyway. A composer needs at least 5 compositions on Wikidata (P86): kings, poets and philosophers called composers have a song or two. One global ranking, no regional places.
+- **Hand-kept files** in `backend/data/`, as for painters: `composers-exclude.json` (jazz, blues, tango and country musicians, the few non-composers left), `composers-countries.json` (emigrants such as Bartók and Rachmaninoff, Franco-Flemish masters), `composers-extra.json` (additions, if any).
+- **Details** go through the painter pipeline (`painter-scrape` queue): names, years, countries, professions, movements, a free portrait, teachers, and sources, MusicBrainz and IMSLP included. `artists.composer_rank` keeps the place on the list; `top_rank` stays the painters'.
+
+**Step 2, the recordings** (`src/scraping/recordings/`, one file per source):
+
+| Source (`id`) | What it reads | A composer's recordings found by | Audio |
+|---|---|---|---|
+| Wikimedia Commons (`commons`) | the category API, then each file's info | the category "Audio files of music by …", by English name or Wikidata's Commons category (P373); 73 of the 100 have one | The file's own license, PD or CC0; the original if it's an mp3, else Commons' mp3 transcode of the Ogg file |
+| Internet Archive (`archive`) | `advancedsearch.php`, then each item's metadata | items whose title names the composer, most downloaded first | Items under a public domain mark or dedication, or CC0; their VBR mp3s |
+
+- **Order:** Commons first, its titles are better; once a composer has no more there, the Internet Archive fills up to `per-composer` new tracks. Only new tracks count, so a re-run or a recording both sources have doesn't use up the limit.
+- **What is left out:** MIDI, video and files under 30 s on Commons. On the Archive: audiobooks (LibriVox biographies of composers), podcasts and radio, titles of remixes, interviews, lectures and shows, files under a minute, and files over an hour (mixes like "The Best of…").
+- **Albums:** an Archive item is an album, with its tracks in order and its scanned sleeve as cover.
+- **Merging** (`RecordingIngestService`): a track per recording, with its title (the composer's name trimmed from it), the composer as its only credit, the `classical` genre and its source record. A track is found again by source record or by mp3 URL. The mp3 goes through the audio import with its license and credit (the performers, as the source names them).
+- **Queue:** `recording-scrape`. One job is one page of one composer from one source. Downloads from archive.org go at one a second, from Wikimedia at one every two seconds (`IMAGE_HOST_RATES`).
+- **Known gaps:** a recording on both Commons and the Archive under different URLs becomes two tracks. Composers who share a surname (the Bachs, the Strausses) can get each other's Archive items, since the search is by surname.
 
 ## Images on an external drive
 
@@ -299,7 +348,7 @@ Poems have the same translations, styles, keywords and moods tables as novels (`
 - **Professions and art types:** `professions` is what an artist does (painter, writer, poet…); `art_types` are kinds of art (painting, music, novel, poem, film…). `style_art_types` says which kinds of art a style applies to: Romanticism → painting, music, novel, poem; Ukiyo-e → painting, graphic art.
 - **Provenance:** artists, paintings, countries, styles, keywords, moods, professions and museums can carry a `wikidata_id` (Q-id, unique): the key that merges what several sources say about one thing. `artist_sources` and `painting_sources` keep each record a row came from (Wikidata item, museum object, Wikipedia article as `en:Title`…), unique by (source, external id). A painting has its `medium` (translated), `width_cm`/`height_cm`, `museum_id` (the `museums` lookup) and `inventory_number`; an image its `license` (`pd` or `cc0`), `credit` and `source_page_url`. `artist_relations` links teachers and influences (`teacher`, `influence`), read both ways in GraphQL (`teachers`/`students`, `influencedBy`/`influenced`).
 - **Moods:** `moods` (calm, joyful, melancholic…) are shared by every kind of work, so one mood finds paintings, music, novels and poems alike. A work can have several (`painting_moods`, `music_track_moods`, `novel_moods`, `poem_moods`).
-- **Music:** tracks reuse artists, styles, keywords (weighted per track, like paintings) and languages (what a track is sung in; none means instrumental), and add `music_genres` (classical, opera, jazz…). A track's mp3 is an `audio_uploads` row (see Audio import); one file belongs to one track. Albums come later.
+- **Music:** tracks reuse artists, styles, keywords (weighted per track, like paintings) and languages (what a track is sung in; none means instrumental), and add `music_genres` (classical, opera, jazz…). A track's mp3 is an `audio_uploads` row (see Audio import); one file belongs to one track. An album (`music_albums`) holds tracks in order (`album_id`, `album_position`) and has its own cover; tracks and albums keep their source records (`music_track_sources`, `music_album_sources`). GraphQL: `musicAlbum(slug)`, `musicAlbums`, `MusicTrack.album` and `position`, and an `album` filter on `musicTracks`.
 - **Literature:**
   - A novel or a poem is the work, not an edition. It has its slug, years, authors, styles and keywords, and `language_code`: the language it was written in. A novel's text is not in the database, only in book files. A poem, being short, can also keep its text as plain text in `poem_texts`: one row per language, each marked with its language code; the row in the poem's own language is the original, the others are translations.
   - A book is one edition in exactly one language, with its pdf or epub (`document_uploads`, one file per book), a cover and an optional unique ISBN. Its title and texts are as printed, so a book has no translations table: a translation is another book.
