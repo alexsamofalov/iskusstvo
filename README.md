@@ -208,7 +208,7 @@ Poems have the same translations, styles, keywords and moods tables as novels (`
 - **Moods:** `moods` (calm, joyful, melancholic…) are shared by every kind of work, so one mood finds paintings, music, novels and poems alike. A work can have several (`painting_moods`, `music_track_moods`, `novel_moods`, `poem_moods`).
 - **Music:** tracks reuse artists, styles, keywords (weighted per track, like paintings) and languages (what a track is sung in; none means instrumental), and add `music_genres` (classical, opera, jazz…). A track's mp3 is an `audio_uploads` row (see Audio import); one file belongs to one track. Albums come later.
 - **Literature:**
-  - A novel or a poem is the work, not an edition. It has its slug, years, authors, styles and keywords, and `language_code`: the language it was written in. Its text is not in the database, only in book files.
+  - A novel or a poem is the work, not an edition. It has its slug, years, authors, styles and keywords, and `language_code`: the language it was written in. A novel's text is not in the database, only in book files. A poem, being short, can also keep its text as plain text in `poem_texts`: one row per language, each marked with its language code; the row in the poem's own language is the original, the others are translations.
   - A book is one edition in exactly one language, with its pdf or epub (`document_uploads`, one file per book), a cover and an optional unique ISBN. Its title and texts are as printed, so a book has no translations table: a translation is another book.
   - `book_novels`/`book_poems` list a book's works in order, with the pdf pages each takes. The pages are both set or both null (an epub has none), and `page_end >= page_start >= 1`. A work is in many books, once per book, and can't be deleted while a book contains it. A work in a book whose language differs from the work's own is a translation (`isTranslation` in GraphQL).
   - The page count is known only once a file is imported, so the database can't check a range against it: `BooksRepository.pageRangeProblems()` lists the ranges that go past the last page.
@@ -246,6 +246,9 @@ The GraphQL API is read-only and public. Every query takes an optional `locale` 
   novel(slug: "war-and-peace", locale: "ru") {
     title originalLanguage { name } artists { name }
     books(language: "fr") { book { title isbn file { url format pageCount } } pageStart pageEnd isTranslation }
+  }
+  poem(slug: "the-wave", locale: "ru") {
+    title texts { text isTranslation language { code name } }   # or texts(language: "ru")
   }
   book(slug: "tolstoy-and-friends") {
     title language { code }

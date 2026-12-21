@@ -4,6 +4,7 @@ import {
   LiteratureRepository,
   type LiteraryKind,
   type LocalizedWork,
+  type PoemTextRow,
 } from './literature.repository.js';
 
 function createLiteratureLoaders(repo: LiteratureRepository, locale: string) {
@@ -20,6 +21,13 @@ function createLiteratureLoaders(repo: LiteratureRepository, locale: string) {
         null,
       ),
     })),
+    /** The texts of each poem; one loader per language asked for ('' for all). */
+    poemTexts: keyed((language: string) =>
+      batch<PoemTextRow[]>(
+        (ids) => repo.textsByPoem(ids, language || undefined),
+        [],
+      ),
+    ),
   };
 }
 

@@ -42,6 +42,19 @@ export class NovelModel extends LiteraryWorkModel {}
 @ObjectType('Poem', { description: 'A poem (the work, not an edition)' })
 export class PoemModel extends LiteraryWorkModel {}
 
+@ObjectType('PoemText', { description: "A poem's text in one language" })
+export class PoemTextModel {
+  @Field({ description: 'Plain text, line breaks as written' })
+  text: string;
+
+  @Field({ description: "In another language than the poem's original" })
+  isTranslation: boolean;
+
+  // language: field resolver.
+  languageCode: string;
+  locale: string;
+}
+
 @ObjectType({ description: NEWEST_FIRST })
 export class NovelConnection extends Connection(NovelModel, 'Novel') {}
 

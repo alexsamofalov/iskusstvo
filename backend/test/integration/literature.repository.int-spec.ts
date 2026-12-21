@@ -176,4 +176,25 @@ describe('LiteratureRepository (Postgres)', () => {
     });
     expect(poems.items.map((w) => w.id)).toEqual([data.poems.wavePoem.id]);
   });
+
+  it('textsByPoem: the original first, then translations; one language on request', async () => {
+    const { wavePoem, folkPoem } = data.poems;
+    const all = await literature.textsByPoem([wavePoem.id, folkPoem.id]);
+    expect(all.get(wavePoem.id)).toEqual([
+      {
+        languageCode: 'en',
+        text: 'The wave rises,\nthe wave falls.',
+        isOriginal: true,
+      },
+      {
+        languageCode: 'ru',
+        text: 'Волна встаёт,\nволна уходит.',
+        isOriginal: false,
+      },
+    ]);
+    expect(all.get(folkPoem.id)).toEqual([]);
+
+    const ru = await literature.textsByPoem([wavePoem.id], 'ru');
+    expect(ru.get(wavePoem.id)?.map((t) => t.languageCode)).toEqual(['ru']);
+  });
 });

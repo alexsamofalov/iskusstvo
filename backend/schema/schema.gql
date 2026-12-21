@@ -581,6 +581,14 @@ type Poem {
   slug: String!
   styles: [Style!]!
 
+  """
+  The text as plain text: the original first, then translations; empty when only books have it
+  """
+  texts(
+    """ISO 639-1 code: only the text in this language"""
+    language: String
+  ): [PoemText!]!
+
   """In the requested locale, else English, else the slug"""
   title: String!
 
@@ -597,6 +605,18 @@ type PoemConnection {
 type PoemEdge {
   cursor: String!
   node: Poem!
+}
+
+"""A poem's text in one language"""
+type PoemText {
+  """In another language than the poem's original"""
+  isTranslation: Boolean!
+
+  """The language of this text"""
+  language: Language!
+
+  """Plain text, line breaks as written"""
+  text: String!
 }
 
 type Query {
