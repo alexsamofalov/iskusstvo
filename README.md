@@ -189,15 +189,15 @@ make scrape-paintings source=met painter=Q5582     # one source, one painter (Wi
 |---|---|---|---|
 | Wikidata + Commons (`wikidata`) | SPARQL, then the items and their Commons files | creator (P170), the most-linked first | The file's own license: PD or CC0 only, at most 3840 px |
 | The Met (`met`) | `v1.1/search` and `v1/objects` | name search, then the artist's Wikidata id | CC0 (`isPublicDomain`) |
-| Art Institute of Chicago (`artic`) | the artworks API (≤ 60 requests a minute) | the artist by Getty ULAN id, else name and birth year | CC0, IIIF at 3000 px |
 | Cleveland Museum of Art (`cleveland`) | the open access API, curators' descriptions included | name, checked against the creator line's birth year | CC0, 3400 px |
 | Rijksmuseum (`rijksmuseum`) | Linked Art search and objects; English and Dutch texts | name search, then the maker's ULAN or Wikidata id | Public domain mark, IIIF at 3000 px |
 | National Gallery of Art (`nga`) | its open data CSVs on GitHub (no search API) | Wikidata id, in an index of its ~4,000 paintings | CC0, IIIF at 3000 px |
 
+- **Not the Art Institute of Chicago:** it was a source until its firewall (Cloudflare) kept blocking our API calls and image downloads. Its records already in the catalog stay, and Wikidata records still merge into them by its id (P4610).
 - **Paintings only:** prints (woodblock prints included), drawings, photographs and objects are left out, and so are works "after", "workshop of", "follower of" or "imitator of" the painter. Wikidata counts paintings, hanging scrolls, handscrolls, miniatures, album leaves and icons; the museums, the works they class as paintings.
-- **Wikidata ids for museum records:** a record that doesn't name its Wikidata item gets it from Wikidata, by the museum's id property (P3634 Met, P4610 AIC, P11110 Cleveland, P13234 Rijksmuseum, P4683 NGA) or by inventory number in that museum. One query a page; without an answer the record goes in as it is.
+- **Wikidata ids for museum records:** a record that doesn't name its Wikidata item gets it from Wikidata, by the museum's id property (P3634 Met, P11110 Cleveland, P13234 Rijksmuseum, P4683 NGA) or by inventory number in that museum. One query a page; without an answer the record goes in as it is.
 - **The NGA index:** the first `nga` job of a month downloads some 230 MB of CSV as a stream (about 80 seconds) and keeps the paintings index, about 2 MB gzipped, in Redis (`scraping:nga-index:v1`) for 30 days, for every worker.
-- **Keywords:** Wikidata's genres (weight 8), main subjects (7) and depicted things (5); the museums' subject tags (4 to 6). Styles: Wikidata's movements, AIC and NGA styles.
+- **Keywords:** Wikidata's genres (weight 8), main subjects (7) and depicted things (5); the museums' subject tags (4 to 6). Styles: Wikidata's movements and NGA's styles.
 
 - **Queue:** `painting-scrape` (Bull Board). One job is one page of one painter from one source; it queues the next page until `per-painter` paintings were taken. Job ids make a re-run a no-op; `force=1` runs again.
 - **Politeness:** every API request waits for its host's slot (one a second by default, shared by all workers through Redis), sends `SCRAPER_USER_AGENT`, and retries network errors, 429 and 5xx with backoff (Retry-After honoured). Set `SCRAPER_USER_AGENT` to something with a contact, as Wikimedia asks.

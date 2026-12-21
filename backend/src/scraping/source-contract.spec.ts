@@ -8,7 +8,6 @@ import type { CatalogLocales } from './catalog-locales.js';
 import type { PaintingSource } from './painting-source.js';
 import type { SourcePage } from './scraped.js';
 import type { SourceHttp } from './source-http.js';
-import { ArticSource } from './sources/artic.source.js';
 import { ClevelandSource } from './sources/cleveland.source.js';
 import { MetSource } from './sources/met.source.js';
 import type { NgaIndex } from './sources/nga-index.js';
@@ -193,44 +192,6 @@ const CASES: SourceCase[] = [
           license: 'cc0',
         },
       });
-    },
-  },
-  {
-    name: 'artic',
-    make: (http) => new ArticSource(http),
-    routes: [
-      [/agents\/search\?q=Vincent\+van\+Gogh/, 'agents.json'],
-      [
-        /artworks\/search\?query%5Bbool%5D%5Bmust%5D%5B%5D%5Bterm%5D%5Bartist_id%5D=40610&.*page=1$/,
-        'artworks-1.json',
-      ],
-    ],
-    pages: 2,
-    check: ([first]) => {
-      // One page of 18: the artist found by ULAN id (not "Imitator of Vincent van Gogh").
-      expect(first!.next).toBeUndefined();
-      const bedroom = first!.items.find((i) => i.record.externalId === '28560');
-      expect(bedroom).toMatchObject({
-        titles: { en: 'The Bedroom' },
-        media: { en: 'Oil on canvas' },
-        years: { from: 1889, to: 1889 },
-        heightCm: 73.6,
-        widthCm: 92.3,
-        inventoryNumber: '1926.417',
-        museum: { wikidataId: 'Q239303' },
-        styles: [{ names: { en: 'Post-Impressionism' } }],
-        image: {
-          url: expect.stringMatching(
-            /^https:\/\/www\.artic\.edu\/iiif\/2\/.+\/full\/!3000,3000\/0\/default\.jpg$/,
-          ),
-          license: 'cc0',
-        },
-      });
-      const subjects = bedroom!.keywords!.map((k) => k.names.en);
-      // "blue (color)" reads "blue"; exhibition history is not a subject.
-      expect(subjects).toContain('blue');
-      expect(subjects).not.toContain("Chicago World's Fairs");
-      expect(subjects).not.toContain('painting');
     },
   },
   {

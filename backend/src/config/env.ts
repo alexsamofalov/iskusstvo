@@ -64,7 +64,7 @@ export const envSchema = z.object({
    */
   IMAGE_HOST_RATES: z
     .string()
-    .default('upload.wikimedia.org=0.5,thumb.wikimedia.org=0.5,www.artic.edu=1')
+    .default('upload.wikimedia.org=0.5,thumb.wikimedia.org=0.5')
     .transform((value, ctx) => {
       const rates: Record<string, number> = {};
       for (const pair of value

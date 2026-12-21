@@ -15,6 +15,7 @@ export const ARTWORK_TYPES = [
 /** Painting ids in the museum sources, as Wikidata keeps them on a painting's item. */
 export const MUSEUM_ID_PROPERTIES = {
   met: 'P3634',
+  // No longer a source, but Wikidata records still merge into the AIC paintings we have.
   artic: 'P4610',
   cleveland: 'P11110',
   nga: 'P4683',
