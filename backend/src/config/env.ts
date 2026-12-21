@@ -93,6 +93,8 @@ export const envSchema = z.object({
   SCRAPER_TIMEOUT_MS: z.coerce.number().int().positive().default(60_000),
   /** Attempts per API request (network errors, 429 and 5xx are retried). */
   SCRAPER_HTTP_ATTEMPTS: z.coerce.number().int().min(1).max(10).default(4),
+  /** Serve the enrichment MCP server at /mcp. It has no auth: only for a local dev stack. */
+  MCP_ENABLED: booleanFromString.default(false),
   SCRAPE_WORKER_CONCURRENCY: z.coerce.number().int().min(1).max(16).default(2),
 
   AUDIO_WORKER_CONCURRENCY: z.coerce.number().int().min(1).max(32).default(2),

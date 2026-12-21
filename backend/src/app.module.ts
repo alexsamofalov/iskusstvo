@@ -14,6 +14,7 @@ import { AudioGraphqlModule } from './audio/audio.module.js';
 import { DocumentGraphqlModule } from './documents/document.module.js';
 import { CatalogModule } from './catalog/catalog.module.js';
 import { ImagesGraphqlModule } from './images/images.module.js';
+import { McpServerModule } from './mcp/mcp-server.module.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -54,6 +55,10 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     CatalogModule,
     HealthModule,
     QueuesDashboardModule,
+    // The enrichment MCP server has no auth: only for a local Claude, only where it's switched on.
+    ...(['true', '1'].includes(process.env.MCP_ENABLED ?? '')
+      ? [McpServerModule]
+      : []),
     // Distributed tracing, auto-correlated logs, request/job metrics, error
     // telemetry, alarms, and more — out of the box. Sign up at https://observe.nestjs.com,
     // then run `npx @nestjs/observe link` to write your key pair into .env.

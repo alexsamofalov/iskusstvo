@@ -9,6 +9,7 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core';
 import {
+  enrichmentColumns,
   id,
   timestamps,
   yearColumns,
@@ -43,6 +44,7 @@ export const paintings = pgTable(
     museumId: uuid('museum_id').references(() => museums.id),
     inventoryNumber: text('inventory_number'),
     wikidataId: wikidataId(),
+    ...enrichmentColumns(),
     ...timestamps(),
   },
   (t) => [

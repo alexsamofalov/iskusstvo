@@ -134,6 +134,13 @@
       "when": 1797747128061,
       "tag": "0018_painter_rank",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797754304808,
+      "tag": "0019_enrichment",
+      "breakpoints": true
     }
   ]
 }

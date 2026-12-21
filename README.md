@@ -36,7 +36,9 @@ catalog/            the read-only catalog, one folder per feature:
   artists/  paintings/  music/  literature/  books/
 scraping/           painters and paintings from open sources: the ranking (painters/), one file
                     per painting source (sources/), merging into the catalog (ingest/), queues
-cli.ts              `cli images:import | audio:import | documents:import | scrape:*`
+enrichment/         AI enrichment: claims, saves that only add, the MCP tools and prompts
+mcp/                the MCP server (only with MCP_ENABLED=true)
+cli.ts              `cli images:import | audio:import | documents:import | scrape:* | enrich:*`
 ```
 
 A catalog feature folder holds its repository, its DataLoaders, its GraphQL models, mappers and

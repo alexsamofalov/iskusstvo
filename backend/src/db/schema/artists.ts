@@ -12,6 +12,7 @@ import {
   type AnyPgColumn,
 } from 'drizzle-orm/pg-core';
 import {
+  enrichmentColumns,
   id,
   timestamps,
   link,
@@ -46,6 +47,7 @@ export const artists = pgTable(
     popularity: integer('popularity'),
     /** Place on the scraped list of the world's top painters, 1 first; null when not on it. */
     topRank: integer('top_rank'),
+    ...enrichmentColumns(),
     ...timestamps(),
   },
   (t) => [

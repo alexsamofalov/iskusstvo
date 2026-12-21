@@ -7,3 +7,4 @@ export * from './paintings.js';
 export * from './music.js';
 export * from './literature.js';
 export * from './books.js';
+export * from './enrichments.js';

@@ -10,6 +10,10 @@ import {
   type EnqueueOutcome,
 } from './cli/import-command.js';
 import { CoreModule } from './core.module.js';
+import { ENRICH_USAGE, runEnrichCommand } from './cli/enrich-command.js';
+import { ENRICHMENT_PROMPTS } from './enrichment/enrichment.prompts.js';
+import { EnrichmentModule } from './enrichment/enrichment.module.js';
+import { EnrichmentService } from './enrichment/enrichment.service.js';
 import { DocumentService } from './documents/document.definition.js';
 import { DocumentModule } from './documents/document.module.js';
 import { ImagesModule } from './images/images.module.js';
@@ -43,6 +47,7 @@ import { ScrapingService } from './scraping/scraping.service.js';
     AudioModule,
     DocumentModule,
     ScrapingModule,
+    EnrichmentModule,
   ],
 })
 class CliModule {}
@@ -78,10 +83,25 @@ const COMMANDS: Record<
 type CliApp = Awaited<ReturnType<typeof NestFactory.createApplicationContext>>;
 
 /** Commands that run a task with the app rather than importing URLs. */
+const enrich = (command: string) => ({
+  usage: command === 'enrich:status' ? ENRICH_USAGE : '',
+  run: (app: CliApp, args: string[]) => {
+    const enrichment = app.get(EnrichmentService);
+    return runEnrichCommand(command, args, {
+      status: () => enrichment.status(),
+      prompt: (kind) => ENRICHMENT_PROMPTS[kind],
+      unskip: (kind) => enrichment.unskip(kind),
+    });
+  },
+});
+
 const TASKS: Record<
   string,
   { usage: string; run: (app: CliApp, args: string[]) => Promise<number> }
 > = {
+  'enrich:status': enrich('enrich:status'),
+  'enrich:prompt': enrich('enrich:prompt'),
+  'enrich:unskip': enrich('enrich:unskip'),
   'scrape:painters': {
     usage: SCRAPE_PAINTERS_USAGE,
     run: (app, args) => {
@@ -133,6 +153,7 @@ if (!entry && !task) {
   console.error(
     [...Object.values(COMMANDS), ...Object.values(TASKS)]
       .map((c) => c.usage)
+      .filter(Boolean)
       .join('\n\n'),
   );
   process.exit(2);

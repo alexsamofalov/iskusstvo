@@ -92,6 +92,20 @@ export function sources<const T extends string>(
 }
 
 /**
+ * AI enrichment state of an owner (artist, painting):
+ * - `enrichedAt`: when Claude's additions were saved; null = still to do;
+ * - `enrichClaimedUntil`: a run is working on it until then (a lease, so two runs never take
+ *   the same one, and a crashed run's claim runs out);
+ * - `enrichSkippedReason`: Claude couldn't enrich it (an unknown painting…): it is not offered
+ *   again until cleared.
+ */
+export const enrichmentColumns = () => ({
+  enrichedAt: timestamp('enriched_at', { withTimezone: true }),
+  enrichClaimedUntil: timestamp('enrich_claimed_until', { withTimezone: true }),
+  enrichSkippedReason: text('enrich_skipped_reason'),
+});
+
+/**
  * Year or range of a work: 1665 is from = to = 1665; 1830–1832 is a range; both null when
  * unknown. Signed, so BCE works. `circa`: the years are approximate ("c. 1665").
  */

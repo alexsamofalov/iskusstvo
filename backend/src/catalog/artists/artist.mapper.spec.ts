@@ -16,6 +16,9 @@ describe('artist mapper', () => {
       wikidataId: 'Q41264',
       popularity: 117,
       topRank: 26,
+      enrichedAt: null,
+      enrichClaimedUntil: null,
+      enrichSkippedReason: null,
       createdAt: date,
       updatedAt: date,
     };
