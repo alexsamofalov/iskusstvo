@@ -201,7 +201,9 @@ export function matchEditions(
       titleKeys(book.title)
         .map((k) => byTitle.get(k))
         .find(Boolean);
-    const kind = work?.kind ?? kindOfBook(book);
+    // Wikidata calls the Divine Comedy a novel; a catalog that shelves it as poetry wins.
+    const shelved = kindOfBook(book);
+    const kind = shelved === 'poem' ? 'poem' : (work?.kind ?? shelved);
     if (!kind) continue;
     const translated =
       isTranslation(book) ||

@@ -282,10 +282,14 @@ describe('volumes and parts', () => {
         book(1008, "Divine Comedy, Cary's Translation, Complete", {
           translators: cary,
         }),
+        book(8789, 'The Divine Comedy by Dante, Illustrated, Hell, Volume 1', {
+          translators: cary,
+          categories: ['Poetry'],
+        }),
       ],
       [
         work('Q40185', 'Divine Comedy', {
-          kind: 'poem',
+          kind: 'novel',
           language: { code: 'it', name: 'Italian' },
         }),
       ],
@@ -297,6 +301,19 @@ describe('volumes and parts', () => {
       ['1001', 'Q40185'],
       ['1008', 'Q40185'],
     ]);
+    // Wikidata says novel; the catalog shelves the illustrated Cary as poetry.
+    expect(
+      matchEditions(
+        [
+          book(8789, 'The Divine Comedy by Dante, Illustrated', {
+            translators: cary,
+            categories: ['Poetry'],
+          }),
+        ],
+        [work('Q40185', 'Divine Comedy')],
+        dante,
+      )[0]!.work.kind,
+    ).toBe('poem');
   });
 });
 

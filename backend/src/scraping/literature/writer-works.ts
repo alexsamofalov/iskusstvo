@@ -38,11 +38,17 @@ export function titleKey(title: string): string {
 }
 
 /**
- * The keys a source's title may match a work by, most exact first: the whole title, then the
- * part before its first comma ("Divine Comedy, Longfellow's Translation, Hell").
+ * The keys a source's title may match a work by, most exact first: the whole title, the part
+ * before its first comma ("Divine Comedy, Longfellow's Translation, Hell"), and that without
+ * its author ("The Divine Comedy by Dante, Illustrated").
  */
 export function titleKeys(title: string): string[] {
-  const keys = [titleKey(title), titleKey(title.split(',')[0] ?? '')];
+  const head = title.split(',')[0] ?? '';
+  const keys = [
+    titleKey(title),
+    titleKey(head),
+    titleKey(head.replace(/ by .*$/i, '')),
+  ];
   return [...new Set(keys.filter(Boolean))];
 }
 
