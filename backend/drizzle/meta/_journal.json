@@ -176,6 +176,13 @@
       "when": 1797936224711,
       "tag": "0024_language_locales",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1797981199102,
+      "tag": "0025_work_images",
+      "breakpoints": true
     }
   ]
 }

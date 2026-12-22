@@ -616,6 +616,9 @@ type Novel {
   description: String
   id: ID!
 
+  """A picture of the work: a first edition's title page, an illustration"""
+  image: Image
+
   """Heaviest first"""
   keywords: [Keyword!]!
 
@@ -742,6 +745,9 @@ type Poem {
   ): [BookEdition!]!
   description: String
   id: ID!
+
+  """A picture of the work: a first edition's title page, an illustration"""
+  image: Image
 
   """Heaviest first"""
   keywords: [Keyword!]!

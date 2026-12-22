@@ -8,6 +8,11 @@ import {
   ResolveField,
   Resolver,
 } from '@nestjs/graphql';
+import { InjectDisk, type StorageDisk } from '@nestjs/storage';
+import { toImageModel } from '../../images/graphql/image.mapper.js';
+import { ImageModel } from '../../images/graphql/image.model.js';
+import { PUBLIC_DISK } from '../../storage/storage.config.js';
+import { MediaLoaders } from '../media/media.loaders.js';
 import { toArtistModel } from '../artists/artist.mapper.js';
 import { ArtistModel } from '../artists/artist.model.js';
 import { ArtistsLoaders } from '../artists/artists.loaders.js';
@@ -63,6 +68,8 @@ function LiteraryWorkResolver(
       readonly lookups: LookupsLoaders,
       readonly artistLoaders: ArtistsLoaders,
       readonly sourceLoaders: SourcesLoaders,
+      readonly media: MediaLoaders,
+      @InjectDisk(PUBLIC_DISK) readonly publicDisk: StorageDisk,
     ) {}
 
     @Query(() => model, { name: kind, nullable: true })
@@ -171,6 +178,22 @@ function LiteraryWorkResolver(
       @Context() ctx: object,
     ): Promise<SourceModel[]> {
       return this.sourceLoaders.for(ctx, work.locale).of(kind).load(work.id);
+    }
+
+    @ResolveField(() => ImageModel, {
+      nullable: true,
+      description:
+        "A picture of the work: a first edition's title page, an illustration",
+    })
+    async image(
+      @Parent() work: LiteraryWorkModel,
+      @Context() ctx: object,
+    ): Promise<ImageModel | null> {
+      if (!work.imageId) return null;
+      const row = await this.media
+        .for(ctx, work.locale)
+        .images.load(work.imageId);
+      return row ? toImageModel(row, this.publicDisk) : null;
     }
   }
   return BaseLiteraryWorkResolver;
