@@ -24,6 +24,8 @@ export interface WikidataWork {
   sitelinks: number;
   /** Project Gutenberg ebooks of the work or of its editions (P2034). */
   gutenbergIds: number[];
+  /** Part of another work (P361), as a sonnet of a sequence is. */
+  partOf?: true;
 }
 
 /** "v. 1/5", "Volume 3", "Part II" and what follows: one volume of a longer work. */
@@ -88,6 +90,7 @@ export class WriterWorks {
         (SAMPLE(?code) AS ?lang) (SAMPLE(?langName) AS ?langLabel) (MAX(?links) AS ?sitelinks)
         (GROUP_CONCAT(DISTINCT ?pg; separator="|") AS ?pgs)
         (MIN(YEAR(?pub)) AS ?published) (MIN(YEAR(?made)) AS ?inception)
+        (SAMPLE(?parent) AS ?whole)
       WHERE {
         VALUES ?k { ${kinds} }
         ?w wdt:P50 wd:${writerQid} . { ?w wdt:P31 ?k } UNION { ?w wdt:P7937 ?k }
@@ -99,6 +102,7 @@ export class WriterWorks {
         OPTIONAL { { ?w wdt:P2034 ?pg } UNION { ?e wdt:P629 ?w ; wdt:P2034 ?pg } }
         OPTIONAL { ?w wdt:P577 ?pub }
         OPTIONAL { ?w wdt:P571 ?made }
+        OPTIONAL { ?w wdt:P361 ?parent }
       } GROUP BY ?w`);
     return rows
       .map((r): WikidataWork => {
@@ -130,6 +134,7 @@ export class WriterWorks {
             .split('|')
             .map(Number)
             .filter((n) => Number.isInteger(n) && n > 0),
+          ...(r.whole ? { partOf: true as const } : {}),
         };
       })
       .toSorted(

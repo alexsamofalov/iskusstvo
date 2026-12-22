@@ -77,6 +77,7 @@ describe('Wikisource pages', () => {
 
   it('titles a book and links its page and its epub', () => {
     expect(bookTitle('Smoke (Turgenev)')).toBe('Smoke');
+    expect(bookTitle('Peasants (Chekhov/Garnett)')).toBe('Peasants');
     expect(bookTitle('Hadji Murad and Other Stories/Hadji Murad')).toBe(
       'Hadji Murad',
     );
@@ -128,7 +129,7 @@ describe('Wikisource editions', () => {
     });
   });
 
-  it('leaves out what Gutenberg has, and poems inside a collection', () => {
+  it('leaves out what Gutenberg has, and poems inside a collection or a sequence', () => {
     const pages: WikisourcePage[] = [
       { work: smoke, title: 'Smoke (Turgenev)', translators: [garnett] },
       {
@@ -139,6 +140,19 @@ describe('Wikisource editions', () => {
     ];
     const taken = new Set([editionKey('Q1', ['Garnett, Constance'])]);
     expect(toEditions(pages, works, turgenev, taken)).toEqual([]);
+    const sonnet = work('Q18', 'Sonnet 18', {
+      kind: 'poem',
+      language: { code: 'en', name: 'English' },
+      partOf: true,
+    });
+    expect(
+      toEditions(
+        [{ work: sonnet, title: 'Sonnet 18 (Shakespeare)' }],
+        [sonnet],
+        turgenev,
+        new Set(),
+      ),
+    ).toEqual([]);
   });
 
   it('needs no translator for an English original', () => {

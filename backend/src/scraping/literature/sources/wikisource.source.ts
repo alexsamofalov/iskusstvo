@@ -55,11 +55,13 @@ export const wikisourcePageUrl = (title: string) =>
 export const wsExportUrl = (title: string) =>
   `https://ws-export.wmcloud.org/?format=epub-3&lang=en&page=${encodeURIComponent(underscores(title))}`;
 
-/** "Smoke (Turgenev)" → "Smoke"; "Dream Tales and Prose Poems/Alms" → "Alms". */
+/**
+ * "Smoke (Turgenev)" → "Smoke"; "Dream Tales and Prose Poems/Alms" → "Alms";
+ * "Peasants (Chekhov/Garnett)" → "Peasants".
+ */
 export function bookTitle(title: string): string {
-  return (title.split('/').at(-1) ?? title)
-    .replace(/\s*\([^)]*\)\s*$/, '')
-    .trim();
+  const bare = title.replace(/\s*\([^)]*\)\s*$/, '');
+  return (bare.split('/').at(-1) ?? bare).trim();
 }
 
 /** The people an Author link or a plain name gives: "[[Author:Aylmer Maude|Aylmer]] and …". */
@@ -111,7 +113,8 @@ const free = (translators: readonly Translator[]) =>
  * their Wikidata works and of the works' editions, and the versions a work's "translations"
  * page lists. A translation needs every translator known (Wikidata, else the page's header)
  * and dead by 1955. An edition Project Gutenberg has (same work and translators) is left out;
- * so is a second page of one, and a poem that is only a page inside a collection. The
+ * so is a second page of one, a listed page that does not exist, and a poem that is only a
+ * page inside a collection or part of a sequence (one of Shakespeare's sonnets). The
  * best-known works come first, whole books before pages inside collections.
  */
 @Injectable()
@@ -242,6 +245,18 @@ export class WikisourceSource implements LiteratureSource {
           : [];
       named.push({ page, names });
     }
+    // A listed version must exist; one the list names no translator for takes its header's.
+    const listed = await this.headers(
+      named.filter((n) => !headers.has(n.page.title)).map((n) => n.page.title),
+    );
+    for (let i = named.length - 1; i >= 0; i--) {
+      const { page, names } = named[i]!;
+      if (headers.has(page.title)) continue;
+      const header = listed.get(page.title);
+      if (!header) named.splice(i, 1);
+      else if (!names.length && header.type === 'text')
+        named[i] = { page, names: header.translators };
+    }
     const deaths = await this.deathYears(named.flatMap((n) => n.names));
     for (const { page, names } of named)
       out.push({
@@ -258,7 +273,10 @@ export class WikisourceSource implements LiteratureSource {
     return out;
   }
 
-  /** The first section of each page, parsed; redirects and normalized titles followed. */
+  /**
+   * The first section of each page, parsed; redirects and normalized titles followed. A page
+   * that does not exist is not in the map.
+   */
   private async headers(
     titles: readonly string[],
   ): Promise<Map<string, PageHeader>> {
@@ -273,16 +291,16 @@ export class WikisourceSource implements LiteratureSource {
           redirects?: { from: string; to: string }[];
           pages?: {
             title: string;
+            missing?: boolean;
             revisions?: { slots?: { main?: { content?: string } } }[];
           }[];
         };
       }>(url);
       const q = res.query ?? {};
       const content = new Map(
-        (q.pages ?? []).map((p) => [
-          p.title,
-          p.revisions?.[0]?.slots?.main?.content ?? '',
-        ]),
+        (q.pages ?? [])
+          .filter((p) => !p.missing)
+          .map((p) => [p.title, p.revisions?.[0]?.slots?.main?.content ?? '']),
       );
       const follow = (t: string) => {
         let title = t;
@@ -373,8 +391,13 @@ export function toEditions(
       : writesEnglish;
     const translators = english ? [] : (page.translators ?? []);
     if (!english && !free(translators)) continue;
-    // A poem that is only a page inside a collection is too short to be a book.
-    if (page.work.kind === 'poem' && page.title.includes('/')) continue;
+    // A poem that is only a page inside a collection, or part of a sequence, is too short
+    // to be a book.
+    if (
+      page.work.kind === 'poem' &&
+      (page.title.includes('/') || page.work.partOf)
+    )
+      continue;
     const key = editionKey(
       page.work.qid,
       translators.map((t) => t.name),
