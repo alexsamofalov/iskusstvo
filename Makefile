@@ -84,6 +84,10 @@ scrape-literature: ## Step 2 for literature: queue the writers' novels and poems
 		$(if $(source),--source $(source)) $(if $(writer),--writer $(writer)) $(if $(top),--top $(top)) \
 		$(if $(per-writer),--per-writer $(per-writer)) $(if $(force),--force) $(if $(wait),--wait)
 
+scrape-pictures: ## Pictures of works and artists from Wikimedia: make scrape-pictures [kind=novel|poem|book|artist] [limit=N]
+	docker compose exec api pnpm cli scrape:pictures \
+		$(if $(kind),--kind $(kind)) $(if $(limit),--limit $(limit))
+
 recheck-recordings: ## Check Internet Archive albums against the matching rule; apply=1 recredits and deletes: make recheck-recordings [apply=1]
 	docker compose exec api pnpm cli recordings:recheck $(if $(apply),--apply)
 
