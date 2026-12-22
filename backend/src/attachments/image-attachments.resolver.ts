@@ -23,6 +23,9 @@ export const AttachTargetKind = {
   ARTIST: 'artist',
   TRACK: 'track',
   ALBUM: 'album',
+  BOOK: 'book',
+  NOVEL: 'novel',
+  POEM: 'poem',
 } as const satisfies Record<Uppercase<AttachTarget>, AttachTarget>;
 
 registerEnumType(AttachTargetKind, {
@@ -34,6 +37,9 @@ registerEnumType(AttachTargetKind, {
     },
     TRACK: { description: 'A music track: its cover' },
     ALBUM: { description: 'A music album: its cover' },
+    BOOK: { description: 'A book (an edition): its cover' },
+    NOVEL: { description: 'A novel (the work): its picture' },
+    POEM: { description: 'A poem: its picture' },
   },
 });
 
@@ -46,7 +52,8 @@ export class ImageAttachmentsResolver {
 
   @Mutation(() => ImportImageResult, {
     description:
-      'Import an image from its URL and attach it to an artist, a track or an album ' +
+      'Import an image from its URL and attach it to an artist, a track, an album, a book, ' +
+      'a novel or a poem ' +
       '(admin only, x-admin-key header)',
   })
   @UseGuards(AdminKeyGuard, GqlThrottlerGuard)

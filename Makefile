@@ -47,7 +47,7 @@ import: ## Queue image imports: make import url="https://…" (or file=urls.txt,
 	docker compose exec api pnpm cli images:import \
 		$(if $(retry),--retry-failed) $(if $(file),--file $(file)) $(url)
 
-attach-image: ## Attach an image: make attach-image target=artist|track|album slug=… url="https://…" [license=pd|cc0 credit=…]
+attach-image: ## Attach an image: make attach-image target=artist|track|album|book|novel|poem slug=… url="https://…" [license=pd|cc0 credit=…]
 	docker compose exec api pnpm cli images:attach $(target) $(slug) "$(url)" \
 		$(if $(license),--license $(license)) $(if $(credit),--credit "$(credit)")
 

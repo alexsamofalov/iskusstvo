@@ -4,17 +4,42 @@ import { DRIZZLE, type Database } from '../db/db.module.js';
 import {
   artistImages,
   artists,
+  books,
   musicAlbums,
   musicTracks,
+  novels,
+  poems,
 } from '../db/schema/index.js';
 import type { ImageRights } from '../images/images.repository.js';
 import { ImagesService, type EnqueueResult } from '../images/images.service.js';
 
-/** What an image can be attached to: an artist (a composer's photo), a track or an album. */
-export const ATTACH_TARGETS = ['artist', 'track', 'album'] as const;
+/**
+ * What an image can be attached to: an artist (a composer's or painter's portrait), or as the
+ * one picture of a music track, an album, a book (its cover), a novel or a poem.
+ */
+export const ATTACH_TARGETS = [
+  'artist',
+  'track',
+  'album',
+  'book',
+  'novel',
+  'poem',
+] as const;
 export type AttachTarget = (typeof ATTACH_TARGETS)[number];
 
-/** No artist, track or album has this slug. */
+/** The targets that have one picture (an image_id column), by their table. */
+const ONE_PICTURE = {
+  track: musicTracks,
+  album: musicAlbums,
+  book: books,
+  novel: novels,
+  poem: poems,
+};
+type OnePictureTable = typeof musicTracks;
+const tableOf = (target: Exclude<AttachTarget, 'artist'>) =>
+  ONE_PICTURE[target] as OnePictureTable;
+
+/** Nothing of that kind has this slug. */
 export class UnknownTargetError extends Error {
   constructor(target: AttachTarget, slug: string) {
     super(`No ${target} with the slug "${slug}"`);
@@ -32,8 +57,8 @@ export class ImageInUseError extends Error {
 
 /**
  * Attaches an image by its URL: imported like any image (deduplicated, processed by the
- * worker), then linked. An artist gains it after their other images; a track or an album gets
- * it as its cover, replacing the one it had.
+ * worker), then linked. An artist gains it after their other images; a track, an album, a book,
+ * a novel or a poem gets it as its picture, replacing the one it had.
  */
 @Injectable()
 export class ImageAttachmentsService {
@@ -59,7 +84,7 @@ export class ImageAttachmentsService {
     const imageId = result.image.id;
     if (target === 'artist') await this.addArtistImage(ownerId, imageId, url);
     else {
-      const table = target === 'track' ? musicTracks : musicAlbums;
+      const table = tableOf(target);
       await this.db.update(table).set({ imageId }).where(eq(table.id, ownerId));
     }
     return result;
@@ -69,12 +94,7 @@ export class ImageAttachmentsService {
     target: AttachTarget,
     slug: string,
   ): Promise<string | undefined> {
-    const table =
-      target === 'artist'
-        ? artists
-        : target === 'track'
-          ? musicTracks
-          : musicAlbums;
+    const table = target === 'artist' ? artists : tableOf(target);
     const [row] = await this.db
       .select({ id: table.id })
       .from(table)

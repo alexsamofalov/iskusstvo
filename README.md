@@ -150,16 +150,17 @@ make import-audio url="https://s3.iskusstvo.test/media/raw/uploads/song.mp3"
 
 ## Attaching an image by hand
 
-A composer's photo, or the cover of a track or an album, can be added from any URL. The image is imported like any other (deduplicated, processed by the worker), then linked: an artist gains it after their other images, a track or an album gets it as its cover.
+A composer's or painter's portrait, or the one picture of a track, an album, a book (its cover), a novel or a poem, can be added from any URL. The image is imported like any other (deduplicated, processed by the worker), then linked: an artist gains it after their other images; anything else gets it as its picture, replacing the one it had.
 
 ```bash
 make attach-image target=artist slug=pyotr-ilyich-tchaikovsky url="https://…/photo.jpg"
 make attach-image target=album slug=les-genies-du-classique-volume-iii-no-6-tchaikovsky \
   url="https://…/cover.jpg" license=pd credit="Library of Congress"
+make attach-image target=novel slug=war-and-peace-leo-tolstoy url="https://…/title-page.jpg" license=pd
 ```
 
 - `license` (pd or cc0) and `credit` are only for images from free sources; an image you may use yourself needs neither.
-- GraphQL: `attachImage(target: ARTIST | TRACK | ALBUM, slug, url, license, credit)` (admin key).
+- GraphQL: `attachImage(target: ARTIST | TRACK | ALBUM | BOOK | NOVEL | POEM, slug, url, license, credit)` (admin key).
 
 ## Book file import (pdf, epub)
 
