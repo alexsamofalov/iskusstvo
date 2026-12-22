@@ -254,6 +254,34 @@ make scrape-recordings source=archive top=10         # one source, the first 10 
 - **Queue:** `recording-scrape`. One job is one page of one composer from one source. Downloads from archive.org go at one a second, from Wikimedia at one every two seconds (`IMAGE_HOST_RATES`).
 - **Known gaps:** a recording on both Commons and the Archive under different URLs becomes two tracks. Composers who share a surname (the Bachs, the Strausses) can get each other's Archive items, since the search is by surname.
 
+## Scraping writers and books (literature)
+
+The world's top writers and their novels and poems, as English epubs, public domain only: books written in English, and old English translations. Two steps, built like the composers':
+
+```bash
+make scrape-writers dry-run=1                         # step 1: rank the top 300, save backend/data/writers.json
+make scrape-writers from-file=1 wait=1                # fetch their details (after checking the list)
+make scrape-literature wait=1                         # step 2: up to 30 books per writer
+make scrape-literature writer=Q7243 per-writer=5      # one writer (Wikidata id)
+```
+
+**Step 1, the writer list** (`src/scraping/writers/`, about 5 minutes):
+
+- **Ranking:** Wikidata writers, novelists and poets of any language who died by 1955, with more than 30 Wikipedia articles, ranked by them. A writer needs at least 3 novels or poems on Wikidata: a work counts when its class (P31) or its form (P7937) is novel, poem, poetry collection or epic poem. One worldwide list; `artists.writer_rank` keeps the place on it.
+- **Hand-kept files** in `backend/data/`: `writers-exclude.json` (philosophers, rulers and theologians called writers), and `writers-countries.json` and `writers-extra.json`, if needed.
+
+**Step 2, the books** (`src/scraping/literature/`):
+
+| Source (`id`) | What it reads | A writer's books found by | File |
+|---|---|---|---|
+| Project Gutenberg (`gutenberg`) | the catalog CSV, read once a month into Redis; the writer's works and languages on Wikidata | an author proper in the catalog with a shared name word and the same life years (give or take two) | the epub3 with images, `license pd`, credit "Project Gutenberg" |
+
+- **What is taken:** novels and poems (a poetry collection is a poem), not plays, stories or essays. A text is matched to the writer's Wikidata work by its Gutenberg ids (P2034), else by title (volumes and parts included), else judged by the catalog's shelves.
+- **Translations:** a text the catalog marks as translated, or any text of a writer who wrote in another language, needs every translator named and dead by 1955 (life + 70). Otherwise it is left out.
+- **Order:** works with a Wikidata item first, the most linked first, then the catalog's other novels and poems. One edition per work and translators: other volumes or illustrated copies are left out. Only new books count towards `per-writer`.
+- **Merging** (`LiteratureIngestService`): the work is found by Wikidata id, source record, or the writer's work of the same title, so two translations of a novel are two books of one novel. A new work gets its English title, the writer as its only credit, its original language and its year. A language the catalog lacks (Latin, Persian) is added with `is_locale = false`, so scrapers don't start asking for names in it. Books keep no credits: the translator is only checked, not stored.
+- **Queue:** `literature-scrape`, the shared works queue (`src/scraping/works/`). Epubs download at one every two seconds (`IMAGE_HOST_RATES`).
+
 ## Images on an external drive
 
 A full scrape stores tens of gigabytes of images (originals up to 5 MB each, plus their AVIF versions). When the internal disk can't hold them, S3 storage can keep its data on an external drive.
