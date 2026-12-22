@@ -1,5 +1,6 @@
 import type { SourceHttp } from '../source-http.js';
 import {
+  freeImage,
   freeLicense,
   itemIds,
   stringValue,
@@ -345,5 +346,23 @@ describe('claim helpers', () => {
     expect(freeLicense('public domain')).toBe('pd');
     expect(freeLicense('cc-by-sa-4.0')).toBeUndefined();
     expect(freeLicense(undefined)).toBeUndefined();
+  });
+
+  it('makes a free Commons file an image to import, crediting its author', () => {
+    const file = {
+      title: 'File:Title page.jpg',
+      url: 'https://upload.wikimedia.org/a.jpg',
+      pageUrl: 'https://commons.wikimedia.org/wiki/File:Title_page.jpg',
+      credit: 'Scan',
+      artist: 'Unknown printer',
+    };
+    expect(freeImage({ ...file, license: 'pd' })).toEqual({
+      url: file.url,
+      license: 'pd',
+      credit: 'Unknown printer',
+      pageUrl: file.pageUrl,
+    });
+    expect(freeImage({ ...file, license: 'cc-by-4.0' })).toBeUndefined();
+    expect(freeImage(undefined)).toBeUndefined();
   });
 });

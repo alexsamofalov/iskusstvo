@@ -23,7 +23,7 @@ import {
   SUPPORT_NAMES,
 } from '../wikidata/vocabulary.js';
 import {
-  freeLicense,
+  freeImage,
   itemIds,
   stringValue,
   texts,
@@ -138,8 +138,7 @@ export function toScrapedPainting(
       .map((t) => ({ ...t, weight }));
 
   const file = stringValue(e, 'P18');
-  const found = file ? files.get(file) : undefined;
-  const license = freeLicense(found?.license);
+  const image = freeImage(file ? files.get(file) : undefined);
   const museum = museumOf(e, labels, term);
   const others = itemIds(e, 'P170').filter((q) => q !== painterQid);
 
@@ -171,16 +170,7 @@ export function toScrapedPainting(
       ...keywords('P921', WEIGHTS.subject),
       ...keywords('P180', WEIGHTS.depicts, MAX_DEPICTS),
     ],
-    ...(found && license
-      ? {
-          image: {
-            url: found.url,
-            license,
-            credit: found.artist ?? found.credit,
-            pageUrl: found.pageUrl,
-          },
-        }
-      : {}),
+    ...(image ? { image } : {}),
   };
 }
 

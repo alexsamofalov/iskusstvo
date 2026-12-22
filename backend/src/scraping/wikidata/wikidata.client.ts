@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import type { ImageRef } from '../scraped.js';
 import { SourceHttp } from '../source-http.js';
 
 const SPARQL = 'https://query.wikidata.org/sparql';
@@ -296,6 +297,19 @@ export function plain(html: string | undefined): string | undefined {
     .replace(/\s+/g, ' ')
     .trim();
   return text ? text.slice(0, 500) : undefined;
+}
+
+/** A Commons file as an image to import, when it is public domain or CC0. */
+export function freeImage(file: CommonsFile | undefined): ImageRef | undefined {
+  const license = freeLicense(file?.license);
+  return file && license
+    ? {
+        url: file.url,
+        license,
+        credit: file.artist ?? file.credit,
+        pageUrl: file.pageUrl,
+      }
+    : undefined;
 }
 
 /** pd and cc0 are the only licenses we import; Commons spells them a few ways. */
