@@ -1,11 +1,8 @@
-import { Injectable, OnApplicationShutdown } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { Redis } from 'ioredis';
-import { promisify } from 'node:util';
-import { gunzip, gzip } from 'node:zlib';
 import type { Env } from '../../config/env.js';
-import { redisConnectionFromUrl } from '../../config/redis.js';
 import { csvRecords } from '../csv.js';
+import { RedisGzStore } from '../redis-gz-store.js';
 import type { SourceHttp } from '../source-http.js';
 
 /** The National Gallery of Art's open data, published as CSV files on GitHub. */
@@ -51,35 +48,11 @@ const KEY = 'scraping:nga-index:v1';
 /** The index in Redis, gzipped (a few MB), shared by every worker. */
 @Injectable()
 export class RedisNgaIndexStore
-  extends NgaIndexStore
-  implements OnApplicationShutdown
+  extends RedisGzStore<NgaIndex>
+  implements NgaIndexStore
 {
-  private readonly redis: Redis;
-
   constructor(config: ConfigService<Env, true>) {
-    super();
-    this.redis = new Redis({
-      ...redisConnectionFromUrl(config.get('REDIS_URL', { infer: true })),
-      lazyConnect: true,
-      maxRetriesPerRequest: 3,
-    });
-  }
-
-  async load(): Promise<NgaIndex | undefined> {
-    const data = await this.redis.getBuffer(KEY);
-    if (!data) return undefined;
-    return JSON.parse(
-      (await promisify(gunzip)(data)).toString('utf8'),
-    ) as NgaIndex;
-  }
-
-  async save(index: NgaIndex): Promise<void> {
-    const data = await promisify(gzip)(JSON.stringify(index));
-    await this.redis.set(KEY, data, 'EX', NGA_INDEX_TTL_DAYS * 24 * 60 * 60);
-  }
-
-  async onApplicationShutdown(): Promise<void> {
-    if (this.redis.status !== 'wait') await this.redis.quit();
+    super(config, KEY, NGA_INDEX_TTL_DAYS);
   }
 }
 
