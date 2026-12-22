@@ -20,7 +20,7 @@ import {
   RANK_COLUMNS,
   type RankList,
 } from './painters/painter-ingest.service.js';
-import type { PainterRef } from './scraped.js';
+import type { Localized, PainterRef } from './scraped.js';
 
 /** Reads painters the way scrapers look them up. */
 @Injectable()
@@ -92,6 +92,39 @@ export class PaintersRepository {
    * The people to scrape, most popular first: these Wikidata ids, or the people on the list
    * (painters by default; step 1), or the first `top` of them.
    */
+  /** Everyone on a list with their names, by rank: to tell namesakes apart. */
+  async rankedPeople(
+    list: RankList,
+  ): Promise<{ artistId: string; names: Localized; rank: number | null }[]> {
+    const rank = artists[RANK_COLUMNS[list]];
+    const rows = await this.db
+      .select({
+        id: artists.id,
+        slug: artists.slug,
+        rank,
+        locale: artistTranslations.locale,
+        name: artistTranslations.name,
+      })
+      .from(artists)
+      .leftJoin(artistTranslations, eq(artistTranslations.ownerId, artists.id))
+      .where(isNotNull(rank))
+      .orderBy(asc(rank));
+    const people = new Map<
+      string,
+      { artistId: string; names: Localized; rank: number | null }
+    >();
+    for (const r of rows) {
+      const person = people.get(r.id) ?? {
+        artistId: r.id,
+        names: { en: r.slug.replace(/-/g, ' ') },
+        rank: r.rank,
+      };
+      if (r.locale && r.name) person.names[r.locale] = r.name;
+      people.set(r.id, person);
+    }
+    return [...people.values()];
+  }
+
   async painterIds(
     wikidataIds?: readonly string[],
     top?: number,

@@ -15,10 +15,8 @@ const item = (id: string) =>
   ({ record: { source: 'commons', externalId: id } }) as ScrapedRecording;
 
 function setup(page: RecordingPage, created = (_id: string) => true) {
-  const source: RecordingSource = {
-    id: 'commons',
-    recordingsBy: vi.fn().mockResolvedValue(page),
-  };
+  const recordingsBy = vi.fn().mockResolvedValue(page);
+  const source: RecordingSource = { id: 'commons', recordingsBy };
   const ingest = {
     ingest: vi.fn(async (_c: unknown, i: ScrapedRecording) => ({
       trackId: i.record.externalId,
@@ -30,6 +28,11 @@ function setup(page: RecordingPage, created = (_id: string) => true) {
     [source, { id: 'archive', recordingsBy: vi.fn() }],
     {
       painterRef: vi.fn().mockResolvedValue(tchaikovsky),
+      rankedPeople: vi
+        .fn()
+        .mockResolvedValue([
+          { artistId: tchaikovsky.artistId, names: tchaikovsky.names, rank: 6 },
+        ]),
     } as unknown as PaintersRepository,
     ingest as unknown as RecordingIngestService,
     queue as unknown as Queue<RecordingScrapeJobData>,
@@ -43,7 +46,7 @@ function setup(page: RecordingPage, created = (_id: string) => true) {
       id,
       data: { source: 'commons', artistId: 'a', remaining: 3, ...data },
     } as Job<RecordingScrapeJobData>);
-  return { source, ingest, queue, run };
+  return { source, recordingsBy, ingest, queue, run };
 }
 
 describe('RecordingScrapeProcessor', () => {
@@ -97,6 +100,36 @@ describe('RecordingScrapeProcessor', () => {
     expect(full.ingest.ingest).toHaveBeenCalledTimes(3);
     expect(result.continued).toBe(false);
     expect(full.queue.add).not.toHaveBeenCalled();
+  });
+
+  it('gives the source the composer with their rank', async () => {
+    const { recordingsBy, run } = setup({ items: [] });
+    await run({});
+    expect(recordingsBy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        slug: tchaikovsky.slug,
+        rank: 6,
+        namesakes: [],
+      }),
+      undefined,
+    );
+  });
+
+  it('pages past empty pages, but not past five in a row', async () => {
+    const empty = setup({ items: [], next: 'c2' });
+    await empty.run({ emptyPages: 3 });
+    expect(empty.queue.add).toHaveBeenCalledWith(
+      'page',
+      expect.objectContaining({ cursor: 'c2', emptyPages: 4 }),
+      expect.anything(),
+    );
+    const done = setup({ items: [], next: 'c2' });
+    await done.run({ emptyPages: 4, nextSources: ['archive'] });
+    expect(done.queue.add).toHaveBeenCalledWith(
+      'page',
+      expect.objectContaining({ source: 'archive' }),
+      { jobId: 'rec_archive_a_r0_p0' },
+    );
   });
 
   it('logs a recording that fails and goes on', async () => {

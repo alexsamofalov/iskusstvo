@@ -13,7 +13,12 @@ export interface RecordingScrapeJobData {
   nextSources?: string[];
   /** How often the job was parked while its source blocked us (capped). */
   throttledDelays?: number;
+  /** Pages in a row with no recording of this composer's music. */
+  emptyPages?: number;
 }
+
+/** A source that gives this many pages in a row with nothing of a composer's has no more. */
+export const MAX_EMPTY_PAGES = 5;
 
 export interface RecordingScrapeResult {
   ingested: number;

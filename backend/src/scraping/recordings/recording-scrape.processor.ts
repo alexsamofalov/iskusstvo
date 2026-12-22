@@ -6,10 +6,16 @@ import type { Env } from '../../config/env.js';
 import { fetchOrPark } from '../park-throttled.js';
 import { PaintersRepository } from '../painters.repository.js';
 import { RecordingIngestService } from './recording-ingest.service.js';
-import { RECORDING_SOURCES, type RecordingSource } from './recording-source.js';
+import {
+  RECORDING_SOURCES,
+  type ComposerRef,
+  type RecordingSource,
+} from './recording-source.js';
+import { namesakesOf } from './sources/composer-match.js';
 import {
   RECORDING_SCRAPE_JOB,
   RECORDING_SCRAPE_QUEUE,
+  MAX_EMPTY_PAGES,
   recordingJobId,
   type RecordingScrapeJobData,
   type RecordingScrapeResult,
@@ -46,6 +52,22 @@ export class RecordingScrapeProcessor
     });
   }
 
+  /** The composer with their place on the list and their namesakes, for the sources. */
+  private async composerRef(
+    artistId: string,
+  ): Promise<ComposerRef | undefined> {
+    const [composer, ranked] = await Promise.all([
+      this.people.painterRef(artistId),
+      this.people.rankedPeople('composers'),
+    ]);
+    if (!composer) return undefined;
+    return {
+      ...composer,
+      rank: ranked.find((r) => r.artistId === composer.artistId)?.rank ?? null,
+      namesakes: namesakesOf(composer, ranked),
+    };
+  }
+
   async process(
     job: Job<RecordingScrapeJobData>,
     token?: string,
@@ -58,7 +80,7 @@ export class RecordingScrapeProcessor
     } = job.data;
     const source = this.sources.find((s) => s.id === sourceId);
     if (!source) throw new UnrecoverableError(`Unknown source "${sourceId}"`);
-    const composer = await this.people.painterRef(artistId);
+    const composer = await this.composerRef(artistId);
     const result: RecordingScrapeResult = {
       ingested: 0,
       created: 0,
@@ -92,11 +114,21 @@ export class RecordingScrapeProcessor
     // Only new tracks count: a re-run, or a file both sources have, doesn't use up the limit.
     const left = remaining - result.created;
     const run = /_(r[^_]+)_p\d+$/.exec(job.id ?? '')?.[1];
-    if (left > 0 && page.next && page.items.length > 0) {
+    // A page can be empty when every item on it is someone else's (another Bach, a sermon by
+    // a Pastor Weber): go on, but not through a whole search of an everyday word.
+    const emptyPages =
+      page.items.length > 0 ? 0 : (job.data.emptyPages ?? 0) + 1;
+    if (left > 0 && page.next && emptyPages < MAX_EMPTY_PAGES) {
       const pageNo = Number(/_p(\d+)$/.exec(job.id ?? '')?.[1] ?? 0) + 1;
       await this.queue.add(
         RECORDING_SCRAPE_JOB,
-        { ...job.data, cursor: page.next, remaining: left, throttledDelays: 0 },
+        {
+          ...job.data,
+          cursor: page.next,
+          remaining: left,
+          throttledDelays: 0,
+          emptyPages,
+        },
         { jobId: recordingJobId(sourceId, artistId, pageNo, run) },
       );
       result.continued = true;
