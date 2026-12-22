@@ -30,16 +30,29 @@ export interface ScrapedWork {
   years?: YearsRef;
 }
 
-/** One edition of a writer's novel or poem, in English, as a source gives it. */
-export interface ScrapedEdition {
+interface EditionBase {
   record: SourceRecord;
   work: ScrapedWork;
   /** Always "en" for now: the catalog takes English editions only. */
   languageCode: string;
   title: string;
   subtitle?: string;
-  document: DocumentRef;
 }
+
+/** An edition as a book: its file. */
+export interface BookEdition extends EditionBase {
+  document: DocumentRef;
+  text?: never;
+}
+
+/** A short poem's text, kept as the poem's text in that language: no book, no file. */
+export interface TextEdition extends EditionBase {
+  text: string;
+  document?: never;
+}
+
+/** One edition of a writer's novel or poem, in English, as a source gives it. */
+export type ScrapedEdition = BookEdition | TextEdition;
 
 /** A writer as literature sources see them: with the languages they wrote in. */
 export interface WriterRef extends PainterRef {

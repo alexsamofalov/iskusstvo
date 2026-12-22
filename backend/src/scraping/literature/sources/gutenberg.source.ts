@@ -65,6 +65,14 @@ const words = (name: string) =>
 const near = (a: number | null, b: number | null) =>
   a === null || b === null || Math.abs(a - b) <= YEAR_SLACK;
 
+/** A name shares a word (not a particle like "de" or "von") with one of the writer's names. */
+export function sharesName(name: string, writer: WriterRef): boolean {
+  const theirs = new Set(words(name));
+  return Object.values(writer.names).some((n) =>
+    words(n ?? '').some((w) => theirs.has(w)),
+  );
+}
+
 /** The catalog's author is the writer: a shared name word, and the same life years. */
 export function isWriter(person: GutenbergPerson, writer: WriterRef): boolean {
   if (writer.deathYear === null || person.death === null) return false;
@@ -73,10 +81,7 @@ export function isWriter(person: GutenbergPerson, writer: WriterRef): boolean {
     !near(person.birth, writer.birthYear)
   )
     return false;
-  const theirs = new Set(words(person.name));
-  return Object.values(writer.names).some((n) =>
-    words(n ?? '').some((w) => theirs.has(w)),
-  );
+  return sharesName(person.name, writer);
 }
 
 /** Every translator is named and died by 1955. */

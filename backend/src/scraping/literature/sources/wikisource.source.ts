@@ -15,10 +15,12 @@ import {
 import { GutenbergSource, mainLanguage } from './gutenberg.source.js';
 import {
   bookTitle,
-  free,
+  ENGLISH,
+  reusableTranslators,
   underscores,
   WikisourcePages,
   wikisourcePageUrl,
+  writesEnglish,
   type WikisourcePage,
 } from './wikisource-pages.js';
 
@@ -35,8 +37,8 @@ export const wsExportUrl = (title: string) =>
  * their Wikidata works and of the works' editions, and the versions a work's "translations"
  * page lists. A translation needs every translator known (Wikidata, else the page's header)
  * and dead by 1955. An edition Project Gutenberg has (same work and translators) is left out;
- * so is a second page of one, a listed page that does not exist, and a poem that is only a
- * page inside a collection or part of a sequence (one of Shakespeare's sonnets). The
+ * so is a second page of one, a listed page that does not exist, and a single poem (the
+ * poem source keeps its text), as a page inside a collection or part of a sequence is. The
  * best-known works come first, whole books before pages inside collections.
  */
 @Injectable()
@@ -96,9 +98,7 @@ export function toEditions(
   writer: WriterRef,
   taken: ReadonlySet<string>,
 ): ScrapedEdition[] {
-  const writesEnglish =
-    writer.languages.length === 0 ||
-    writer.languages.some((l) => l.code === 'en');
+  const english = writesEnglish(writer);
   const original = mainLanguage(works, writer);
   const seen = new Set(taken);
   const editions: ScrapedEdition[] = [];
@@ -109,16 +109,13 @@ export function toEditions(
       a.title.localeCompare(b.title),
   );
   for (const page of ordered) {
-    const english = page.work.language
-      ? page.work.language.code === 'en'
-      : writesEnglish;
-    const translators = english ? [] : (page.translators ?? []);
-    if (!english && !free(translators)) continue;
-    // A poem that is only a page inside a collection, or part of a sequence, is too short
-    // to be a book.
+    const translators = reusableTranslators(page, english);
+    if (!translators) continue;
+    // A single poem, a page inside a collection or part of a sequence is too short to be a
+    // book: its text is kept by the poem source (WikisourcePoemsSource).
     if (
       page.work.kind === 'poem' &&
-      (page.title.includes('/') || page.work.partOf)
+      (page.work.singlePoem || page.title.includes('/') || page.work.partOf)
     )
       continue;
     const key = editionKey(
@@ -128,8 +125,7 @@ export function toEditions(
     if (seen.has(key)) continue;
     seen.add(key);
     const language: LanguageRef | undefined =
-      page.work.language ??
-      (english ? { code: 'en', name: 'English' } : original);
+      page.work.language ?? (english ? ENGLISH : original);
     if (!language) continue;
     const title = bookTitle(page.title);
     const url = wikisourcePageUrl(page.title);

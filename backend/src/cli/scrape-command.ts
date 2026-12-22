@@ -355,15 +355,16 @@ export function runScrapeRecordings(
 
 export const SCRAPE_LITERATURE_USAGE = `Usage: cli scrape:literature [--source gutenberg] [--writer Q7243] [--top 10] [--per-writer 30] [--force] [--wait]
 
-Step 2 for literature: queues each writer's novels and poems as English epubs, public domain
-only (a translation's translators too, who must have died by 1955): Project Gutenberg, then
-English Wikisource while more are wanted. The
-worker merges them into the catalog (novels, poems, books) and queues their epubs.
+Step 2 for literature: queues each writer's novels and poems in English, public domain only (a
+translation's translators too, who must have died by 1955): books (epubs) from Project
+Gutenberg (gutenberg), then English Wikisource (wikisource), then single poems' texts from
+Wikisource (wikisource-poems), while more are wanted. The worker merges them into the catalog
+(novels, poems, books, poem texts) and queues the epubs.
   --source, -s      a source id, tried in the order given; repeat for several (default: all)
   --writer, -a      a writer's (author's) Wikidata id; repeat for several (default: the
                     writers list)
   --top, -t         only the first N writers of the list
-  --per-writer, -n  new books to take per writer (default 30)
+  --per-writer, -n  new books and poem texts to take per writer (default 30)
   --force           queue again pages a previous run already did
   --wait, -w        show progress until the queue is empty
   --help, -h        show this help`;

@@ -1,7 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import { SourceHttp } from '../../source-http.js';
 import { WikidataClient } from '../../wikidata/wikidata.client.js';
-import { LAST_TRANSLATOR_DEATH_YEAR } from '../literature-source.js';
+import {
+  LAST_TRANSLATOR_DEATH_YEAR,
+  type LanguageRef,
+  type WriterRef,
+} from '../literature-source.js';
 import type { WikidataWork } from '../writer-works.js';
 
 const API = 'https://en.wikisource.org/w/api.php';
@@ -59,7 +63,12 @@ export function namesIn(text: string): string[] {
 
 /** Reads the first section of a page: its header's translator, or its list of versions. */
 export function parseHeader(wikitext: string): PageHeader {
-  if (/\{\{\s*(?:translations|versions|disambiguation)\b/i.test(wikitext)) {
+  // {{translations}}, {{versions}}, and templates of that kind ({{ShakespeareSonnetVersions}}).
+  if (
+    /\{\{\s*[^|}]*?(?:translations|versions|disambiguation)\s*[|}]/i.test(
+      wikitext,
+    )
+  ) {
     const items: { title: string; translators: string[] }[] = [];
     for (const line of wikitext.split('\n')) {
       if (!line.startsWith('*')) continue;
@@ -89,6 +98,114 @@ export const free = (translators: readonly Translator[]) =>
   );
 
 /**
+ * The translators a page's text may be reused with: none for an English original, all of them
+ * when every one is known and died by 1955; undefined when it may not be reused.
+ */
+export function reusableTranslators(
+  page: WikisourcePage,
+  writesEnglish: boolean,
+): Translator[] | undefined {
+  const english = page.work.language
+    ? page.work.language.code === 'en'
+    : writesEnglish;
+  if (english) return [];
+  const translators = page.translators ?? [];
+  return free(translators) ? translators : undefined;
+}
+
+export const ENGLISH: LanguageRef = { code: 'en', name: 'English' };
+
+/** Whether a writer wrote in English (or nobody recorded their languages). */
+export const writesEnglish = (writer: WriterRef) =>
+  writer.languages.length === 0 ||
+  writer.languages.some((l) => l.code === 'en');
+
+const ENTITIES: Record<string, string> = {
+  amp: '&',
+  lt: '<',
+  gt: '>',
+  quot: '"',
+  apos: "'",
+  nbsp: ' ',
+  mdash: '—',
+  ndash: '–',
+  hellip: '…',
+  lsquo: '‘',
+  rsquo: '’',
+  ldquo: '“',
+  rdquo: '”',
+};
+
+const decode = (text: string) =>
+  text.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (all, code: string) =>
+    code[0] === '#'
+      ? String.fromCodePoint(
+          code[1] === 'x' || code[1] === 'X'
+            ? parseInt(code.slice(2), 16)
+            : Number(code.slice(1)),
+        )
+      : (ENTITIES[code.toLowerCase()] ?? all),
+  );
+
+/** The author a rendered page's header names, e.g. "Emily Dickinson". */
+export function pageAuthor(html: string): string | undefined {
+  const m = /id="ws-author"[^>]*>(.*?)<\/span>/is.exec(html);
+  const name = m ? decode(m[1]!.replace(/<[^>]+>/g, '')).trim() : '';
+  return name || undefined;
+}
+
+/**
+ * The text of a rendered page's poems (its `<div class="poem">` blocks) as plain text: lines
+ * kept, a blank line between stanzas, page numbers and footnote marks left out. Undefined when
+ * the page has no poem block (prose, a table of contents).
+ */
+export function poemText(html: string): string | undefined {
+  const clean = html
+    .replace(/<(style|script)\b[^>]*>.*?<\/\1>/gis, '')
+    .replace(
+      /<span[^>]*class="[^"]*(?:pagenum|linenum)[^"]*"[^>]*>.*?<\/span>/gis,
+      '',
+    )
+    .replace(/<sup[^>]*class="[^"]*reference[^"]*"[^>]*>.*?<\/sup>/gis, '');
+  const blocks: string[] = [];
+  const open = /<div[^>]*class="[^"]*\bpoem\b[^"]*"[^>]*>/gi;
+  while (open.exec(clean)) {
+    let depth = 1;
+    const tag = /<(\/?)div\b[^>]*>/gi;
+    tag.lastIndex = open.lastIndex;
+    let end = clean.length;
+    let t: RegExpExecArray | null;
+    while ((t = tag.exec(clean))) {
+      depth += t[1] ? -1 : 1;
+      if (depth === 0) {
+        end = t.index;
+        break;
+      }
+    }
+    blocks.push(clean.slice(open.lastIndex, end));
+    open.lastIndex = end;
+  }
+  const text = blocks
+    .map((b) =>
+      decode(
+        b
+          .replace(/<br\s*\/?>\s*/gi, '\n')
+          .replace(/<\/p>\s*/gi, '\n\n')
+          .replace(/<[^>]+>/g, ''),
+      )
+        .replace(/\u00a0/g, ' ')
+        .split('\n')
+        .map((l) => l.replace(/\s+$/, ''))
+        .join('\n')
+        .replace(/\n{3,}/g, '\n\n')
+        .trim(),
+    )
+    .filter(Boolean)
+    .join('\n\n');
+  return text || undefined;
+}
+
+/**
  * English Wikisource pages of a writer's works, with their translators: what the Wikisource
  * sources (books, poem texts) share.
  */
@@ -98,6 +215,22 @@ export class WikisourcePages {
     private readonly http: SourceHttp,
     private readonly wikidata: WikidataClient,
   ) {}
+
+  /**
+   * The poems on a page as plain text (see poemText), and the author its header names;
+   * undefined when it has no poem.
+   */
+  async poemOf(
+    title: string,
+  ): Promise<{ text: string; author?: string } | undefined> {
+    const url = `${API}?action=parse&format=json&formatversion=2&prop=text&disableeditsection=1&disablelimitreport=1&redirects=1&page=${encodeURIComponent(title)}`;
+    const res = await this.http.json<{ parse?: { text?: string } }>(url);
+    const html = res.parse?.text;
+    const text = html ? poemText(html) : undefined;
+    if (!text) return undefined;
+    const author = pageAuthor(html!);
+    return { text, ...(author ? { author } : {}) };
+  }
 
   /** The en.wikisource pages of the works and of their editions (P629), with translators. */
   async pagesOf(works: readonly WikidataWork[]): Promise<WikisourcePage[]> {

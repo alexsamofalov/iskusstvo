@@ -15,19 +15,21 @@ import {
   novelSources,
   novelTranslations,
   poems,
+  poemSources,
+  poemTexts,
 } from '../../src/db/schema/index.js';
 import { DocumentModule } from '../../src/documents/document.module.js';
 import { ImagesModule } from '../../src/images/images.module.js';
 import { LiteratureIngestService } from '../../src/scraping/literature/literature-ingest.service.js';
-import type { ScrapedEdition } from '../../src/scraping/literature/literature-source.js';
+import type { BookEdition } from '../../src/scraping/literature/literature-source.js';
 import type { PainterRef } from '../../src/scraping/scraped.js';
 import { seedCatalog } from '../helpers/catalog.js';
 import { getDb, resetState } from '../helpers/services.js';
 
 const edition = (
   id: string,
-  extra: Partial<ScrapedEdition> = {},
-): ScrapedEdition => ({
+  extra: Partial<BookEdition> = {},
+): BookEdition => ({
   record: {
     source: 'gutenberg',
     externalId: id,
@@ -118,7 +120,7 @@ describe('LiteratureIngestService (Postgres)', () => {
     const [book] = await db()
       .select()
       .from(books)
-      .where(eq(books.id, first.bookId));
+      .where(eq(books.id, first.bookId!));
     expect(book).toMatchObject({ languageCode: 'en', title: 'War and Peace' });
     const [file] = await db()
       .select()
@@ -135,13 +137,13 @@ describe('LiteratureIngestService (Postgres)', () => {
       await db()
         .select({ workId: bookNovels.workId })
         .from(bookNovels)
-        .where(eq(bookNovels.bookId, first.bookId)),
+        .where(eq(bookNovels.bookId, first.bookId!)),
     ).toEqual([{ workId: first.workId }]);
     expect(
       await db()
         .select({ source: bookSources.source, id: bookSources.externalId })
         .from(bookSources)
-        .where(eq(bookSources.ownerId, first.bookId)),
+        .where(eq(bookSources.ownerId, first.bookId!)),
     ).toEqual([{ source: 'gutenberg', id: '2600' }]);
   });
 
@@ -218,7 +220,7 @@ describe('LiteratureIngestService (Postgres)', () => {
       await db()
         .select({ workId: bookPoems.workId })
         .from(bookPoems)
-        .where(eq(bookPoems.bookId, result.bookId)),
+        .where(eq(bookPoems.bookId, result.bookId!)),
     ).toEqual([{ workId: result.workId }]);
   });
 
@@ -263,6 +265,55 @@ describe('LiteratureIngestService (Postgres)', () => {
       .from(languages)
       .where(eq(languages.code, 'cu'));
     expect(slavonic).toMatchObject({ isLocale: false });
+  });
+
+  it('keeps a short poem as its text, with no book and no file', async () => {
+    const text = 'White gleams the lonely sail\nIn the blue mist of the sea';
+    const sail = {
+      record: {
+        source: 'wikisource',
+        externalId: 'en:The Sail (Lermontov)',
+        url: 'https://en.wikisource.org/wiki/The_Sail_(Lermontov)',
+      },
+      work: {
+        record: {
+          source: 'wikidata',
+          externalId: 'Q4351890',
+          url: 'https://www.wikidata.org/wiki/Q4351890',
+        },
+        kind: 'poem' as const,
+        titles: { en: 'The Sail' },
+        language: { code: 'ru', name: 'Russian' },
+      },
+      languageCode: 'en',
+      title: 'The Sail',
+      text,
+    };
+    const booksBefore = await db().$count(books);
+    const first = await ingest.ingest(writer, sail);
+    expect(first).toMatchObject({ bookId: null, created: true });
+    expect(await ingest.ingest(writer, sail)).toMatchObject({
+      workId: first.workId,
+      created: false,
+    });
+    expect(await db().$count(books)).toBe(booksBefore);
+    expect(
+      await db()
+        .select({ language: poemTexts.languageCode, text: poemTexts.text })
+        .from(poemTexts)
+        .where(eq(poemTexts.poemId, first.workId)),
+    ).toEqual([{ language: 'en', text }]);
+    expect(
+      await db()
+        .select({ id: poemSources.externalId })
+        .from(poemSources)
+        .where(eq(poemSources.ownerId, first.workId)),
+    ).toEqual(
+      expect.arrayContaining([
+        { id: 'Q4351890' },
+        { id: 'en:The Sail (Lermontov)' },
+      ]),
+    );
   });
 
   it('refuses a file that is not free', async () => {

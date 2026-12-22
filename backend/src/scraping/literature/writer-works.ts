@@ -9,6 +9,7 @@ import type {
 import { foldName } from './sources/gutenberg-index.js';
 
 const NOVEL = 'Q8261';
+const POEM = 'Q5185279';
 
 /** A writer's novel or poem on Wikidata. */
 export interface WikidataWork {
@@ -26,6 +27,8 @@ export interface WikidataWork {
   gutenbergIds: number[];
   /** Part of another work (P361), as a sonnet of a sequence is. */
   partOf?: true;
+  /** One poem (Wikidata's only kind for it is poem): not a collection, not an epic. */
+  singlePoem?: true;
 }
 
 /** "v. 1/5", "Volume 3", "Part II" and what follows: one volume of a longer work. */
@@ -135,6 +138,9 @@ export class WriterWorks {
             .map(Number)
             .filter((n) => Number.isInteger(n) && n > 0),
           ...(r.whole ? { partOf: true as const } : {}),
+          ...((r.kinds ?? '').split('|').every((k) => k === POEM)
+            ? { singlePoem: true as const }
+            : {}),
         };
       })
       .toSorted(

@@ -16,16 +16,19 @@ import {
   poemArtists,
   poems,
   poemSources,
+  poemTexts,
   poemTranslations,
 } from '../../db/schema/index.js';
 import { DocumentService } from '../../documents/document.definition.js';
 import type { PainterRef, SourceRecord } from '../scraped.js';
 import { candidateSlugs, slugify } from '../slug.js';
 import type {
+  BookEdition,
   LanguageRef,
   LiteraryKind,
   ScrapedEdition,
   ScrapedWork,
+  TextEdition,
 } from './literature-source.js';
 import { titleKey } from './writer-works.js';
 
@@ -49,7 +52,8 @@ const TABLES = {
 const tablesOf = (kind: LiteraryKind) => TABLES[kind] as typeof TABLES.novel;
 
 export interface LiteratureIngestResult {
-  bookId: string;
+  /** Null for a poem's text, which has no book. */
+  bookId: string | null;
   workId: string;
   created: boolean;
 }
@@ -72,6 +76,44 @@ export class LiteratureIngestService {
   async ingest(
     writer: PainterRef,
     edition: ScrapedEdition,
+  ): Promise<LiteratureIngestResult> {
+    return edition.text === undefined
+      ? this.ingestBook(writer, edition)
+      : this.ingestText(writer, edition);
+  }
+
+  /**
+   * A poem's text: the poem (found as a book's work is), its text in the edition's language
+   * (the first one kept) and the page as a source of the poem. No book, no file.
+   */
+  private async ingestText(
+    writer: PainterRef,
+    edition: TextEdition,
+  ): Promise<LiteratureIngestResult> {
+    if (edition.work.language) await this.ensureLanguage(edition.work.language);
+    return this.db.transaction(async (tx) => {
+      const work = { ...edition.work, kind: 'poem' as const };
+      const workId = await this.ensureWork(tx, writer, work);
+      const inserted = await tx
+        .insert(poemTexts)
+        .values({
+          poemId: workId,
+          languageCode: edition.languageCode,
+          text: edition.text,
+        })
+        .onConflictDoNothing()
+        .returning({ poemId: poemTexts.poemId });
+      await tx
+        .insert(poemSources)
+        .values(sourceRow(workId, edition.record))
+        .onConflictDoNothing();
+      return { bookId: null, workId, created: inserted.length > 0 };
+    });
+  }
+
+  private async ingestBook(
+    writer: PainterRef,
+    edition: BookEdition,
   ): Promise<LiteratureIngestResult> {
     const known = await this.bookBySource(edition.record);
     if (known) return { ...known, created: false };

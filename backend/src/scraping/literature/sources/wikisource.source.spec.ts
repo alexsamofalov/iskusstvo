@@ -64,6 +64,18 @@ describe('Wikisource pages', () => {
       ],
     });
     expect(parseHeader('Just text')).toEqual({ type: 'none' });
+    expect(
+      parseHeader(`{{ShakespeareSonnetVersions|18|additional=
+* "[[Golden Treasury of English Songs and Lyrics/Book 1/Poem 18|Poem XVIII]]," in the ''[[Golden Treasury of English Songs and Lyrics]]''}}`),
+    ).toEqual({
+      type: 'list',
+      items: [
+        {
+          title: 'Golden Treasury of English Songs and Lyrics/Book 1/Poem 18',
+          translators: [],
+        },
+      ],
+    });
   });
 
   it('names the translators of a header line', () => {
@@ -128,7 +140,7 @@ describe('Wikisource editions', () => {
     });
   });
 
-  it('leaves out what Gutenberg has, and poems inside a collection or a sequence', () => {
+  it('leaves out what Gutenberg has, and single poems (their texts are kept instead)', () => {
     const pages: WikisourcePage[] = [
       { work: smoke, title: 'Smoke (Turgenev)', translators: [garnett] },
       {
@@ -144,6 +156,19 @@ describe('Wikisource editions', () => {
       language: { code: 'en', name: 'English' },
       partOf: true,
     });
+    const song = work('Q19', 'A Song', {
+      kind: 'poem',
+      language: { code: 'en', name: 'English' },
+      singlePoem: true,
+    });
+    expect(
+      toEditions(
+        [{ work: song, title: 'A Song' }],
+        [song],
+        turgenev,
+        new Set(),
+      ),
+    ).toEqual([]);
     expect(
       toEditions(
         [{ work: sonnet, title: 'Sonnet 18 (Shakespeare)' }],
