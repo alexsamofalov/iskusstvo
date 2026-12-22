@@ -22,5 +22,14 @@
   { "qid": "Q9738", "name": "Wu Zetian", "reason": "An empress" },
   { "qid": "Q125057", "name": "Richard Francis Burton", "reason": "An explorer and translator" },
   { "qid": "Q44490", "name": "John Henry Newman", "reason": "A theologian" },
-  { "qid": "Q216092", "name": "Louise Michel", "reason": "A revolutionary" }
+  { "qid": "Q216092", "name": "Louise Michel", "reason": "A revolutionary" },
+  { "qid": "Q297913", "name": "Abu Talib ibn ‘Abd al-Muttalib", "reason": "A tribal leader, the Prophet's uncle; the poems are attributed" },
+  { "qid": "Q9701", "name": "Emperor Taizong of Tang", "reason": "A ruler" },
+  { "qid": "Q9746", "name": "Emperor Xuanzong of Tang", "reason": "A ruler" },
+  { "qid": "Q319653", "name": "Columbanus", "reason": "A missionary monk" },
+  { "qid": "Q282883", "name": "Shihab al-Din Suhrawardi", "reason": "A philosopher" },
+  { "qid": "Q445460", "name": "Shantideva", "reason": "A Buddhist philosopher" },
+  { "qid": "Q281179", "name": "Jean Gerson", "reason": "A theologian" },
+  { "qid": "Q75856", "name": "Felix Hausdorff", "reason": "A mathematician; his poems are not why he is known" },
+  { "qid": "Q155158", "name": "Kurt Schwitters", "reason": "An artist; his poems are not why he is known" }
 ]
