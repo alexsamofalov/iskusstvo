@@ -174,7 +174,8 @@ make import-book url="https://s3.iskusstvo.test/media/raw/uploads/book.epub"
 - The format comes from the bytes: a `%PDF-` header, or a zip whose first entry is the epub `mimetype` file. For a pdf, the worker reads the page count with `unpdf`; an epub reflows, so it has none. Both land in `document_uploads`.
 - The file is stored as it is at `books/{id}/book.{hash}.pdf|epub` on the public disk, cached `immutable` for a year.
 - Neither pdf nor epub, a pdf that can't be read, larger than `DOCUMENT_IMPORT_MAX_BYTES` (200 MB), missing, or a 4xx: the import fails at once. Other errors are retried (`DOCUMENT_IMPORT_ATTEMPTS`).
-- GraphQL: `importDocument(url, retryFailed)` (admin key) and `document(id) { status url format pageCount … }`.
+- A scraped book file records its license (public domain or CC0), credit and source page, as images and mp3s do; a file imported by hand has none.
+- GraphQL: `importDocument(url, retryFailed)` (admin key) and `document(id) { status url format pageCount license credit … }`.
 
 ## Scraping painters and paintings
 
@@ -252,6 +253,38 @@ make scrape-recordings source=archive top=10         # one source, the first 10 
 - **Merging** (`RecordingIngestService`): a track per recording, with its title (the composer's name trimmed from it), the composer as its only credit, the `classical` genre and its source record. A track is found again by source record or by mp3 URL. The mp3 goes through the audio import with its license and credit (the performers, as the source names them).
 - **Queue:** `recording-scrape`. One job is one page of one composer from one source. Downloads from archive.org go at one a second, from Wikimedia at one every two seconds (`IMAGE_HOST_RATES`).
 - **Known gaps:** a recording on both Commons and the Archive under different URLs becomes two tracks. Composers who share a surname (the Bachs, the Strausses) can get each other's Archive items, since the search is by surname.
+
+## Scraping writers and books (literature)
+
+The world's top writers and their novels and poems in English, public domain only: works written in English, and old English translations. Books are epubs; single poems are kept as text. Two steps, built like the composers':
+
+```bash
+make scrape-writers limit=600 dry-run=1               # step 1: rank the top 600, save backend/data/writers.json
+make scrape-writers from-file=1 wait=1                # fetch their details (after checking the list)
+make scrape-literature wait=1                         # step 2: up to 30 books and poems per writer
+make scrape-literature source=wikisource-poems per-writer=1000  # every poem text
+make scrape-literature writer=Q7243 per-writer=5      # one writer (Wikidata id)
+```
+
+**Step 1, the writer list** (`src/scraping/writers/`, about 5 minutes):
+
+- **Ranking:** Wikidata writers, novelists and poets of any language who died by 1955, with more than 30 Wikipedia articles, ranked by them. A writer needs at least 3 novels or poems on Wikidata: a work counts when its class (P31) or its form (P7937) is novel, poem, poetry collection or epic poem. One worldwide list; `artists.writer_rank` keeps the place on it.
+- **Hand-kept files** in `backend/data/`: `writers-exclude.json` (philosophers, rulers and theologians called writers), `writers-extra.json` (writers Wikidata files too few works for, such as Gogol), and `writers-countries.json` if needed.
+
+**Step 2, the books** (`src/scraping/literature/`):
+
+| Source (`id`) | What it reads | A writer's books found by | File |
+|---|---|---|---|
+| Project Gutenberg (`gutenberg`) | the catalog CSV, read once a month into Redis; the writer's works and languages on Wikidata | an author proper in the catalog with a shared name word and the same life years (give or take two) | the epub3 with images, `license pd`, credit "Project Gutenberg" |
+| English Wikisource (`wikisource`) | the en.wikisource pages of the writer's Wikidata works and of their editions (P629), and the versions a "translations" page lists | the work's Wikidata item | an epub3 from ws-export, `license pd`, credit "Wikisource"; editions Gutenberg has are left out |
+| English Wikisource poems (`wikisource-poems`) | the same pages, for single poems (Wikidata's only kind for them is poem) | the work's Wikidata item, and the page header's author | none: the poem's text, from the page's poem blocks, goes to `poem_texts` |
+
+- **What is taken:** novels and poems (a poetry collection is a poem), not plays, stories or essays. A text is matched to the writer's Wikidata work by its Gutenberg ids (P2034), else by title (volumes and parts included), else judged by the catalog's shelves.
+- **Translations:** a text the catalog marks as translated, or any text of a writer who wrote in another language, needs every translator named and dead by 1955 (life + 70). Otherwise it is left out. Wikisource's translators come from the edition's Wikidata item (P655), else the page header, with death years from their Author pages.
+- **Books and poem texts:** a collection or a long poem is a book; a single poem is not (a one-poem epub is a page), so its text is kept instead, one English text per poem.
+- **Order:** works with a Wikidata item first, the most linked first, then the catalog's other novels and poems. One edition per work and translators: other volumes or illustrated copies are left out. Only new books count towards `per-writer`.
+- **Merging** (`LiteratureIngestService`): the work is found by Wikidata id, source record, or the writer's work of the same title, so two translations of a novel are two books of one novel. A new work gets its English title, the writer as its only credit, its original language and its year. A language the catalog lacks (Latin, Persian) is added with `is_locale = false`, so scrapers don't start asking for names in it. Books keep no credits: the translator is only checked, not stored.
+- **Queue:** `literature-scrape`, the shared works queue (`src/scraping/works/`). Gutenberg epubs download at one every two seconds and ws-export ones at one every three (`IMAGE_HOST_RATES`). The writer's languages are saved (`artist_languages`) the first time they are looked up, for the catalog's writer-by-language filter.
 
 ## Images on an external drive
 

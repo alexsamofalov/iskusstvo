@@ -18,3 +18,16 @@ export function slugify(name: string, fallback = ''): string {
     .replace(/-+$/, '');
   return slug || fallback;
 }
+
+/** The slug, then one made distinct by the source record, then by a random tail. */
+export function candidateSlugs(
+  base: string,
+  record: { source: string; externalId: string },
+): string[] {
+  const distinct = slugify(`${record.source}-${record.externalId}`).slice(-24);
+  return [
+    base,
+    `${base}-${distinct}`,
+    `${base}-${Math.random().toString(36).slice(2, 8)}`,
+  ];
+}

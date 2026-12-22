@@ -49,6 +49,11 @@ export const artists = pgTable(
     topRank: integer('top_rank'),
     /** Place on the scraped list of the top classical composers, 1 first; null when not on it. */
     composerRank: integer('composer_rank'),
+    /**
+     * Place on the scraped list of the top writers, 1 first; null when not on it. The list has
+     * places per language (English, Russian, Spanish), ranked together.
+     */
+    writerRank: integer('writer_rank'),
     ...enrichmentColumns(),
     ...timestamps(),
   },
@@ -56,6 +61,7 @@ export const artists = pgTable(
     uniqueIndex('artists_slug_key').on(t.slug),
     index('artists_top_rank_idx').on(t.topRank),
     index('artists_composer_rank_idx').on(t.composerRank),
+    index('artists_writer_rank_idx').on(t.writerRank),
     ...wikidataRules('artists', t.wikidataId),
     check(
       'artists_years_check',

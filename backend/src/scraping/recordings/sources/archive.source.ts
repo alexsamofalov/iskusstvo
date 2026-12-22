@@ -1,13 +1,14 @@
 import { Injectable } from '@nestjs/common';
 import type { ImageLicense } from '../../../db/schema/index.js';
-import type { PainterRef } from '../../scraped.js';
 import { SourceHttp } from '../../source-http.js';
 import type {
+  ComposerRef,
   RecordingPage,
   RecordingSource,
   ScrapedAlbum,
   ScrapedRecording,
 } from '../recording-source.js';
+import { namesTheComposer } from './composer-match.js';
 import { cleanTitle, fold, surnames } from './titles.js';
 
 const ARCHIVE = 'https://archive.org';
@@ -25,9 +26,6 @@ const NOT_MUSIC_COLLECTIONS = [
   'oldtimeradio',
   'audio_bookspoetry',
 ];
-/** Titles that are no recording of the composer's music. */
-const NOT_MUSIC =
-  /(?<![a-z])(remix|interview|podcast|lecture|episode|audiobook|librivox|biography|jazz|show\s*#?\d)/i;
 
 interface SearchResponse {
   response?: {
@@ -36,6 +34,8 @@ interface SearchResponse {
       identifier: string;
       title?: string | string[];
       creator?: string | string[];
+      subject?: string | string[];
+      collection?: string | string[];
       licenseurl?: string;
     }[];
   };
@@ -54,6 +54,8 @@ interface MetadataResponse {
     identifier?: string;
     title?: string | string[];
     creator?: string | string[];
+    subject?: string | string[];
+    collection?: string | string[];
     date?: string;
     year?: string;
     licenseurl?: string;
@@ -65,7 +67,8 @@ interface MetadataResponse {
  * The Internet Archive: audio items under a public domain mark, a public domain dedication or
  * CC0 whose title names the composer (Musopen's recordings, 78 rpm discs of the Library of
  * Congress' National Jukebox, the Great 78 Project). Audiobooks, podcasts and radio are left
- * out, and so are titles of remixes, interviews and shows. Each item is an album: its
+ * out, and so are items that don't name this composer's music (namesTheComposer: not a
+ * namesake's, not a sermon by a Pastor Weber). Each item is an album: its
  * mp3s from MIN_SECONDS to MAX_SECONDS are its tracks, in order, and its scanned sleeve is
  * its cover. Most downloaded first; the cursor
  * is the search page.
@@ -77,7 +80,7 @@ export class ArchiveSource implements RecordingSource {
   constructor(private readonly http: SourceHttp) {}
 
   async recordingsBy(
-    composer: PainterRef,
+    composer: ComposerRef,
     cursor?: string,
   ): Promise<RecordingPage> {
     const surname = surnames(composer)[0];
@@ -94,7 +97,14 @@ export class ArchiveSource implements RecordingSource {
       page: String(page),
       output: 'json',
     });
-    for (const f of ['identifier', 'title', 'creator', 'licenseurl'])
+    for (const f of [
+      'identifier',
+      'title',
+      'creator',
+      'subject',
+      'collection',
+      'licenseurl',
+    ])
       params.append('fl[]', f);
     params.append('sort[]', 'downloads desc');
     const res = await this.http.json<SearchResponse>(
@@ -104,9 +114,12 @@ export class ArchiveSource implements RecordingSource {
     const items: ScrapedRecording[] = [];
     for (const doc of docs) {
       const title = first(doc.title) ?? '';
-      if (!fold(title).includes(fold(surname)) || NOT_MUSIC.test(title))
+      if (!fold(title).includes(fold(surname))) continue;
+      if (
+        !licenseOf(doc.licenseurl) ||
+        !namesTheComposer(itemText(doc), composer)
+      )
         continue;
-      if (!licenseOf(doc.licenseurl)) continue;
       const meta = await this.http.json<MetadataResponse>(
         `${ARCHIVE}/metadata/${encodeURIComponent(doc.identifier)}`,
       );
@@ -115,16 +128,25 @@ export class ArchiveSource implements RecordingSource {
     const more = page * ARCHIVE_PAGE < (res.response?.numFound ?? 0);
     return { items, ...(more ? { next: String(page + 1) } : {}) };
   }
+
+  /** What an item says about itself (itemText); undefined when the Archive has no such item. */
+  async itemText(identifier: string): Promise<string | undefined> {
+    const meta = await this.http.json<MetadataResponse>(
+      `${ARCHIVE}/metadata/${encodeURIComponent(identifier)}`,
+    );
+    return meta.metadata ? itemText(meta.metadata) : undefined;
+  }
 }
 
 /** The recordings of one item: its mp3 files as the tracks of an album. */
 export function toRecordings(
   identifier: string,
   meta: MetadataResponse,
-  composer: PainterRef,
+  composer: ComposerRef,
 ): ScrapedRecording[] {
   const license = licenseOf(meta.metadata?.licenseurl);
-  if (!license) return [];
+  if (!license || !namesTheComposer(itemText(meta.metadata ?? {}), composer))
+    return [];
   const page = `${ARCHIVE}/details/${encodeURIComponent(identifier)}`;
   const files = meta.files ?? [];
   const mp3s = files
@@ -205,6 +227,22 @@ export function toRecordings(
     album,
     albumPosition: i + 1,
   }));
+}
+
+/**
+ * What an item says about itself, to tell whose music it holds: title, creators, subject tags
+ * and collections ("78rpm", "georgeblood" for 78 rpm discs).
+ */
+export function itemText(item: {
+  title?: string | string[];
+  creator?: string | string[];
+  subject?: string | string[];
+  collection?: string | string[];
+}): string {
+  return [item.title, item.creator, item.subject, item.collection]
+    .flatMap((v) => (Array.isArray(v) ? v : [v]))
+    .filter(Boolean)
+    .join(' | ');
 }
 
 /** pd for a public domain mark or dedication, cc0 for CC0; else not free. */

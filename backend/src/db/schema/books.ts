@@ -11,7 +11,7 @@ import {
   uuid,
   type AnyPgColumn,
 } from 'drizzle-orm/pg-core';
-import { id, timestamps, yearColumns, yearRules } from './columns.js';
+import { id, sources, timestamps, yearColumns, yearRules } from './columns.js';
 import { documentUploads, imageUploads } from './uploads.js';
 import { languages } from './lookups.js';
 import { novels, poems } from './literature.js';
@@ -92,5 +92,9 @@ export const bookPoems = bookContents('book_poems', {
   column: 'poem_id',
   ref: () => poems.id,
 });
+
+const book = { column: 'book_id', ref: () => books.id };
+/** Where the edition and its file were found: gutenberg (an ebook), wikisource (a page)… */
+export const bookSources = sources('book_sources', book);
 
 export type Book = typeof books.$inferSelect;

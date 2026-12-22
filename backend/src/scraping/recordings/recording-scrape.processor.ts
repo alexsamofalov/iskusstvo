@@ -1,117 +1,72 @@
-import { InjectQueue, Processor, WorkerHost } from '@nestjs/bullmq';
-import { Inject, Logger, OnApplicationBootstrap } from '@nestjs/common';
+import { InjectQueue, Processor } from '@nestjs/bullmq';
+import { Inject, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { UnrecoverableError, type Job, type Queue } from 'bullmq';
+import type { Queue } from 'bullmq';
 import type { Env } from '../../config/env.js';
-import { fetchOrPark } from '../park-throttled.js';
 import { PaintersRepository } from '../painters.repository.js';
+import { WorksPageProcessor } from '../works/works-queue.js';
 import { RecordingIngestService } from './recording-ingest.service.js';
-import { RECORDING_SOURCES, type RecordingSource } from './recording-source.js';
 import {
-  RECORDING_SCRAPE_JOB,
+  RECORDING_SOURCES,
+  type ComposerRef,
+  type RecordingSource,
+  type ScrapedRecording,
+} from './recording-source.js';
+import { namesakesOf } from './sources/composer-match.js';
+import {
   RECORDING_SCRAPE_QUEUE,
-  recordingJobId,
+  RECORDING_WORKS,
   type RecordingScrapeJobData,
-  type RecordingScrapeResult,
 } from './recordings.constants.js';
 
 /**
- * Takes one page of a composer's recordings from one source and merges each into the catalog.
- * While recordings are still wanted it queues the next page, or, once the source has no more,
- * the first page of the next source (`nextSources`): Commons first, the Internet Archive after. A
- * recording that fails to merge is logged and skipped; a failing source request fails the
- * job, and BullMQ retries it.
+ * Takes one page of a composer's recordings from one source and merges each into the catalog,
+ * then queues the next page or source (Commons first, the Internet Archive after): see
+ * WorksPageProcessor.
  */
 @Processor(RECORDING_SCRAPE_QUEUE)
-export class RecordingScrapeProcessor
-  extends WorkerHost
-  implements OnApplicationBootstrap
-{
-  private readonly logger = new Logger(RecordingScrapeProcessor.name);
+export class RecordingScrapeProcessor extends WorksPageProcessor<
+  ComposerRef,
+  ScrapedRecording
+> {
+  protected readonly logger = new Logger(RecordingScrapeProcessor.name);
 
   constructor(
     @Inject(RECORDING_SOURCES) private readonly sources: RecordingSource[],
     private readonly people: PaintersRepository,
     private readonly ingest: RecordingIngestService,
     @InjectQueue(RECORDING_SCRAPE_QUEUE)
-    private readonly queue: Queue<RecordingScrapeJobData>,
-    private readonly config: ConfigService<Env, true>,
+    queue: Queue<RecordingScrapeJobData>,
+    config: ConfigService<Env, true>,
   ) {
-    super();
+    super(RECORDING_WORKS, () => sources.map((s) => s.id), queue, config);
   }
 
-  onApplicationBootstrap(): void {
-    this.worker.concurrency = this.config.get('SCRAPE_WORKER_CONCURRENCY', {
-      infer: true,
-    });
-  }
-
-  async process(
-    job: Job<RecordingScrapeJobData>,
-    token?: string,
-  ): Promise<RecordingScrapeResult> {
-    const {
-      source: sourceId,
-      artistId,
-      remaining,
-      nextSources = [],
-    } = job.data;
-    const source = this.sources.find((s) => s.id === sourceId);
-    if (!source) throw new UnrecoverableError(`Unknown source "${sourceId}"`);
-    const composer = await this.people.painterRef(artistId);
-    const result: RecordingScrapeResult = {
-      ingested: 0,
-      created: 0,
-      failed: 0,
-      continued: false,
+  /** The composer with their place on the list and their namesakes, for the sources. */
+  protected async person(artistId: string): Promise<ComposerRef | undefined> {
+    const [composer, ranked] = await Promise.all([
+      this.people.painterRef(artistId),
+      this.people.rankedPeople('composers'),
+    ]);
+    if (!composer) return undefined;
+    return {
+      ...composer,
+      rank: ranked.find((r) => r.artistId === composer.artistId)?.rank ?? null,
+      namesakes: namesakesOf(composer, ranked),
     };
-    if (!composer || remaining <= 0) return result;
+  }
 
-    const page = await fetchOrPark(
-      job,
-      token,
-      () => source.recordingsBy(composer, job.data.cursor),
-      (error) =>
-        this.logger.log(
-          `${sourceId} ${composer.slug}: ${error.message}; parked`,
-        ),
-    );
-    for (const item of page.items.slice(0, remaining)) {
-      try {
-        const r = await this.ingest.ingest(composer, item);
-        result.ingested++;
-        if (r.created) result.created++;
-      } catch (error) {
-        result.failed++;
-        this.logger.warn(
-          `${sourceId} ${item.record.externalId} (${composer.slug}): ${(error as Error).message}`,
-        );
-      }
-    }
+  protected fetchPage(source: string, composer: ComposerRef, cursor?: string) {
+    return this.sources
+      .find((s) => s.id === source)!
+      .recordingsBy(composer, cursor);
+  }
 
-    // Only new tracks count: a re-run, or a file both sources have, doesn't use up the limit.
-    const left = remaining - result.created;
-    const run = /_(r[^_]+)_p\d+$/.exec(job.id ?? '')?.[1];
-    if (left > 0 && page.next && page.items.length > 0) {
-      const pageNo = Number(/_p(\d+)$/.exec(job.id ?? '')?.[1] ?? 0) + 1;
-      await this.queue.add(
-        RECORDING_SCRAPE_JOB,
-        { ...job.data, cursor: page.next, remaining: left, throttledDelays: 0 },
-        { jobId: recordingJobId(sourceId, artistId, pageNo, run) },
-      );
-      result.continued = true;
-    } else if (left > 0 && nextSources.length > 0) {
-      const [next, ...rest] = nextSources;
-      await this.queue.add(
-        RECORDING_SCRAPE_JOB,
-        { source: next!, artistId, remaining: left, nextSources: rest },
-        { jobId: recordingJobId(next!, artistId, 0, run) },
-      );
-      result.continued = true;
-    }
-    this.logger.log(
-      `${sourceId} ${composer.slug}: ${result.ingested} merged (${result.created} new), ${result.failed} failed${result.continued ? ', more queued' : ''}`,
-    );
-    return result;
+  protected ingestItem(composer: ComposerRef, item: ScrapedRecording) {
+    return this.ingest.ingest(composer, item);
+  }
+
+  protected itemLabel(item: ScrapedRecording): string {
+    return item.record.externalId;
   }
 }

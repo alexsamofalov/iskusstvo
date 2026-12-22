@@ -17,7 +17,7 @@ import {
 } from '../../db/schema/index.js';
 import { ImagesService } from '../../images/images.service.js';
 import type { Localized, PainterRef, SourceRecord } from '../scraped.js';
-import { slugify } from '../slug.js';
+import { candidateSlugs, slugify } from '../slug.js';
 import type { ScrapedAlbum, ScrapedRecording } from './recording-source.js';
 
 /** Every scraped recording is classical music (the composers list is classical). */
@@ -201,9 +201,12 @@ export class RecordingIngestService {
     titles: Localized,
   ): Promise<void> {
     const codes = new Set(
-      (await tx.select({ code: languages.code }).from(languages)).map(
-        (l) => l.code,
-      ),
+      (
+        await tx
+          .select({ code: languages.code })
+          .from(languages)
+          .where(eq(languages.isLocale, true))
+      ).map((l) => l.code),
     );
     const rows = Object.entries({ en: titleOf(titles), ...titles })
       .filter(([locale, title]) => title && codes.has(locale))
@@ -236,13 +239,3 @@ export class RecordingIngestService {
 
 const titleOf = (titles: Localized) =>
   titles.en ?? Object.values(titles).find(Boolean) ?? 'untitled';
-
-/** The slug, then one made distinct by the source record, then by a random tail. */
-function candidateSlugs(base: string, record: SourceRecord): string[] {
-  const distinct = slugify(`${record.source}-${record.externalId}`).slice(-24);
-  return [
-    base,
-    `${base}-${distinct}`,
-    `${base}-${Math.random().toString(36).slice(2, 8)}`,
-  ];
-}

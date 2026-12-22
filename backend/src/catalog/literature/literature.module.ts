@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ArtistsModule } from '../artists/artists.module.js';
+import { SourcesModule } from '../sources/sources.module.js';
 import { LookupsModule } from '../lookups/lookups.module.js';
 import {
   ArtistWorksResolver,
@@ -15,7 +16,7 @@ import {
 
 /** Novels and poems. Exports their loaders: books list the works they contain. */
 @Module({
-  imports: [LookupsModule, ArtistsModule],
+  imports: [LookupsModule, ArtistsModule, SourcesModule],
   providers: [
     LiteratureRepository,
     LiteratureLoaders,

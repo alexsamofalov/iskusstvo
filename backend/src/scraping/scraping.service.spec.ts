@@ -36,13 +36,26 @@ describe('ScrapingService', () => {
     expect(tree.children).toHaveLength(3);
     expect(tree.children[2]).toMatchObject({
       name: 'batch',
-      opts: { jobId: 'batch_r0_2_Q101', ignoreDependencyOnFailure: true },
+      opts: {
+        jobId: 'batch_r0_2_20_Q101_Q120',
+        ignoreDependencyOnFailure: true,
+      },
     });
     expect(tree.children[0].data.painters[0]).toEqual({
       qid: 'Q1',
       rank: 1,
       popularity: 99,
     });
+  });
+
+  it('gives a batch of a shorter list that starts the same another id', async () => {
+    const { service, flow } = setup();
+    const top = (n: number) =>
+      Array.from({ length: n }, (_, i) => painter(i + 1));
+    await service.queuePainters(top(6));
+    await service.queuePainters(top(100));
+    const ids = flow.add.mock.calls.map((c) => c[0].children[0].opts.jobId);
+    expect(ids[0]).not.toBe(ids[1]);
   });
 
   it('gives a forced run new job ids', async () => {

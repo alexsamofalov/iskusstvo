@@ -3,6 +3,7 @@ import {
   COMPOSERS_COMMAND,
   runScrapePainters,
   runScrapePaintings,
+  runScrapeLiterature,
   runScrapeRecordings,
 } from './scrape-command.js';
 
@@ -213,5 +214,24 @@ describe('scrape:painters', () => {
     d.rank.mockRejectedValue(new Error('SPARQL timeout'));
     expect(await runScrapePainters([], d)).toBe(1);
     expect(d.lines).toContain('SPARQL timeout');
+  });
+});
+
+describe('scrape:literature', () => {
+  it('queues the given writers with 30 books each by default, then waits', async () => {
+    const d = { ...deps(), queueLiterature: vi.fn().mockResolvedValue(2) };
+    expect(
+      await runScrapeLiterature(['-a', 'Q7243', '-a', 'Q5686', '-w'], d),
+    ).toBe(0);
+    expect(d.queueLiterature).toHaveBeenCalledWith({
+      sources: undefined,
+      writers: ['Q7243', 'Q5686'],
+      perWriter: 30,
+      force: undefined,
+    });
+    expect(d.lines[0]).toBe(
+      '2 job(s) queued (one per writer; the next source follows)',
+    );
+    expect(d.waitForIdle).toHaveBeenCalled();
   });
 });

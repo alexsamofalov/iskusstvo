@@ -23,6 +23,8 @@ import {
 import { LiteratureLoaders } from '../literature/literature.loaders.js';
 import type { LiteraryKind } from '../literature/literature.repository.js';
 import { LookupsLoaders } from '../lookups/lookups.loaders.js';
+import { SourceModel } from '../sources/source.model.js';
+import { SourcesLoaders } from '../sources/sources.loaders.js';
 import { MediaLoaders } from '../media/media.loaders.js';
 import {
   checkLocale,
@@ -54,6 +56,7 @@ export class BooksResolver {
     private readonly loaders: BooksLoaders,
     private readonly lookups: LookupsLoaders,
     private readonly media: MediaLoaders,
+    private readonly sourceLoaders: SourcesLoaders,
     @InjectDisk(PUBLIC_DISK) private readonly publicDisk: StorageDisk,
   ) {}
 
@@ -123,6 +126,16 @@ export class BooksResolver {
       .for(ctx, book.locale)
       .documents.load(book.documentId);
     return row ? toDocumentModel(row, this.publicDisk) : null;
+  }
+
+  @ResolveField(() => [SourceModel], {
+    description: 'Where the edition and its file came from, by source',
+  })
+  async sources(
+    @Parent() book: BookModel,
+    @Context() ctx: object,
+  ): Promise<SourceModel[]> {
+    return this.sourceLoaders.for(ctx, book.locale).of('book').load(book.id);
   }
 
   @ResolveField(() => ImageModel, { nullable: true })
