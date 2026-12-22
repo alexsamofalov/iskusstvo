@@ -128,6 +128,14 @@ export class ArchiveSource implements RecordingSource {
     const more = page * ARCHIVE_PAGE < (res.response?.numFound ?? 0);
     return { items, ...(more ? { next: String(page + 1) } : {}) };
   }
+
+  /** What an item says about itself (itemText); undefined when the Archive has no such item. */
+  async itemText(identifier: string): Promise<string | undefined> {
+    const meta = await this.http.json<MetadataResponse>(
+      `${ARCHIVE}/metadata/${encodeURIComponent(identifier)}`,
+    );
+    return meta.metadata ? itemText(meta.metadata) : undefined;
+  }
 }
 
 /** The recordings of one item: its mp3 files as the tracks of an album. */

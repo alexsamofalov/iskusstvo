@@ -50,6 +50,8 @@ import {
 } from './scraping/painters/painter-ranking.js';
 import { PaintersRepository } from './scraping/painters.repository.js';
 import { ScrapingModule } from './scraping/scraping.module.js';
+import { RecordingRecheckService } from './scraping/recordings/recording-recheck.service.js';
+import { RECHECK_USAGE, runRecheckCommand } from './cli/recheck-command.js';
 import { ScrapingService } from './scraping/scraping.service.js';
 import { RecordingScrapingService } from './scraping/recordings/recording-scraping.service.js';
 
@@ -200,6 +202,15 @@ const TASKS: Record<
       return runScrapeRecordings(args, {
         queueRecordings: (o) => recordings.queueRecordings(o),
         waitForIdle: (p) => recordings.waitForIdle(p),
+      });
+    },
+  },
+  'recordings:recheck': {
+    usage: RECHECK_USAGE,
+    run: (app, args) => {
+      const recheck = app.get(RecordingRecheckService);
+      return runRecheckCommand(args, {
+        recheck: (o) => recheck.recheckArchive(o),
       });
     },
   },

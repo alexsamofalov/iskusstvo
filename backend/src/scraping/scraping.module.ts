@@ -25,6 +25,7 @@ import { WikidataClient } from './wikidata/wikidata.client.js';
 import { CatalogLocales } from './catalog-locales.js';
 import { RecordingIngestService } from './recordings/recording-ingest.service.js';
 import { RecordingScrapeProcessor } from './recordings/recording-scrape.processor.js';
+import { RecordingRecheckService } from './recordings/recording-recheck.service.js';
 import { RecordingScrapingService } from './recordings/recording-scraping.service.js';
 import {
   RECORDING_SOURCES,
@@ -39,6 +40,7 @@ const DAY_S = 24 * 60 * 60;
 @Module({
   imports: [
     UploadsWorkerModule,
+    AudioModule, // the recheck deletes mp3s
     BullModule.registerQueue({
       name: PAINTER_SCRAPE_QUEUE,
       defaultJobOptions: {
@@ -87,10 +89,12 @@ const DAY_S = 24 * 60 * 60;
       useFactory: (...sources: RecordingSource[]) => sources,
     },
     RecordingScrapingService,
+    RecordingRecheckService,
   ],
   exports: [
     ScrapingService,
     RecordingScrapingService,
+    RecordingRecheckService,
     RECORDING_SOURCES,
     PainterRanking,
     WikidataClient,

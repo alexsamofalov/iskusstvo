@@ -74,6 +74,9 @@ scrape-recordings: ## Step 2 for music: queue the composers' free recordings (mp
 		$(if $(source),--source $(source)) $(if $(composer),--composer $(composer)) $(if $(top),--top $(top)) \
 		$(if $(per-composer),--per-composer $(per-composer)) $(if $(force),--force) $(if $(wait),--wait)
 
+recheck-recordings: ## Check Internet Archive albums against the matching rule; apply=1 recredits and deletes: make recheck-recordings [apply=1]
+	docker compose exec api pnpm cli recordings:recheck $(if $(apply),--apply)
+
 scrape-paintings: ## Step 2: queue painters' paintings: make scrape-paintings [per-painter=30] [source=met] [painter=Q5582] [top=100] [force=1] [wait=1]
 	docker compose exec api pnpm cli scrape:paintings \
 		$(if $(per-painter),--per-painter $(per-painter)) $(if $(source),--source $(source)) \

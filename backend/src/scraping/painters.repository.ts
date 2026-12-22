@@ -95,7 +95,9 @@ export class PaintersRepository {
   /** Everyone on a list with their names, by rank: to tell namesakes apart. */
   async rankedPeople(
     list: RankList,
-  ): Promise<{ artistId: string; names: Localized; rank: number | null }[]> {
+  ): Promise<
+    { artistId: string; slug: string; names: Localized; rank: number | null }[]
+  > {
     const rank = artists[RANK_COLUMNS[list]];
     const rows = await this.db
       .select({
@@ -111,11 +113,12 @@ export class PaintersRepository {
       .orderBy(asc(rank));
     const people = new Map<
       string,
-      { artistId: string; names: Localized; rank: number | null }
+      { artistId: string; slug: string; names: Localized; rank: number | null }
     >();
     for (const r of rows) {
       const person = people.get(r.id) ?? {
         artistId: r.id,
+        slug: r.slug,
         names: { en: r.slug.replace(/-/g, ' ') },
         rank: r.rank,
       };
