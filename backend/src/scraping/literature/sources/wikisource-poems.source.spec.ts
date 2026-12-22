@@ -1,8 +1,11 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { WriterRef } from '../literature-source.js';
 import type { WikidataWork } from '../writer-works.js';
 import { pageAuthor, poemText } from './wikisource-pages.js';
-import { toPoemCandidates } from './wikisource-poems.source.js';
+import {
+  toPoemCandidates,
+  WikisourcePoemsSource,
+} from './wikisource-poems.source.js';
 
 const lermontov: WriterRef = {
   artistId: 'a1',
@@ -121,5 +124,79 @@ describe('poem candidates', () => {
         languages: [{ code: 'en', name: 'English' }],
       }).map((c) => c.edition.title),
     ).toEqual(['How slow the Wind']);
+  });
+});
+
+describe('WikisourcePoemsSource', () => {
+  const sail = poem('Q1', 'The Sail');
+  const angel = poem('Q2', 'The Angel');
+  const daemon = poem('Q3', 'The Daemon', { singlePoem: undefined });
+  const bowring = [{ name: 'John Bowring', death: 1872 }];
+  const pageList = [
+    { work: sail, title: 'The Sail (Lermontov)', translators: bowring },
+    { work: angel, title: 'The Angel (Lermontov)', translators: bowring },
+    ...Array.from({ length: 12 }, (_, i) => ({
+      work: poem(`Q${10 + i}`, `Poem ${i}`),
+      title: `Poem ${i}`,
+      translators: bowring,
+    })),
+  ];
+  const works = [sail, angel, daemon, ...pageList.slice(2).map((p) => p.work)];
+
+  const setup = () => {
+    const pagesOf = vi.fn(async () => pageList);
+    const poemOf = vi.fn(async (title: string) =>
+      title.startsWith('The Angel')
+        ? { text: 'An angel flew', author: 'Mikhail Lermontov' }
+        : title === 'Poem 0'
+          ? { text: 'Not his', author: 'Adam Mickiewicz' }
+          : title === 'Poem 1'
+            ? undefined
+            : { text: `Text of ${title}` },
+    );
+    const pages = { pagesOf, expand: vi.fn(async (p: unknown) => p), poemOf };
+    const writerWorks = {
+      of: vi.fn(async () => works),
+      languagesOf: vi.fn(async () => [{ code: 'ru', name: 'Russian' }]),
+    };
+    return {
+      source: new WikisourcePoemsSource(pages as never, writerWorks as never),
+      pagesOf,
+      writerWorks,
+    };
+  };
+
+  it('pages through texts, skipping pages with no poem or by someone else', async () => {
+    const { source, pagesOf, writerWorks } = setup();
+    const writer = { ...lermontov, languages: [] };
+    const first = await source.editionsBy(writer);
+    expect(first.items.map((e) => e.title)).toEqual([
+      'The Sail',
+      'The Angel',
+      'Poem 2',
+      'Poem 3',
+      'Poem 4',
+      'Poem 5',
+      'Poem 6',
+      'Poem 7',
+      'Poem 8',
+      'Poem 9',
+    ]);
+    expect(first.items[1]).toMatchObject({ text: 'An angel flew' });
+    expect(first.next).toBe('12');
+    const second = await source.editionsBy(writer, first.next);
+    expect(second.items.map((e) => e.title)).toEqual(['Poem 10', 'Poem 11']);
+    expect(second.next).toBeUndefined();
+    // Only single poems are looked up, once per writer (cached).
+    expect(pagesOf).toHaveBeenCalledTimes(1);
+    expect(pagesOf).toHaveBeenCalledWith(expect.not.arrayContaining([daemon]));
+    expect(writerWorks.languagesOf).toHaveBeenCalledWith('Q46599');
+  });
+
+  it('gives nothing for a writer with no Wikidata item', async () => {
+    const { source } = setup();
+    expect(await source.editionsBy({ ...lermontov, wikidataId: null })).toEqual(
+      { items: [] },
+    );
   });
 });

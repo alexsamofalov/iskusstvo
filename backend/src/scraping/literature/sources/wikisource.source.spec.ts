@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { WriterRef } from '../literature-source.js';
 import { editionKey } from '../translators.js';
 import type { WikidataWork } from '../writer-works.js';
@@ -9,7 +9,11 @@ import {
   wikisourcePageUrl,
   type WikisourcePage,
 } from './wikisource-pages.js';
-import { toEditions, wsExportUrl } from './wikisource.source.js';
+import {
+  toEditions,
+  WikisourceSource,
+  wsExportUrl,
+} from './wikisource.source.js';
 
 const turgenev: WriterRef = {
   artistId: 'a1',
@@ -190,5 +194,47 @@ describe('Wikisource editions', () => {
       new Set(),
     );
     expect(editions.map((e) => e.title)).toEqual(['Middlemarch']);
+  });
+});
+
+describe('WikisourceSource', () => {
+  it("pages through a writer's editions, leaving out what Gutenberg has", async () => {
+    const novels = Array.from({ length: 12 }, (_, i) =>
+      work(`Q${i + 1}`, `Novel ${i}`),
+    );
+    const pageList = novels.map((w) => ({
+      work: w,
+      title: w.title,
+      translators: [garnett],
+    }));
+    const pages = {
+      pagesOf: vi.fn(async () => pageList),
+      expand: vi.fn(async (p: unknown) => p),
+    };
+    const writerWorks = { of: vi.fn(async () => novels), languagesOf: vi.fn() };
+    const gutenberg = {
+      editionKeys: vi.fn(
+        async () => new Set([editionKey('Q1', ['Garnett, Constance'])]),
+      ),
+    };
+    const source = new WikisourceSource(
+      pages as never,
+      writerWorks as never,
+      gutenberg as never,
+    );
+    const first = await source.editionsBy(turgenev);
+    expect(first.items).toHaveLength(10);
+    expect(first.items[0]!.title).toBe('Novel 1');
+    expect(first.next).toBe('10');
+    const second = await source.editionsBy(turgenev, first.next);
+    expect(second.items.map((e) => e.title)).toEqual(['Novel 11']);
+    expect(second.next).toBeUndefined();
+    expect(pages.pagesOf).toHaveBeenCalledTimes(1);
+    expect(writerWorks.languagesOf).not.toHaveBeenCalled();
+    expect(
+      await source.editionsBy({ ...turgenev, artistId: 'b', wikidataId: null }),
+    ).toEqual({
+      items: [],
+    });
   });
 });

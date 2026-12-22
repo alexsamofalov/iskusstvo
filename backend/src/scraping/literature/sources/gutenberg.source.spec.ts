@@ -9,6 +9,7 @@ import {
 } from './gutenberg-index.js';
 import {
   booksBy,
+  GutenbergSource,
   gutenbergEpubUrl,
   isWriter,
   mainLanguage,
@@ -373,5 +374,103 @@ describe('WriterWorks', () => {
         gutenbergIds: [2600],
       }),
     ]);
+  });
+
+  it('marks single poems and parts of other works', async () => {
+    const sparql = vi.fn().mockResolvedValue([
+      { w: 'Q1', kinds: 'Q5185279', title: 'Sonnet 18', whole: 'Q2' },
+      { w: 'Q3', kinds: 'Q5185279|Q12106333', title: 'Poems' },
+    ]);
+    const works = await new WriterWorks({ sparql } as never).of('Q692');
+    expect(works).toEqual([
+      expect.objectContaining({ qid: 'Q1', partOf: true, singlePoem: true }),
+      expect.not.objectContaining({ singlePoem: true }),
+    ]);
+  });
+
+  it('takes the writing languages, else the spoken ones', async () => {
+    const both = vi.fn().mockResolvedValue([
+      {
+        p: 'http://www.wikidata.org/prop/direct/P6886',
+        code: 'ru',
+        label: 'Russian',
+      },
+      { p: 'http://www.wikidata.org/prop/direct/P1412', code: 'fr', label: '' },
+    ]);
+    expect(
+      await new WriterWorks({ sparql: both } as never).languagesOf('Q7200'),
+    ).toEqual([{ code: 'ru', name: 'Russian' }]);
+    const spoken = vi.fn().mockResolvedValue([
+      {
+        p: 'http://www.wikidata.org/prop/direct/P1412',
+        code: 'fr',
+        label: '',
+      },
+    ]);
+    expect(
+      await new WriterWorks({ sparql: spoken } as never).languagesOf('Q1'),
+    ).toEqual([{ code: 'fr', name: 'fr' }]);
+  });
+});
+
+describe('GutenbergSource', () => {
+  const csv = [
+    'Text#,Type,Issued,Title,Language,Authors,Subjects,LoCC,Bookshelves',
+    ...Array.from(
+      { length: 12 },
+      (_, i) =>
+        `${100 + i},Text,2001-04-01,Novel ${i},en,"Tolstoy, Leo, graf, 1828-1910; Maude, Aylmer, 1858-1938 [Translator]",,PG,"Category: Novels"`,
+    ),
+  ].join('\n');
+
+  const setup = (stored: boolean) => {
+    const http = {
+      chunks: vi.fn(async function* () {
+        yield csv;
+      }),
+    };
+    const saved: unknown[] = [];
+    const store = {
+      load: vi.fn(async () =>
+        stored
+          ? buildGutenbergIndex(http as never, new Date('2026-12-22'))
+          : undefined,
+      ),
+      save: vi.fn(async (index: unknown) => void saved.push(index)),
+    };
+    const works = {
+      of: vi.fn(async () => []),
+      languagesOf: vi.fn(async () => [{ code: 'ru', name: 'Russian' }]),
+    };
+    const source = new GutenbergSource(
+      http as never,
+      store as never,
+      works as never,
+    );
+    return { source, http, store, works, saved };
+  };
+
+  it("reads the catalog once, saves it, and pages through a writer's books", async () => {
+    const { source, store, works, saved } = setup(false);
+    const writer = { ...tolstoy, languages: [] };
+    const first = await source.editionsBy(writer);
+    expect(first.items).toHaveLength(10);
+    expect(first.next).toBe('10');
+    const second = await source.editionsBy(writer, first.next);
+    expect(second.items).toHaveLength(2);
+    expect(second.next).toBeUndefined();
+    expect(store.save).toHaveBeenCalledTimes(1);
+    expect(saved).toHaveLength(1);
+    expect(works.languagesOf).toHaveBeenCalledTimes(1);
+    expect((await source.editionKeys(writer)).size).toBe(12);
+  });
+
+  it('uses the stored catalog, and tries again after a failed read', async () => {
+    const { source, store, http } = setup(true);
+    store.load.mockRejectedValueOnce(new Error('Redis is down'));
+    await expect(source.editionsBy(tolstoy)).rejects.toThrow('Redis is down');
+    expect((await source.editionsBy(tolstoy)).items).toHaveLength(10);
+    expect(store.save).not.toHaveBeenCalled();
+    expect(http.chunks).toHaveBeenCalledTimes(1);
   });
 });
