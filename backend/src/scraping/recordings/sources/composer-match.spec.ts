@@ -26,6 +26,7 @@ const ranked = [
   ['Gioachino Rossini', 20],
   ['George Frideric Handel', 11],
   ['Johann Pachelbel', 85],
+  ['Antonín Dvořák', 14],
 ].map(([name, rank]) => ({
   artistId: String(name),
   slug: String(name).toLowerCase().replace(/\s+/g, '-'),
@@ -128,6 +129,7 @@ describe('namesTheComposer', () => {
     ['Carl Maria von Weber', 'Oberon: Ozean, du Ungeheuer (Weber) 78rpm'],
     ['Maurice Ravel', 'Bolero (Ravel)'],
     ['Johann Pachelbel', 'Pachelbel Canon'],
+    ['Antonín Dvořák', 'Dvorak New World, Allegro con fuoco'],
     ['George Frideric Handel', 'Wanda Landowska plays Handel'],
     [
       'Gioachino Rossini',
@@ -135,6 +137,15 @@ describe('namesTheComposer', () => {
     ],
   ])('keeps %s: %s', (who, title) => {
     expect(names(title, who)).toBe(true);
+  });
+
+  it('takes a jazz arrangement of a classic for jazz', () => {
+    expect(
+      names(
+        'Humoresque (Dvorak) | jazz | music | 78-rpm | 78rpm',
+        'Antonín Dvořák',
+      ),
+    ).toBe(false);
   });
 
   it('wants a music word, subject or collection when only the surname is given', () => {

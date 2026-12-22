@@ -127,6 +127,8 @@ export const MUSIC_WORDS = new RegExp(
       'barcarolle|berceuse|impromptu\\w*|intermezzo|chaconne',
       'lamento|meditation|meditacion|medley|sketches|faun\\w*',
       'sonnambula|traviata|barbiere|cavalleria|carmen|pagliacci',
+      'allegro|adagio|andante|largo|presto|vivace|moderato|voluntary',
+      'coro|chant|voix|orgue|emi',
     ].join('|') +
     ')(?![a-z])',
 );
