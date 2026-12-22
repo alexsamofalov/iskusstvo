@@ -174,7 +174,8 @@ make import-book url="https://s3.iskusstvo.test/media/raw/uploads/book.epub"
 - The format comes from the bytes: a `%PDF-` header, or a zip whose first entry is the epub `mimetype` file. For a pdf, the worker reads the page count with `unpdf`; an epub reflows, so it has none. Both land in `document_uploads`.
 - The file is stored as it is at `books/{id}/book.{hash}.pdf|epub` on the public disk, cached `immutable` for a year.
 - Neither pdf nor epub, a pdf that can't be read, larger than `DOCUMENT_IMPORT_MAX_BYTES` (200 MB), missing, or a 4xx: the import fails at once. Other errors are retried (`DOCUMENT_IMPORT_ATTEMPTS`).
-- GraphQL: `importDocument(url, retryFailed)` (admin key) and `document(id) { status url format pageCount … }`.
+- A scraped book file records its license (public domain or CC0), credit and source page, as images and mp3s do; a file imported by hand has none.
+- GraphQL: `importDocument(url, retryFailed)` (admin key) and `document(id) { status url format pageCount license credit … }`.
 
 ## Scraping painters and paintings
 

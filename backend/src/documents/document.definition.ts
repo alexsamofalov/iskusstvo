@@ -1,5 +1,8 @@
 import { documentUploads, type DocumentUpload } from '../db/schema/index.js';
-import { createMediaImport } from '../uploads/media-import.js';
+import {
+  createMediaImport,
+  type MediaImportDefinition,
+} from '../uploads/media-import.js';
 import type { MediaRule } from '../uploads/safe-download.js';
 import { probeDocument, type DocumentInfo } from './document-probe.js';
 import {
@@ -28,8 +31,8 @@ export const DOCUMENT_MEDIA: MediaRule = {
   description: 'a pdf or epub file',
 };
 
-/** The book file import: the shared pipeline plus format detection and the page count. */
-export const documentImport = createMediaImport<DocumentInfo, DocumentUpload>({
+/** What makes book files a kind of import: format detection and the page count. */
+export const DOCUMENT_DEFINITION: MediaImportDefinition<DocumentInfo> = {
   name: 'Document',
   table: documentUploads,
   queue: DOCUMENT_IMPORT_QUEUE,
@@ -37,6 +40,7 @@ export const documentImport = createMediaImport<DocumentInfo, DocumentUpload>({
   idKey: 'documentId',
   dedupId: documentDedupId,
   media: DOCUMENT_MEDIA,
+  rights: true,
   settings: {
     maxBytes: 'DOCUMENT_IMPORT_MAX_BYTES',
     timeoutMs: 'DOCUMENT_IMPORT_TIMEOUT_MS',
@@ -51,7 +55,12 @@ export const documentImport = createMediaImport<DocumentInfo, DocumentUpload>({
     info.pageCount === null
       ? info.format
       : `${info.format}, ${info.pageCount} pages`,
-});
+};
+
+/** The book file import: the shared pipeline for DOCUMENT_DEFINITION. */
+export const documentImport = createMediaImport<DocumentInfo, DocumentUpload>(
+  DOCUMENT_DEFINITION,
+);
 
 /** The entry point for importing book files (API, CLI). Inject it with @Inject(DocumentService). */
 export const DocumentService = documentImport.Service;

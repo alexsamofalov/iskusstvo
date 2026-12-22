@@ -239,6 +239,10 @@ type Dimensions {
 
 """An imported book file (pdf or epub)"""
 type Document {
+  """
+  Who to credit, e.g. "Project Gutenberg"
+  """
+  credit: String
   dateAdd: DateTime!
 
   """Last processing error"""
@@ -246,12 +250,18 @@ type Document {
   format: DocumentFormat
   id: ID!
 
+  """Null when not recorded (files added by hand)"""
+  license: ImageLicense
+
   """Normalized source URL (unique)"""
   originalUrl: String!
 
   """Pages of a pdf; null for an epub (it reflows)"""
   pageCount: Int
   sizeBytes: Int
+
+  """The source's page for the book"""
+  sourcePageUrl: String
   status: DocumentStatus!
 
   """Public file URL (null until ready); cached for a year"""

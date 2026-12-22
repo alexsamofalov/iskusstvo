@@ -87,6 +87,9 @@ export function documentRow(
     format: null,
     pageCount: null,
     file: null,
+    license: null,
+    credit: null,
+    sourcePageUrl: null,
     updatedAt: now,
     ...overrides,
   };

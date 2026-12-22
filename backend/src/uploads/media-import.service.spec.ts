@@ -7,17 +7,33 @@ import {
   AUDIO_IMPORT_REQUESTED,
   audioDedupId,
 } from '../audio/audio.constants.js';
-import { documentImport } from '../documents/document.definition.js';
+import {
+  DOCUMENT_DEFINITION,
+  documentImport,
+} from '../documents/document.definition.js';
 import {
   DOCUMENT_IMPORT_REQUESTED,
   documentDedupId,
 } from '../documents/document.constants.js';
-import type { MediaImport, UploadRow } from './media-import.js';
+import {
+  createMediaImport,
+  type MediaImport,
+  type UploadRow,
+} from './media-import.js';
 import { StorageSource } from './storage-source.js';
 import { InvalidSourceUrlError } from './url-normalize.js';
 
 /** The pipelines differ only in their types (info, row); the tests treat them alike. */
 type AnyPipeline = MediaImport<object, UploadRow>;
+
+/** A kind of file whose table has no license columns: the book files' definition without them. */
+const NO_RIGHTS = createMediaImport({
+  ...DOCUMENT_DEFINITION,
+  name: 'NoRights',
+  queue: 'no-rights-import',
+  topic: 'no-rights.import.requested',
+  rights: false,
+});
 
 const TX = Symbol('tx');
 
@@ -264,9 +280,21 @@ describe('media import service: rights', () => {
     expect(item).toMatchObject({ license: 'cc0' });
   });
 
+  it('records a book file license too', async () => {
+    const { repo, service } = setup(
+      documentImport as unknown as AnyPipeline,
+      documentRow(),
+    );
+    await service.enqueueImport('https://example.com/a.epub', { rights });
+    expect(repo.setRightsIfMissing).toHaveBeenCalledWith(
+      documentRow().id,
+      rights,
+    );
+  });
+
   it('refuses rights for a kind of file without license columns', async () => {
     const { service } = setup(
-      documentImport as unknown as AnyPipeline,
+      NO_RIGHTS as unknown as AnyPipeline,
       documentRow(),
     );
     await expect(
