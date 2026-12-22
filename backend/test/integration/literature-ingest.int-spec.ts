@@ -1,0 +1,237 @@
+import type { INestApplicationContext } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+import { eq } from 'drizzle-orm';
+import { CoreModule } from '../../src/core.module.js';
+import {
+  bookNovels,
+  bookPoems,
+  books,
+  bookSources,
+  documentUploads,
+  languages,
+  novelArtists,
+  novels,
+  novelSources,
+  novelTranslations,
+  poems,
+} from '../../src/db/schema/index.js';
+import { DocumentModule } from '../../src/documents/document.module.js';
+import { ImagesModule } from '../../src/images/images.module.js';
+import { LiteratureIngestService } from '../../src/scraping/literature/literature-ingest.service.js';
+import type { ScrapedEdition } from '../../src/scraping/literature/literature-source.js';
+import type { PainterRef } from '../../src/scraping/scraped.js';
+import { seedCatalog } from '../helpers/catalog.js';
+import { getDb, resetState } from '../helpers/services.js';
+
+const edition = (
+  id: string,
+  extra: Partial<ScrapedEdition> = {},
+): ScrapedEdition => ({
+  record: {
+    source: 'gutenberg',
+    externalId: id,
+    url: `https://www.gutenberg.org/ebooks/${id}`,
+  },
+  work: {
+    record: {
+      source: 'wikidata',
+      externalId: 'Q161531',
+      url: 'https://www.wikidata.org/wiki/Q161531',
+    },
+    kind: 'novel',
+    titles: { en: 'War and Peace' },
+    language: { code: 'ru', name: 'Russian' },
+    years: { from: 1869, to: 1869 },
+  },
+  languageCode: 'en',
+  title: 'War and Peace',
+  document: {
+    url: `https://www.gutenberg.org/cache/epub/${id}/pg${id}-images-3.epub`,
+    license: 'pd',
+    credit: 'Project Gutenberg',
+    pageUrl: `https://www.gutenberg.org/ebooks/${id}`,
+  },
+  ...extra,
+});
+
+describe('LiteratureIngestService (Postgres)', () => {
+  let app: INestApplicationContext;
+  let ingest: LiteratureIngestService;
+  let writer: PainterRef;
+
+  beforeAll(async () => {
+    const moduleRef = await Test.createTestingModule({
+      imports: [CoreModule, ImagesModule, DocumentModule],
+      providers: [LiteratureIngestService],
+    }).compile();
+    app = await moduleRef.init();
+    ingest = app.get(LiteratureIngestService);
+    await resetState(app);
+    const catalog = await seedCatalog(getDb(app));
+    writer = {
+      artistId: catalog.artists.tolstoy.id,
+      slug: 'leo-tolstoy',
+      wikidataId: 'Q7243',
+      names: { en: 'Leo Tolstoy' },
+      birthYear: 1828,
+      deathYear: 1910,
+      sourceIds: {},
+    };
+  });
+
+  afterAll(async () => {
+    await app?.close();
+  });
+
+  const db = () => getDb(app);
+
+  it('makes the work, the English book and its epub with its license, once', async () => {
+    const first = await ingest.ingest(writer, edition('2600'));
+    expect(first.created).toBe(true);
+    const again = await ingest.ingest(writer, edition('2600'));
+    expect(again).toEqual({ ...first, created: false });
+
+    const [novel] = await db()
+      .select()
+      .from(novels)
+      .where(eq(novels.id, first.workId));
+    expect(novel).toMatchObject({
+      slug: 'war-and-peace-leo-tolstoy',
+      languageCode: 'ru',
+      wikidataId: 'Q161531',
+      yearFrom: 1869,
+    });
+    expect(
+      await db()
+        .select({ title: novelTranslations.title })
+        .from(novelTranslations)
+        .where(eq(novelTranslations.ownerId, first.workId)),
+    ).toEqual([{ title: 'War and Peace' }]);
+    expect(
+      await db()
+        .select({ artistId: novelArtists.artistId })
+        .from(novelArtists)
+        .where(eq(novelArtists.workId, first.workId)),
+    ).toEqual([{ artistId: writer.artistId }]);
+
+    const [book] = await db()
+      .select()
+      .from(books)
+      .where(eq(books.id, first.bookId));
+    expect(book).toMatchObject({ languageCode: 'en', title: 'War and Peace' });
+    const [file] = await db()
+      .select()
+      .from(documentUploads)
+      .where(eq(documentUploads.id, book!.documentId!));
+    expect(file).toMatchObject({
+      originalUrl:
+        'https://www.gutenberg.org/cache/epub/2600/pg2600-images-3.epub',
+      license: 'pd',
+      credit: 'Project Gutenberg',
+      sourcePageUrl: 'https://www.gutenberg.org/ebooks/2600',
+    });
+    expect(
+      await db()
+        .select({ workId: bookNovels.workId })
+        .from(bookNovels)
+        .where(eq(bookNovels.bookId, first.bookId)),
+    ).toEqual([{ workId: first.workId }]);
+    expect(
+      await db()
+        .select({ source: bookSources.source, id: bookSources.externalId })
+        .from(bookSources)
+        .where(eq(bookSources.ownerId, first.bookId)),
+    ).toEqual([{ source: 'gutenberg', id: '2600' }]);
+  });
+
+  it('puts another translation of the work in another book of the same work', async () => {
+    const maude = await ingest.ingest(writer, edition('2600'));
+    const other = await ingest.ingest(
+      writer,
+      edition('99001', { title: 'War and Peace (another translation)' }),
+    );
+    expect(other.created).toBe(true);
+    expect(other.workId).toBe(maude.workId);
+    expect(other.bookId).not.toBe(maude.bookId);
+  });
+
+  it('finds a work with no Wikidata item by the writer and its title', async () => {
+    const work = {
+      kind: 'novel' as const,
+      titles: { en: 'Master and Man' },
+      language: { code: 'ru', name: 'Russian' },
+    };
+    const a = await ingest.ingest(
+      writer,
+      edition('986', {
+        work: { ...work, record: { source: 'gutenberg', externalId: '986' } },
+      }),
+    );
+    const b = await ingest.ingest(
+      writer,
+      edition('99002', {
+        work: {
+          ...work,
+          titles: { en: 'Master and man' },
+          record: { source: 'gutenberg', externalId: '99002' },
+        },
+      }),
+    );
+    expect(b.workId).toBe(a.workId);
+    expect(
+      await db()
+        .select({ id: novelSources.externalId })
+        .from(novelSources)
+        .where(eq(novelSources.ownerId, a.workId)),
+    ).toEqual(expect.arrayContaining([{ id: '986' }, { id: '99002' }]));
+  });
+
+  it('adds a language the catalog lacks, not as a locale, and keeps poems apart', async () => {
+    const result = await ingest.ingest(
+      writer,
+      edition('228', {
+        title: 'The Aeneid',
+        work: {
+          record: { source: 'wikidata', externalId: 'Q47270' },
+          kind: 'poem',
+          titles: { en: 'Aeneid' },
+          language: { code: 'la', name: 'Latin' },
+        },
+      }),
+    );
+    const [latin] = await db()
+      .select()
+      .from(languages)
+      .where(eq(languages.code, 'la'));
+    expect(latin).toEqual({
+      code: 'la',
+      names: { en: 'Latin' },
+      isLocale: false,
+    });
+    const [poem] = await db()
+      .select()
+      .from(poems)
+      .where(eq(poems.id, result.workId));
+    expect(poem).toMatchObject({ languageCode: 'la', wikidataId: 'Q47270' });
+    expect(
+      await db()
+        .select({ workId: bookPoems.workId })
+        .from(bookPoems)
+        .where(eq(bookPoems.bookId, result.bookId)),
+    ).toEqual([{ workId: result.workId }]);
+  });
+
+  it('refuses a file that is not free', async () => {
+    await expect(
+      ingest.ingest(
+        writer,
+        edition('99003', {
+          document: {
+            url: 'https://example.com/a.epub',
+            license: 'cc-by' as 'pd',
+          },
+        }),
+      ),
+    ).rejects.toThrow('not free');
+  });
+});

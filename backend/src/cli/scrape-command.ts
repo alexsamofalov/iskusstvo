@@ -1,6 +1,7 @@
 import { parseArgs } from 'node:util';
 import type { RankedPainter } from '../scraping/painters/painter-ranking.js';
 import type { QueueRecordingsOptions } from '../scraping/recordings/recording-scraping.service.js';
+import type { QueueLiteratureOptions } from '../scraping/literature/literature-scraping.service.js';
 import type { QueuePaintingsOptions } from '../scraping/scraping.service.js';
 
 export const SCRAPE_PAINTERS_USAGE = `Usage: cli scrape:painters [--limit 1000] [--from-file] [--dry-run] [--force] [--wait]
@@ -345,6 +346,53 @@ export function runScrapeRecordings(
         sources,
         composers: people,
         perComposer: per,
+        force,
+        ...(top ? { top } : {}),
+      }),
+    deps,
+  );
+}
+
+export const SCRAPE_LITERATURE_USAGE = `Usage: cli scrape:literature [--source gutenberg] [--writer Q7243] [--top 10] [--per-writer 30] [--force] [--wait]
+
+Step 2 for literature: queues each writer's novels and poems as English epubs, public domain
+only (a translation's translators too, who must have died by 1955): Project Gutenberg. The
+worker merges them into the catalog (novels, poems, books) and queues their epubs.
+  --source, -s      a source id, tried in the order given; repeat for several (default: all)
+  --writer, -a      a writer's (author's) Wikidata id; repeat for several (default: the
+                    writers list)
+  --top, -t         only the first N writers of the list
+  --per-writer, -n  new books to take per writer (default 30)
+  --force           queue again pages a previous run already did
+  --wait, -w        show progress until the queue is empty
+  --help, -h        show this help`;
+
+export interface ScrapeLiteratureDeps extends Pick<
+  ScrapeCommandDeps,
+  'waitForIdle' | 'out' | 'err'
+> {
+  queueLiterature(options: QueueLiteratureOptions): Promise<number>;
+}
+
+/** @returns process exit code: 0 ok, 1 failure, 2 usage error */
+export function runScrapeLiterature(
+  argv: string[],
+  deps: ScrapeLiteratureDeps,
+): Promise<number> {
+  return runWorksCommand(
+    argv,
+    {
+      usage: SCRAPE_LITERATURE_USAGE,
+      person: 'writer',
+      short: 'a',
+      defaultPer: 30,
+      queued: 'job(s) queued (one per writer; the next source follows)',
+    },
+    ({ sources, people, top, per, force }) =>
+      deps.queueLiterature({
+        sources,
+        writers: people,
+        perWriter: per,
         force,
         ...(top ? { top } : {}),
       }),

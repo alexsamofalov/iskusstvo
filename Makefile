@@ -79,6 +79,11 @@ scrape-recordings: ## Step 2 for music: queue the composers' free recordings (mp
 		$(if $(source),--source $(source)) $(if $(composer),--composer $(composer)) $(if $(top),--top $(top)) \
 		$(if $(per-composer),--per-composer $(per-composer)) $(if $(force),--force) $(if $(wait),--wait)
 
+scrape-literature: ## Step 2 for literature: queue the writers' novels and poems as English epubs: make scrape-literature [source=gutenberg] [writer=Q7243] [top=10] [per-writer=30] [force=1] [wait=1]
+	docker compose exec api pnpm cli scrape:literature \
+		$(if $(source),--source $(source)) $(if $(writer),--writer $(writer)) $(if $(top),--top $(top)) \
+		$(if $(per-writer),--per-writer $(per-writer)) $(if $(force),--force) $(if $(wait),--wait)
+
 recheck-recordings: ## Check Internet Archive albums against the matching rule; apply=1 recredits and deletes: make recheck-recordings [apply=1]
 	docker compose exec api pnpm cli recordings:recheck $(if $(apply),--apply)
 

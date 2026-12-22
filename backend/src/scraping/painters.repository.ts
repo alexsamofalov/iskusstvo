@@ -13,6 +13,7 @@ import {
 import { DRIZZLE, type Database } from '../db/db.module.js';
 import {
   artists,
+  artistLanguages,
   artistSources,
   artistTranslations,
 } from '../db/schema/index.js';
@@ -26,6 +27,15 @@ import type { Localized, PainterRef } from './scraped.js';
 @Injectable()
 export class PaintersRepository {
   constructor(@Inject(DRIZZLE) private readonly db: Database) {}
+
+  /** ISO codes of the languages a writer wrote in. */
+  async languagesOf(artistId: string): Promise<string[]> {
+    const rows = await this.db
+      .select({ code: artistLanguages.languageCode })
+      .from(artistLanguages)
+      .where(eq(artistLanguages.artistId, artistId));
+    return rows.map((r) => r.code);
+  }
 
   async painterRef(artistId: string): Promise<PainterRef | undefined> {
     const [artist] = await this.db

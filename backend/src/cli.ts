@@ -27,7 +27,9 @@ import {
   type PeopleCommand,
   runScrapePainters,
   runScrapePaintings,
+  runScrapeLiterature,
   runScrapeRecordings,
+  SCRAPE_LITERATURE_USAGE,
   SCRAPE_RECORDINGS_USAGE,
   SCRAPE_PAINTERS_USAGE,
   SCRAPE_PAINTINGS_USAGE,
@@ -66,6 +68,7 @@ import { RecordingRecheckService } from './scraping/recordings/recording-recheck
 import { RECHECK_USAGE, runRecheckCommand } from './cli/recheck-command.js';
 import { ScrapingService } from './scraping/scraping.service.js';
 import { RecordingScrapingService } from './scraping/recordings/recording-scraping.service.js';
+import { LiteratureScrapingService } from './scraping/literature/literature-scraping.service.js';
 
 @Module({
   imports: [
@@ -244,6 +247,16 @@ const TASKS: Record<
       return runScrapeRecordings(args, {
         queueRecordings: (o) => recordings.queueRecordings(o),
         waitForIdle: (p) => recordings.waitForIdle(p),
+      });
+    },
+  },
+  'scrape:literature': {
+    usage: SCRAPE_LITERATURE_USAGE,
+    run: (app, args) => {
+      const literature = app.get(LiteratureScrapingService);
+      return runScrapeLiterature(args, {
+        queueLiterature: (o) => literature.queueLiterature(o),
+        waitForIdle: (p) => literature.waitForIdle(p),
       });
     },
   },
