@@ -19,11 +19,12 @@ import { slugify } from '../slug.js';
 import type { PainterDetails } from './painter-details.js';
 
 /** The lists people are ranked on, each with its own column of artists. */
-export const RANK_LISTS = ['painters', 'composers'] as const;
+export const RANK_LISTS = ['painters', 'composers', 'writers'] as const;
 export type RankList = (typeof RANK_LISTS)[number];
 export const RANK_COLUMNS = {
   painters: 'topRank',
   composers: 'composerRank',
+  writers: 'writerRank',
 } as const satisfies Record<RankList, keyof typeof artists.$inferSelect>;
 
 export interface PainterRank {

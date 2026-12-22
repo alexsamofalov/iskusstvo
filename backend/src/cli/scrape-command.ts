@@ -31,7 +31,22 @@ details: names, years, countries, professions, movements, portraits, sources, te
   --wait, -w     show progress until the queue is empty
   --help, -h     show this help`;
 
-/** What differs between the people commands: painters, composers. */
+export const SCRAPE_WRITERS_USAGE = `Usage: cli scrape:writers [--limit 300] [--from-file] [--dry-run] [--force] [--wait]
+
+Step 1 for literature: makes the list of the world's top writers from Wikidata (writers,
+novelists and poets of any language who died by 1955, with at least 3 novels or poems there,
+ranked by Wikipedia coverage, plus the curated writers of data/writers-extra.json), saves it
+to data/writers.json, and queues their details: names, years, countries, professions,
+movements, portraits, sources.
+  --limit, -n    writers on the list (default 300)
+  --from-file    use data/writers.json instead of ranking again, with the exclude and
+                 countries files applied
+  --dry-run      make and save the list, queue nothing
+  --force        queue again batches a previous run already did
+  --wait, -w     show progress until the queue is empty
+  --help, -h     show this help`;
+
+/** What differs between the people commands: painters, composers, writers. */
 export interface PeopleCommand {
   /** Plural: "painters". */
   noun: string;
@@ -53,6 +68,13 @@ export const COMPOSERS_COMMAND: PeopleCommand = {
   file: 'data/composers.json',
   usage: SCRAPE_COMPOSERS_USAGE,
   defaultLimit: 100,
+};
+
+export const WRITERS_COMMAND: PeopleCommand = {
+  noun: 'writers',
+  file: 'data/writers.json',
+  usage: SCRAPE_WRITERS_USAGE,
+  defaultLimit: 300,
 };
 
 export interface ScrapePaintersDeps {

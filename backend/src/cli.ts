@@ -23,10 +23,11 @@ import { ImagesModule } from './images/images.module.js';
 import { ImagesService } from './images/images.service.js';
 import {
   COMPOSERS_COMMAND,
+  WRITERS_COMMAND,
+  type PeopleCommand,
   runScrapePainters,
   runScrapePaintings,
   runScrapeRecordings,
-  SCRAPE_COMPOSERS_USAGE,
   SCRAPE_RECORDINGS_USAGE,
   SCRAPE_PAINTERS_USAGE,
   SCRAPE_PAINTINGS_USAGE,
@@ -47,7 +48,18 @@ import {
 import {
   PainterRanking,
   selectPainters,
+  type Candidate,
+  type CuratedPainter,
+  type PainterFixes,
+  type RankedPainter,
+  type RankingProfile,
 } from './scraping/painters/painter-ranking.js';
+import type { RankList } from './scraping/painters/painter-ingest.service.js';
+import {
+  selectWriters,
+  WRITER_MIN_SITELINKS,
+  WRITER_PROFILE,
+} from './scraping/writers/writer-ranking.js';
 import { PaintersRepository } from './scraping/painters.repository.js';
 import { ScrapingModule } from './scraping/scraping.module.js';
 import { RecordingRecheckService } from './scraping/recordings/recording-recheck.service.js';
@@ -111,6 +123,59 @@ const enrich = (command: string) => ({
   },
 });
 
+/**
+ * Step 1 of a list ranked worldwide (composers, writers): rank, or read the list's file, save
+ * it, and queue the people's details.
+ */
+const globalListTask = (
+  list: Exclude<RankList, 'painters'>,
+  profile: RankingProfile,
+  minSitelinks: number,
+  select: (
+    candidates: Candidate[],
+    curated: CuratedPainter[],
+    limit: number,
+    fixes: PainterFixes,
+  ) => RankedPainter[],
+  command: PeopleCommand,
+) => ({
+  usage: command.usage,
+  run: (app: CliApp, args: string[]) => {
+    const scraping = app.get(ScrapingService);
+    const files = listFiles(list);
+    return runScrapePainters(
+      args,
+      {
+        rank: async (limit, progress) => {
+          const curated = await files.readCurated();
+          const candidates = await app.get(PainterRanking).fetchCandidates(
+            minSitelinks,
+            curated.map((c) => c.qid),
+            progress,
+            profile,
+          );
+          return select(candidates, curated, limit, {
+            excluded: await files.readExcluded(),
+            countries: await files.readCountries(),
+          });
+        },
+        readList: files.readFixedList,
+        writeList: files.writeList,
+        summarize: (ranked) => summarize(ranked, list),
+        queuePainters: async (ranked, force) => {
+          await app.get(PaintersRepository).clearRanksExcept(
+            ranked.map((p) => p.qid),
+            list,
+          );
+          return scraping.queuePainters(ranked, force, list);
+        },
+        waitForIdle: (p) => scraping.waitForIdle(p, 5000, 'painters'),
+      },
+      command,
+    );
+  },
+});
+
 const TASKS: Record<
   string,
   { usage: string; run: (app: CliApp, args: string[]) => Promise<number> }
@@ -158,43 +223,20 @@ const TASKS: Record<
       });
     },
   },
-  'scrape:composers': {
-    usage: SCRAPE_COMPOSERS_USAGE,
-    run: (app, args) => {
-      const scraping = app.get(ScrapingService);
-      const files = listFiles('composers');
-      return runScrapePainters(
-        args,
-        {
-          rank: async (limit, progress) => {
-            const curated = await files.readCurated();
-            const candidates = await app.get(PainterRanking).fetchCandidates(
-              10,
-              curated.map((c) => c.qid),
-              progress,
-              COMPOSER_PROFILE,
-            );
-            return selectComposers(candidates, curated, limit, {
-              excluded: await files.readExcluded(),
-              countries: await files.readCountries(),
-            });
-          },
-          readList: files.readFixedList,
-          writeList: files.writeList,
-          summarize: (list) => summarize(list, 'composers'),
-          queuePainters: async (list, force) => {
-            await app.get(PaintersRepository).clearRanksExcept(
-              list.map((p) => p.qid),
-              'composers',
-            );
-            return scraping.queuePainters(list, force, 'composers');
-          },
-          waitForIdle: (p) => scraping.waitForIdle(p, 5000, 'painters'),
-        },
-        COMPOSERS_COMMAND,
-      );
-    },
-  },
+  'scrape:composers': globalListTask(
+    'composers',
+    COMPOSER_PROFILE,
+    10,
+    selectComposers,
+    COMPOSERS_COMMAND,
+  ),
+  'scrape:writers': globalListTask(
+    'writers',
+    WRITER_PROFILE,
+    WRITER_MIN_SITELINKS,
+    selectWriters,
+    WRITERS_COMMAND,
+  ),
   'scrape:recordings': {
     usage: SCRAPE_RECORDINGS_USAGE,
     run: (app, args) => {

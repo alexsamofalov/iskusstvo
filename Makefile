@@ -69,6 +69,11 @@ scrape-composers: ## Step 1 for music: rank the top classical composers and queu
 		$(if $(limit),--limit $(limit)) $(if $(from-file),--from-file) $(if $(dry-run),--dry-run) \
 		$(if $(force),--force) $(if $(wait),--wait)
 
+scrape-writers: ## Step 1 for literature: rank the world's top writers and queue their details: make scrape-writers [limit=300] [from-file=1] [dry-run=1] [force=1] [wait=1]
+	docker compose exec api pnpm cli scrape:writers \
+		$(if $(limit),--limit $(limit)) $(if $(from-file),--from-file) $(if $(dry-run),--dry-run) \
+		$(if $(force),--force) $(if $(wait),--wait)
+
 scrape-recordings: ## Step 2 for music: queue the composers' free recordings (mp3): make scrape-recordings [source=commons] [composer=Q7315] [top=10] [per-composer=20] [force=1] [wait=1]
 	docker compose exec api pnpm cli scrape:recordings \
 		$(if $(source),--source $(source)) $(if $(composer),--composer $(composer)) $(if $(top),--top $(top)) \
