@@ -91,8 +91,9 @@ export class LiteratureIngestService {
     );
 
     return this.db.transaction(async (tx) => {
-      const workId = await this.ensureWork(tx, writer, edition.work);
-      const t = tablesOf(edition.work.kind);
+      const work = await this.settledKind(tx, edition.work);
+      const workId = await this.ensureWork(tx, writer, work);
+      const t = tablesOf(work.kind);
       const [sameFile] = await tx
         .select({ id: books.id })
         .from(books)
@@ -145,6 +146,24 @@ export class LiteratureIngestService {
         names: { en: language.name || language.code },
       })
       .onConflictDoNothing();
+  }
+
+  /**
+   * The work as the kind the catalog already files it under: a source that calls the Divine
+   * Comedy a novel (as Wikidata does) gets the poem another source made.
+   */
+  private async settledKind(
+    tx: DbExecutor,
+    work: ScrapedWork,
+  ): Promise<ScrapedWork> {
+    if (work.record.source !== 'wikidata') return work;
+    const other: LiteraryKind = work.kind === 'novel' ? 'poem' : 'novel';
+    const t = tablesOf(other);
+    const [filed] = await tx
+      .select({ id: t.work.id })
+      .from(t.work)
+      .where(eq(t.work.wikidataId, work.record.externalId));
+    return filed ? { ...work, kind: other } : work;
   }
 
   private async ensureWork(

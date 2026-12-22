@@ -221,6 +221,29 @@ describe('LiteratureIngestService (Postgres)', () => {
     ).toEqual([{ workId: result.workId }]);
   });
 
+  it('keeps a work the kind another source filed it under', async () => {
+    const aeneid = {
+      record: { source: 'wikidata', externalId: 'Q47270' },
+      titles: { en: 'Aeneid' },
+      language: { code: 'la', name: 'Latin' },
+    };
+    const poem = await ingest.ingest(
+      writer,
+      edition('99004', { work: { ...aeneid, kind: 'poem' } }),
+    );
+    const asNovel = await ingest.ingest(
+      writer,
+      edition('99005', { work: { ...aeneid, kind: 'novel' } }),
+    );
+    expect(asNovel.workId).toBe(poem.workId);
+    expect(
+      await db()
+        .select({ id: novels.id })
+        .from(novels)
+        .where(eq(novels.wikidataId, 'Q47270')),
+    ).toEqual([]);
+  });
+
   it('refuses a file that is not free', async () => {
     await expect(
       ingest.ingest(
