@@ -22,6 +22,10 @@ const ranked = [
   ['Alban Berg', 78],
   ['Johann Strauss I', 90],
   ['Pyotr Ilyich Tchaikovsky', 6],
+  ['Maurice Ravel', 30],
+  ['Gioachino Rossini', 20],
+  ['George Frideric Handel', 11],
+  ['Johann Pachelbel', 85],
 ].map(([name, rank]) => ({
   artistId: String(name),
   slug: String(name).toLowerCase().replace(/\s+/g, '-'),
@@ -54,6 +58,14 @@ describe('namesTheComposer', () => {
     ['Christoph Willibald von Gluck', 'Hanz im Glück'],
     ['Alban Berg', 'Prenzlauer Berg, Berlin, Germany - early spring'],
     [
+      'Carl Maria von Weber',
+      'Charles Weber papers, Assembly Committee of California',
+    ],
+    [
+      'Gioachino Rossini',
+      'Via Gioacchino Rossini 43, Cantù, Italy - train station',
+    ],
+    [
       'Edward Elgar',
       '34 Elgar Rd S, Reading RG2 0BJ, UK - Construction sounds',
     ],
@@ -73,6 +85,11 @@ describe('namesTheComposer', () => {
       'Johann Sebastian Bach',
     ],
     ['Leopold Mozart', 'Mozart: Symphony No. 40', 'Wolfgang Amadeus Mozart'],
+    [
+      'Johann Christian Bach',
+      'Wanda Landowska plays Bach No. 4',
+      'Johann Sebastian Bach',
+    ],
     [
       'Clara Schumann',
       'Traumerei (Schumann) 78rpm georgeblood',
@@ -109,6 +126,13 @@ describe('namesTheComposer', () => {
     ],
     ['Domenico Scarlatti', 'wanda landowska plays scarlatti K32 sonata'],
     ['Carl Maria von Weber', 'Oberon: Ozean, du Ungeheuer (Weber) 78rpm'],
+    ['Maurice Ravel', 'Bolero (Ravel)'],
+    ['Johann Pachelbel', 'Pachelbel Canon'],
+    ['George Frideric Handel', 'Wanda Landowska plays Handel'],
+    [
+      'Gioachino Rossini',
+      'Tancredi Pasero, Gioacchino Rossini, Il barbiere di Siviglia, La calunnia',
+    ],
   ])('keeps %s: %s', (who, title) => {
     expect(names(title, who)).toBe(true);
   });

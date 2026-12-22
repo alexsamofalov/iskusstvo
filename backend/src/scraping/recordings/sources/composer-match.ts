@@ -115,6 +115,18 @@ export const MUSIC_WORDS = new RegExp(
       'acte',
       'akt',
       'atto',
+      // who plays or sings it, and how it was recorded
+      'plays|played|performs|performed|performance|sings|singt|sung',
+      'cond|conducted|conductor|dirige|tenor|soprano|mezzo|baritone',
+      'bariton|contralto|fonotipia|cetra|master\\W+s voice|v-?disc',
+      'victrola|zonophone|electrola|telefunken|gramophon\\w*',
+      // forms a title gives without a catalogue number, and the most recorded operas
+      'canon|ave maria|bolero|humoresque\\w*|arabesque\\w*',
+      'gymnop\\w*|dance\\w*|danse\\w*|danza\\w*|tanz\\w*',
+      'romance\\w*|romanze|caprice\\w*|capriccio|ballade\\w*',
+      'barcarolle|berceuse|impromptu\\w*|intermezzo|chaconne',
+      'lamento|meditation|meditacion|medley|sketches|faun\\w*',
+      'sonnambula|traviata|barbiere|cavalleria|carmen|pagliacci',
     ].join('|') +
     ')(?![a-z])',
 );
@@ -167,8 +179,8 @@ const initialsRe = (letters: string, surname: string) => {
 
 /**
  * How surely a text names this person rather than a namesake: one point per given name it
- * holds (a long one also run together, "RichardStrauss"), two for their initials, one for
- * Sohn, Vater, I or II.
+ * holds (a long one also run together, "RichardStrauss", or by its first four letters,
+ * "Gioacchino" for Gioachino), two for their initials, one for Sohn, Vater, I or II.
  */
 export function nameEvidence(text: string, names: Localized): number {
   const folded = fold(text);
@@ -176,7 +188,14 @@ export function nameEvidence(text: string, names: Localized): number {
   const family = surnames({ names } as ComposerRef).map(fold);
   let score = 0;
   for (const g of given)
-    if (g.length >= 5 ? folded.includes(g) : word(g).test(folded)) score++;
+    if (
+      g.length >= 5
+        ? // run together (RichardStrauss), or spelled otherwise (Gioacchino)
+          folded.includes(g) ||
+          new RegExp(`(?<![a-z])${g.slice(0, 4)}`).test(folded)
+        : word(g).test(folded)
+    )
+      score++;
   for (const letters of initials)
     if (family.some((s) => initialsRe(letters, s).test(folded))) score += 2;
   for (const w of words) if (word(w).test(folded)) score++;
