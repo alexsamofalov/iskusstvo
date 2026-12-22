@@ -22,10 +22,28 @@ export interface WikidataWork {
   gutenbergIds: number[];
 }
 
-/** A title without its subtitle and leading article, folded: "The Cossacks: A Tale…" → "cossacks". */
+/** "v. 1/5", "Volume 3", "Part II" and what follows: one volume of a longer work. */
+const VOLUME = /\b(?:v|vol|volume|part|book|tome)\s+(?:\d+|[ivxlc]+)\b.*$/;
+
+/**
+ * A title without its subtitle, volume and leading article, folded:
+ * "The Cossacks: A Tale…" → "cossacks", "Les Misérables, v. 1/5: Fantine" → "les miserables".
+ */
 export function titleKey(title: string): string {
   const main = title.split(/\r?\n|[:;]| — | - |\(/)[0] ?? title;
-  return foldName(main).replace(/^(?:the|a|an) /, '');
+  return foldName(main)
+    .replace(VOLUME, '')
+    .trim()
+    .replace(/^(?:the|a|an) /, '');
+}
+
+/**
+ * The keys a source's title may match a work by, most exact first: the whole title, then the
+ * part before its first comma ("Divine Comedy, Longfellow's Translation, Hell").
+ */
+export function titleKeys(title: string): string[] {
+  const keys = [titleKey(title), titleKey(title.split(',')[0] ?? '')];
+  return [...new Set(keys.filter(Boolean))];
 }
 
 /**
@@ -77,7 +95,10 @@ export class WriterWorks {
         const year = Number(r.published || r.inception);
         return {
           qid: r.w!,
-          kind: (r.kinds ?? '').split('|').includes(NOVEL) ? 'novel' : 'poem',
+          // An epic poem Wikidata also calls a novel (the Divine Comedy) is a poem.
+          kind: (r.kinds ?? '').split('|').every((k) => k === NOVEL)
+            ? 'novel'
+            : 'poem',
           title,
           names: [
             ...new Set(

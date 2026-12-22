@@ -1,5 +1,5 @@
 import type { WriterRef } from '../literature-source.js';
-import { titleKey, type WikidataWork } from '../writer-works.js';
+import { titleKey, WriterWorks, type WikidataWork } from '../writer-works.js';
 import {
   buildGutenbergIndex,
   foldName,
@@ -127,6 +127,10 @@ describe('Gutenberg catalog', () => {
   it('folds names and titles', () => {
     expect(foldName('Dostoyévsky, Fyodor')).toBe('dostoyevsky fyodor');
     expect(titleKey('The Cossacks: A Tale of 1852')).toBe('cossacks');
+    expect(titleKey('Les Misérables, v. 1/5: Fantine')).toBe('les miserables');
+    expect(titleKey('The Works of Edgar Allan Poe — Volume 3')).toBe(
+      'works of edgar allan poe',
+    );
   });
 });
 
@@ -255,5 +259,78 @@ describe('Gutenberg source', () => {
       name: 'Russian',
     });
     expect(mainLanguage([], tolstoy)).toEqual({ code: 'fr', name: 'French' });
+  });
+});
+
+describe('volumes and parts', () => {
+  it('gives every volume of a work the work, and keeps one per translator', () => {
+    const dante: WriterRef = {
+      ...tolstoy,
+      names: { en: 'Dante Alighieri' },
+      languages: [{ code: 'it', name: 'Italian' }],
+    };
+    const longfellow = [person('Longfellow, Henry Wadsworth', 1807, 1882)];
+    const cary = [person('Cary, Henry Francis', 1772, 1844)];
+    const editions = matchEditions(
+      [
+        book(1001, "Divine Comedy, Longfellow's Translation, Hell", {
+          translators: longfellow,
+        }),
+        book(1002, "Divine Comedy, Longfellow's Translation, Purgatory", {
+          translators: longfellow,
+        }),
+        book(1008, "Divine Comedy, Cary's Translation, Complete", {
+          translators: cary,
+        }),
+      ],
+      [
+        work('Q40185', 'Divine Comedy', {
+          kind: 'poem',
+          language: { code: 'it', name: 'Italian' },
+        }),
+      ],
+      dante,
+    );
+    expect(
+      editions.map((e) => [e.record.externalId, e.work.record.externalId]),
+    ).toEqual([
+      ['1001', 'Q40185'],
+      ['1008', 'Q40185'],
+    ]);
+  });
+});
+
+describe('WriterWorks', () => {
+  it('calls a work a novel only when every kind it has is novel', async () => {
+    const sparql = vi.fn().mockResolvedValue([
+      {
+        w: 'Q40185',
+        kinds: 'Q8261|Q37484',
+        title: 'Divine Comedy',
+        sitelinks: '200',
+      },
+      {
+        w: 'Q161531',
+        kinds: 'Q8261',
+        title: 'War and Peace',
+        sitelinks: '150',
+        lang: 'ru',
+        langLabel: 'Russian',
+        pgs: '2600',
+        published: '1869',
+      },
+    ]);
+    const works = await new WriterWorks({ sparql } as never).of('Q1');
+    expect(works).toEqual([
+      expect.objectContaining({ qid: 'Q40185', kind: 'poem' }),
+      expect.objectContaining({
+        qid: 'Q161531',
+        kind: 'novel',
+        names: ['war and peace'],
+        language: { code: 'ru', name: 'Russian' },
+        year: 1869,
+        gutenbergIds: [2600],
+      }),
+    ]);
   });
 });

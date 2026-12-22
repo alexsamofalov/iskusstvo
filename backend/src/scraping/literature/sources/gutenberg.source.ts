@@ -8,7 +8,12 @@ import {
   type ScrapedWork,
   type WriterRef,
 } from '../literature-source.js';
-import { titleKey, WriterWorks, type WikidataWork } from '../writer-works.js';
+import {
+  titleKey,
+  titleKeys,
+  WriterWorks,
+  type WikidataWork,
+} from '../writer-works.js';
 import {
   buildGutenbergIndex,
   foldName,
@@ -191,7 +196,11 @@ export function matchEditions(
   const seen = new Set<string>();
   const ranked: { order: number; edition: ScrapedEdition }[] = [];
   for (const book of books) {
-    const work = byId.get(book.id) ?? byTitle.get(titleKey(book.title));
+    const work =
+      byId.get(book.id) ??
+      titleKeys(book.title)
+        .map((k) => byTitle.get(k))
+        .find(Boolean);
     const kind = work?.kind ?? kindOfBook(book);
     if (!kind) continue;
     const translated =
