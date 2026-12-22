@@ -8,7 +8,16 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { id, timestamps, yearColumns, yearRules, link } from './columns.js';
+import {
+  id,
+  link,
+  sources,
+  timestamps,
+  wikidataId,
+  wikidataRules,
+  yearColumns,
+  yearRules,
+} from './columns.js';
 import {
   languages,
   moods,
@@ -35,10 +44,12 @@ function literaryWork<const T extends string>(table: T) {
         .references(() => languages.code),
       /** When it was written: 1863–1869 for War and Peace. */
       ...yearColumns(),
+      wikidataId: wikidataId(),
       ...timestamps(),
     },
     (t) => [
       uniqueIndex(`${table}_slug_key`).on(t.slug),
+      ...wikidataRules(table, t.wikidataId),
       index(`${table}_language_code_idx`).on(t.languageCode),
       ...yearRules(table, t),
     ],
@@ -62,6 +73,8 @@ export const novelMoods = link('novel_moods', novel, {
 export const novelKeywords = weightedKeywords('novel_keywords', novel);
 /** Who wrote it; co-authors are several rows. Translators credit the book, not the work. */
 export const novelArtists = credits('novel_artists', novel);
+/** Where the novel was found: wikidata (the work's item)… */
+export const novelSources = sources('novel_sources', novel);
 
 export const poems = literaryWork('poems');
 const poem = { column: 'poem_id', ref: () => poems.id };
@@ -79,6 +92,8 @@ export const poemMoods = link('poem_moods', poem, {
 });
 export const poemKeywords = weightedKeywords('poem_keywords', poem);
 export const poemArtists = credits('poem_artists', poem);
+/** Where the poem was found: wikidata, wikisource (a poem page with no item)… */
+export const poemSources = sources('poem_sources', poem);
 
 export type Novel = typeof novels.$inferSelect;
 export type Poem = typeof poems.$inferSelect;

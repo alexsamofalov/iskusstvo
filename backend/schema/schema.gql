@@ -161,6 +161,9 @@ type Book {
 
   """Stable, for URLs"""
   slug: String!
+
+  """Where the edition and its file came from, by source"""
+  sources: [Source!]!
   subtitle: String
 
   """In the language of the book"""
@@ -624,6 +627,9 @@ type Novel {
 
   """Stable, language-neutral, for URLs"""
   slug: String!
+
+  """Where its data came from, by source"""
+  sources: [Source!]!
   styles: [Style!]!
 
   """In the requested locale, else English, else the slug"""
@@ -748,6 +754,9 @@ type Poem {
 
   """Stable, language-neutral, for URLs"""
   slug: String!
+
+  """Where its data came from, by source"""
+  sources: [Source!]!
   styles: [Style!]!
 
   """

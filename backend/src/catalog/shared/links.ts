@@ -1,6 +1,9 @@
 import {
   artistSources,
+  bookSources,
+  novelSources,
   paintingSources,
+  poemSources,
   artistCountries,
   artistKeywords,
   artistProfessions,
@@ -98,11 +101,14 @@ export const MOODS = {
 } as const satisfies Record<WorkKind, TermLink>;
 
 /** What keeps a list of sources: where its data came from (`sources()` in the schema). */
-export type SourceOwner = 'artist' | 'painting';
+export type SourceOwner = 'artist' | 'painting' | 'novel' | 'poem' | 'book';
 
 const SOURCES = {
   artist: artistSources,
   painting: paintingSources,
+  novel: novelSources,
+  poem: poemSources,
+  book: bookSources,
 } as const satisfies Record<SourceOwner, unknown>;
 
 export function sourcesOf(owner: SourceOwner) {

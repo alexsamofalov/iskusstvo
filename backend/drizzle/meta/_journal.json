@@ -162,6 +162,13 @@
       "when": 1797927940001,
       "tag": "0022_document_rights",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1797928132361,
+      "tag": "0023_literature_sources",
+      "breakpoints": true
     }
   ]
 }
