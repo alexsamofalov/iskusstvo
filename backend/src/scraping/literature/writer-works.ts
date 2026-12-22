@@ -1,7 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import { WikidataClient } from '../wikidata/wikidata.client.js';
 import { LITERARY_KINDS } from '../writers/writer-ranking.js';
-import type { LanguageRef, LiteraryKind } from './literature-source.js';
+import type {
+  LanguageRef,
+  LiteraryKind,
+  ScrapedWork,
+} from './literature-source.js';
 import { foldName } from './sources/gutenberg-index.js';
 
 const NOVEL = 'Q8261';
@@ -132,4 +136,26 @@ export class WriterWorks {
         (a, b) => b.sitelinks - a.sitelinks || a.qid.localeCompare(b.qid),
       );
   }
+}
+
+/** A writer's Wikidata work as the work of a scraped edition. */
+export function scrapedWorkOf(
+  work: WikidataWork,
+  kind: LiteraryKind,
+  language: LanguageRef,
+  fallbackTitle: string,
+): ScrapedWork {
+  return {
+    record: {
+      source: 'wikidata',
+      externalId: work.qid,
+      url: `https://www.wikidata.org/wiki/${work.qid}`,
+    },
+    kind,
+    titles: { en: work.title === work.qid ? fallbackTitle : work.title },
+    language,
+    ...(work.year !== undefined
+      ? { years: { from: work.year, to: work.year } }
+      : {}),
+  };
 }

@@ -10,6 +10,7 @@ import {
 } from '../literature-source.js';
 import {
   titleKey,
+  scrapedWorkOf,
   titleKeys,
   VOLUME,
   WriterWorks,
@@ -26,6 +27,7 @@ import {
   type GutenbergPerson,
 } from './gutenberg-index.js';
 import type { LanguageRef } from '../literature-source.js';
+import { editionKey } from '../translators.js';
 
 const SITE = 'https://www.gutenberg.org';
 /** Editions per page (each page is one job). */
@@ -97,7 +99,7 @@ export class GutenbergSource implements LiteratureSource {
   private index?: Promise<GutenbergIndex>;
   private readonly cache = new Map<
     string,
-    { at: number; editions: ScrapedEdition[] }
+    { at: number; editions: ScrapedEdition[]; keys: Set<string> }
   >();
 
   constructor(
@@ -119,6 +121,12 @@ export class GutenbergSource implements LiteratureSource {
     };
   }
 
+  /** The editions a writer has here, by `editionKey`: another source leaves them out. */
+  async editionKeys(writer: WriterRef): Promise<Set<string>> {
+    await this.editionsOf(writer);
+    return this.cache.get(writer.artistId)!.keys;
+  }
+
   private async editionsOf(writer: WriterRef): Promise<ScrapedEdition[]> {
     const cached = this.cache.get(writer.artistId);
     if (cached && Date.now() - cached.at < CACHE_MS) return cached.editions;
@@ -130,13 +138,16 @@ export class GutenbergSource implements LiteratureSource {
         ? writer.languages
         : this.works.languagesOf(qid),
     ]);
-    const editions = matchEditions(booksBy(index, writer), works, {
-      ...writer,
-      languages,
-    });
+    const keys = new Set<string>();
+    const editions = matchEditions(
+      booksBy(index, writer),
+      works,
+      { ...writer, languages },
+      keys,
+    );
     if (this.cache.size >= CACHE_SIZE)
       this.cache.delete(this.cache.keys().next().value!);
-    this.cache.set(writer.artistId, { at: Date.now(), editions });
+    this.cache.set(writer.artistId, { at: Date.now(), editions, keys });
     return editions;
   }
 
@@ -182,6 +193,8 @@ export function matchEditions(
   books: readonly GutenbergBook[],
   works: readonly WikidataWork[],
   writer: WriterRef,
+  /** Filled with the edition keys taken (`editionKey`), for the other sources. */
+  keys?: Set<string>,
 ): ScrapedEdition[] {
   const byId = new Map<number, WikidataWork>();
   const byTitle = new Map<string, WikidataWork>();
@@ -216,12 +229,13 @@ export function matchEditions(
       isTranslation(book) ||
       (work?.language ? work.language.code !== 'en' : !writesEnglish);
     if (translated && !translatorsFree(book)) continue;
-    const edition = `${work?.qid ?? `${kind}:${titleKey(book.title)}`}|${book.translators
-      .map((t) => foldName(t.name))
-      .toSorted()
-      .join(';')}`;
+    const edition = editionKey(
+      work?.qid ?? `${kind}:${titleKey(book.title)}`,
+      book.translators.map((t) => t.name),
+    );
     if (seen.has(edition)) continue;
     seen.add(edition);
+    keys?.add(edition);
     const [title, ...rest] = book.title
       .split(/\r?\n/)
       .map((l) => l.trim())
@@ -239,19 +253,7 @@ export function matchEditions(
         : { code: 'en', name: 'English' };
     if (!language) continue;
     const scrapedWork: ScrapedWork = work
-      ? {
-          record: {
-            source: 'wikidata',
-            externalId: work.qid,
-            url: `https://www.wikidata.org/wiki/${work.qid}`,
-          },
-          kind,
-          titles: { en: work.title === work.qid ? title! : work.title },
-          language,
-          ...(work.year !== undefined
-            ? { years: { from: work.year, to: work.year } }
-            : {}),
-        }
+      ? scrapedWorkOf(work, kind, language, title!)
       : { record, kind, titles: { en: title! }, language };
     ranked.push({
       order: work ? works.indexOf(work) : works.length + book.id,
