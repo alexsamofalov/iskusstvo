@@ -61,12 +61,13 @@ export const envSchema = z.object({
   /**
    * Per-host exceptions, "host=per-second" separated by commas. Wikimedia answers bulk
    * downloads at 2/s with HTTP 429; the Internet Archive serves mp3s of tens of MB; Project
-   * Gutenberg asks programs to go slowly (one epub every 2 s).
+   * Gutenberg asks programs to go slowly (one epub every 2 s); ws-export, Wikisource's shared
+   * epub maker on Toolforge, one every 3 s.
    */
   IMAGE_HOST_RATES: z
     .string()
     .default(
-      'upload.wikimedia.org=0.5,thumb.wikimedia.org=0.5,archive.org=1,www.gutenberg.org=0.5',
+      'upload.wikimedia.org=0.5,thumb.wikimedia.org=0.5,archive.org=1,www.gutenberg.org=0.5,ws-export.wmcloud.org=0.33',
     )
     .transform((value, ctx) => {
       const rates: Record<string, number> = {};

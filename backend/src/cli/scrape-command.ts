@@ -356,7 +356,8 @@ export function runScrapeRecordings(
 export const SCRAPE_LITERATURE_USAGE = `Usage: cli scrape:literature [--source gutenberg] [--writer Q7243] [--top 10] [--per-writer 30] [--force] [--wait]
 
 Step 2 for literature: queues each writer's novels and poems as English epubs, public domain
-only (a translation's translators too, who must have died by 1955): Project Gutenberg. The
+only (a translation's translators too, who must have died by 1955): Project Gutenberg, then
+English Wikisource while more are wanted. The
 worker merges them into the catalog (novels, poems, books) and queues their epubs.
   --source, -s      a source id, tried in the order given; repeat for several (default: all)
   --writer, -a      a writer's (author's) Wikidata id; repeat for several (default: the
