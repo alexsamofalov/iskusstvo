@@ -86,7 +86,8 @@ export class PaintingIngestService {
     if (!this.languageCodes || now - this.languageCodes.at > LANGUAGES_TTL_MS) {
       const rows = await this.db
         .select({ code: languages.code })
-        .from(languages);
+        .from(languages)
+        .where(eq(languages.isLocale, true));
       this.languageCodes = { codes: new Set(rows.map((r) => r.code)), at: now };
     }
     return this.languageCodes.codes;

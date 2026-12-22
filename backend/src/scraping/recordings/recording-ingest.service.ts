@@ -201,9 +201,12 @@ export class RecordingIngestService {
     titles: Localized,
   ): Promise<void> {
     const codes = new Set(
-      (await tx.select({ code: languages.code }).from(languages)).map(
-        (l) => l.code,
-      ),
+      (
+        await tx
+          .select({ code: languages.code })
+          .from(languages)
+          .where(eq(languages.isLocale, true))
+      ).map((l) => l.code),
     );
     const rows = Object.entries({ en: titleOf(titles), ...titles })
       .filter(([locale, title]) => title && codes.has(locale))

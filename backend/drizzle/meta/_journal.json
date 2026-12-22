@@ -169,6 +169,13 @@
       "when": 1797928132361,
       "tag": "0023_literature_sources",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1797936224711,
+      "tag": "0024_language_locales",
+      "breakpoints": true
     }
   ]
 }

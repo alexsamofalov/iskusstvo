@@ -137,7 +137,7 @@ const KEYWORDS: Term[] = [
 async function seedReference(db: pg.ClientBase): Promise<void> {
   for (const [code, names] of LANGUAGES) {
     await db.query(
-      'INSERT INTO languages (code, names) VALUES ($1, $2) ON CONFLICT DO NOTHING',
+      'INSERT INTO languages (code, names, is_locale) VALUES ($1, $2, true) ON CONFLICT (code) DO UPDATE SET is_locale = true',
       [code, names],
     );
   }

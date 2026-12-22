@@ -57,9 +57,12 @@ export class PainterIngestService {
     rank?: PainterRank,
   ): Promise<{ artistId: string; created: boolean }> {
     const locales = new Set(
-      (await this.db.select({ code: languages.code }).from(languages)).map(
-        (l) => l.code,
-      ),
+      (
+        await this.db
+          .select({ code: languages.code })
+          .from(languages)
+          .where(eq(languages.isLocale, true))
+      ).map((l) => l.code),
     );
     const result = await this.db.transaction(async (tx) => {
       const found = await this.findArtist(tx, details);

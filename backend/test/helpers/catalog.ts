@@ -46,8 +46,8 @@ import {
  */
 export async function seedCatalog(db: Database) {
   await db.insert(languages).values([
-    { code: 'ru', names: { en: 'Russian', ru: 'Русский' } },
-    { code: 'nl', names: { en: 'Dutch' } },
+    { code: 'ru', names: { en: 'Russian', ru: 'Русский' }, isLocale: true },
+    { code: 'nl', names: { en: 'Dutch' }, isLocale: true },
   ]);
   const [baroque, ukiyoE] = await db
     .insert(styles)
