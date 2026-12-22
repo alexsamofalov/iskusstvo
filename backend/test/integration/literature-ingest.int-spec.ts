@@ -3,6 +3,7 @@ import { Test } from '@nestjs/testing';
 import { eq } from 'drizzle-orm';
 import { CoreModule } from '../../src/core.module.js';
 import {
+  artistLanguages,
   bookNovels,
   bookPoems,
   books,
@@ -242,6 +243,26 @@ describe('LiteratureIngestService (Postgres)', () => {
         .from(novels)
         .where(eq(novels.wikidataId, 'Q47270')),
     ).toEqual([]);
+  });
+
+  it('records the languages a writer wrote in, adding those the catalog lacks', async () => {
+    const writes = [
+      { code: 'ru', name: 'Russian' },
+      { code: 'cu', name: 'Church Slavonic' },
+      { code: 'not a code', name: '?' },
+    ];
+    await ingest.saveLanguages(writer.artistId, writes);
+    await ingest.saveLanguages(writer.artistId, writes);
+    const rows = await db()
+      .select({ code: artistLanguages.languageCode })
+      .from(artistLanguages)
+      .where(eq(artistLanguages.artistId, writer.artistId));
+    expect(rows.map((r) => r.code).toSorted()).toEqual(['cu', 'ru']);
+    const [slavonic] = await db()
+      .select()
+      .from(languages)
+      .where(eq(languages.code, 'cu'));
+    expect(slavonic).toMatchObject({ isLocale: false });
   });
 
   it('refuses a file that is not free', async () => {

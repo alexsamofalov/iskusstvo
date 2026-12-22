@@ -2,6 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { and, eq, inArray } from 'drizzle-orm';
 import { DRIZZLE, type Database, type DbExecutor } from '../../db/db.module.js';
 import {
+  artistLanguages,
   bookNovels,
   bookPoems,
   books,
@@ -134,6 +135,23 @@ export class LiteratureIngestService {
       ),
     ).then((lists) => lists.flat());
     return { bookId: row.bookId, workId: content?.workId ?? '' };
+  }
+
+  /**
+   * Records the languages a writer wrote in (artist_languages), adding those the catalog
+   * lacks; the catalog's writer-by-language filter reads them.
+   */
+  async saveLanguages(
+    artistId: string,
+    writes: readonly LanguageRef[],
+  ): Promise<void> {
+    const valid = writes.filter((l) => /^[a-z]{2,3}$/.test(l.code));
+    if (!valid.length) return;
+    for (const language of valid) await this.ensureLanguage(language);
+    await this.db
+      .insert(artistLanguages)
+      .values(valid.map((l) => ({ artistId, languageCode: l.code })))
+      .onConflictDoNothing();
   }
 
   /** A work's language the catalog lacks: added with its English name, not as a locale. */

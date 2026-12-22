@@ -127,6 +127,7 @@ const DAY_S = 24 * 60 * 60;
   exports: [
     LiteratureScrapingService,
     LITERATURE_SOURCES,
+    WriterWorks,
     ScrapingService,
     RecordingScrapingService,
     RecordingRecheckService,

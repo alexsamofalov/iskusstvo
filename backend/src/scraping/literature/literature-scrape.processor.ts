@@ -12,6 +12,7 @@ import {
   type ScrapedEdition,
   type WriterRef,
 } from './literature-source.js';
+import { WriterWorks } from './writer-works.js';
 import {
   LITERATURE_SCRAPE_QUEUE,
   LITERATURE_WORKS,
@@ -33,6 +34,7 @@ export class LiteratureScrapeProcessor extends WorksPageProcessor<
     @Inject(LITERATURE_SOURCES) private readonly sources: LiteratureSource[],
     private readonly people: PaintersRepository,
     private readonly ingest: LiteratureIngestService,
+    private readonly works: WriterWorks,
     @InjectQueue(LITERATURE_SCRAPE_QUEUE)
     queue: Queue<LiteratureScrapeJobData>,
     config: ConfigService<Env, true>,
@@ -40,15 +42,24 @@ export class LiteratureScrapeProcessor extends WorksPageProcessor<
     super(LITERATURE_WORKS, () => sources.map((s) => s.id), queue, config);
   }
 
-  /** The writer with the languages they wrote in. */
+  /**
+   * The writer with the languages they wrote in: those recorded, else Wikidata's, which are
+   * then recorded.
+   */
   protected async person(artistId: string): Promise<WriterRef | undefined> {
-    const [writer, languages] = await Promise.all([
+    const [writer, codes] = await Promise.all([
       this.people.painterRef(artistId),
       this.people.languagesOf(artistId),
     ]);
-    return writer
-      ? { ...writer, languages: languages.map((code) => ({ code, name: '' })) }
-      : undefined;
+    if (!writer) return undefined;
+    if (codes.length || !writer.wikidataId)
+      return {
+        ...writer,
+        languages: codes.map((code) => ({ code, name: '' })),
+      };
+    const languages = await this.works.languagesOf(writer.wikidataId);
+    await this.ingest.saveLanguages(artistId, languages);
+    return { ...writer, languages };
   }
 
   protected fetchPage(source: string, writer: WriterRef, cursor?: string) {
