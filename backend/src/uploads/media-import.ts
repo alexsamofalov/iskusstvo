@@ -92,6 +92,9 @@ export interface MediaEnqueueOptions {
   rights?: UploadRights;
 }
 
+/** Files `remove()` deletes at once. */
+const REMOVE_BATCH = 10;
+
 /** Job data and outbox payload: the row id under the definition's `idKey`. */
 export type MediaJobData = Record<string, unknown> & HostSlotData;
 
@@ -366,10 +369,16 @@ export function createMediaImport<Info extends object, Row extends UploadRow>(
       const keys = rows
         .filter((r) => r.file && !this.storageSource.rawKeyOf(r.originalUrl))
         .map((r) => r.file!);
-      const results = await Promise.allSettled(
-        keys.map((key) => this.publicDisk.delete(key)),
-      );
-      const failed = results.filter((r) => r.status === 'rejected').length;
+      // A few at a time: hundreds of deletes at once make the store refuse some.
+      let failed = 0;
+      for (let i = 0; i < keys.length; i += REMOVE_BATCH) {
+        const results = await Promise.allSettled(
+          keys
+            .slice(i, i + REMOVE_BATCH)
+            .map((key) => this.publicDisk.delete(key)),
+        );
+        failed += results.filter((r) => r.status === 'rejected').length;
+      }
       if (failed > 0)
         this.logger.warn(`${failed} ${def.name} file(s) could not be deleted`);
       return rows.length;

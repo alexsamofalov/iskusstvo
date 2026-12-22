@@ -228,6 +228,40 @@ describe('media import service: remove', () => {
     ]);
     expect(await service.remove([])).toBe(0);
   });
+
+  it('deletes many files ten at a time', async () => {
+    const deleted = Array.from({ length: 25 }, (_, i) => ({
+      file: `books/${i}/book.1.epub`,
+      originalUrl: `https://www.gutenberg.org/${i}.epub`,
+    }));
+    const repo = {
+      db: {
+        delete: () => ({
+          where: () => ({ returning: () => Promise.resolve(deleted) }),
+        }),
+      },
+    };
+    let running = 0;
+    let most = 0;
+    const disk = {
+      delete: vi.fn(async () => {
+        most = Math.max(most, ++running);
+        await new Promise((r) => setTimeout(r, 1));
+        running--;
+      }),
+    };
+    type Args = ConstructorParameters<typeof audioImport.Service>;
+    const service = new audioImport.Service(
+      repo as unknown as Args[0],
+      {} as Queue,
+      {} as Outbox,
+      new StorageSource(configService()),
+      disk as unknown as Args[4],
+    );
+    expect(await service.remove(deleted.map((_, i) => String(i)))).toBe(25);
+    expect(disk.delete).toHaveBeenCalledTimes(25);
+    expect(most).toBe(10);
+  });
 });
 
 describe('media import service: rights', () => {
