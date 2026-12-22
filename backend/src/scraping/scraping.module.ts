@@ -46,6 +46,7 @@ import {
   RedisGutenbergIndexStore,
 } from './literature/sources/gutenberg-index.js';
 import { LITERATURE_SOURCE_CLASSES } from './literature/sources/index.js';
+import { WikisourcePages } from './literature/sources/wikisource-pages.js';
 import { WriterWorks } from './literature/writer-works.js';
 import { DocumentModule } from '../documents/document.module.js';
 
@@ -116,6 +117,7 @@ const DAY_S = 24 * 60 * 60;
     RecordingRecheckService,
     WriterWorks,
     { provide: GutenbergIndexStore, useClass: RedisGutenbergIndexStore },
+    WikisourcePages,
     ...LITERATURE_SOURCE_CLASSES,
     {
       provide: LITERATURE_SOURCES,

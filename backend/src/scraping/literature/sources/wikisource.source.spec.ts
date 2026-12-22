@@ -6,11 +6,10 @@ import {
   bookTitle,
   namesIn,
   parseHeader,
-  toEditions,
   wikisourcePageUrl,
-  wsExportUrl,
   type WikisourcePage,
-} from './wikisource.source.js';
+} from './wikisource-pages.js';
+import { toEditions, wsExportUrl } from './wikisource.source.js';
 
 const turgenev: WriterRef = {
   artistId: 'a1',
