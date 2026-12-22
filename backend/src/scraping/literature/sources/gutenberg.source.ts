@@ -11,6 +11,7 @@ import {
 import {
   titleKey,
   titleKeys,
+  VOLUME,
   WriterWorks,
   type WikidataWork,
 } from '../writer-works.js';
@@ -195,7 +196,13 @@ export function matchEditions(
   /** One edition per work and translators: another of the same is a duplicate. */
   const seen = new Set<string>();
   const ranked: { order: number; edition: ScrapedEdition }[] = [];
-  for (const book of books) {
+  // Of two editions of a work, the complete one is kept: "Complete" first, then a title that
+  // names no volume, then a volume.
+  const wholeness = (b: GutenbergBook) =>
+    /\bcomplete\b/i.test(b.title) ? 0 : VOLUME.test(foldName(b.title)) ? 2 : 1;
+  for (const book of books.toSorted(
+    (a, b) => wholeness(a) - wholeness(b) || a.id - b.id,
+  )) {
     const work =
       byId.get(book.id) ??
       titleKeys(book.title)

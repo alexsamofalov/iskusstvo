@@ -23,7 +23,8 @@ export interface WikidataWork {
 }
 
 /** "v. 1/5", "Volume 3", "Part II" and what follows: one volume of a longer work. */
-const VOLUME = /\b(?:v|vol|volume|part|book|tome)\s+(?:\d+|[ivxlc]+)\b.*$/;
+export const VOLUME =
+  /\b(?:v|vol|volume|part|book|tome)\s+(?:\d+|[ivxlc]+)\b.*$/;
 
 /**
  * A title without its subtitle, volume and leading article, folded:

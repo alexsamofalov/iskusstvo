@@ -215,6 +215,30 @@ describe('Gutenberg source', () => {
     expect(matchEditions([book(1, 'Childhood')], [], tolstoy)).toEqual([]);
   });
 
+  it('keeps the complete edition of a work over its volumes', () => {
+    const hugo: WriterRef = {
+      ...tolstoy,
+      names: { en: 'Victor Hugo' },
+      languages: [{ code: 'fr', name: 'French' }],
+    };
+    const hapgood = [person('Hapgood, Isabel Florence', 1850, 1928)];
+    const editions = matchEditions(
+      [
+        book(48731, 'Les Misérables, v. 1/5: Fantine', {
+          translators: hapgood,
+        }),
+        book(135, 'Les Misérables', { translators: hapgood }),
+      ],
+      [
+        work('Q180736', 'Les Misérables', {
+          language: { code: 'fr', name: 'French' },
+        }),
+      ],
+      hugo,
+    );
+    expect(editions.map((e) => e.record.externalId)).toEqual(['135']);
+  });
+
   it('takes one edition of a work per translator', () => {
     const dickens: WriterRef = {
       ...tolstoy,
@@ -298,8 +322,8 @@ describe('volumes and parts', () => {
     expect(
       editions.map((e) => [e.record.externalId, e.work.record.externalId]),
     ).toEqual([
-      ['1001', 'Q40185'],
       ['1008', 'Q40185'],
+      ['1001', 'Q40185'],
     ]);
     // Wikidata says novel; the catalog shelves the illustrated Cary as poetry.
     expect(
