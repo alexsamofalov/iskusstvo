@@ -266,8 +266,12 @@ export class WikidataClient {
         const file: CommonsFile = {
           title,
           // A scan can be 100 MB: a big one comes as a cached thumbnail of 3840 px, plenty
-          // for an original we keep at 5 MB, and far lighter on Wikimedia.
-          url: (info.thumburl && (info.thumbwidth ?? 0) < (info.width ?? 0)
+          // for an original we keep at 5 MB, and far lighter on Wikimedia. A pdf or djvu
+          // (a scanned book) is no picture: its thumbnail is a jpeg of the first page; an svg's
+          // is a png.
+          url: (info.thumburl &&
+          ((info.thumbwidth ?? 0) < (info.width ?? 0) ||
+            DOCUMENT_FILE.test(page.title))
             ? info.thumburl
             : info.url
           ).split('?')[0]!,
@@ -298,6 +302,9 @@ export function plain(html: string | undefined): string | undefined {
     .trim();
   return text ? text.slice(0, 500) : undefined;
 }
+
+/** Commons files that aren't raster pictures (scans, drawings); their thumbnails are. */
+const DOCUMENT_FILE = /\.(pdf|djvu?|svg)$/i;
 
 /** A Commons file as an image to import, when it is public domain or CC0. */
 export function freeImage(file: CommonsFile | undefined): ImageRef | undefined {
