@@ -103,10 +103,7 @@ describe('Enrichment (Postgres, S3, MCP)', () => {
         novels: [],
       },
       vocabulary: {
-        styles: [
-          { slug: 'baroque', en: 'Baroque' },
-          { slug: 'ukiyo-e', en: 'Ukiyo-e' },
-        ],
+        styles: ['baroque', 'ukiyo-e'],
       },
     });
     expect(first!.locales.sort()).toEqual(['en', 'nl', 'ru']);
@@ -275,7 +272,7 @@ describe('Enrichment (Postgres, S3, MCP)', () => {
       keywords: [{ en: 'Portrait', weight: 1 }],
       credit: 'Mauritshuis',
       vocabulary: {
-        moods: expect.arrayContaining([{ slug: 'joyful', en: 'Joyful' }]),
+        moods: expect.arrayContaining(['joyful']),
       },
     });
     const meta = await sharp(next!.image!).metadata();

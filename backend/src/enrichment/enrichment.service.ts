@@ -95,11 +95,11 @@ export interface EnrichmentStatus {
   tracks: Counts;
 }
 
-/** A slug and its English name, for the lists Claude chooses from. */
-export interface Choice {
-  slug: string;
-  en: string;
-}
+/**
+ * The slugs Claude chooses from. Slugs only: they read as English ("high-renaissance"), and with
+ * their names the hundreds of styles and professions made the facts too large to show inline.
+ */
+export type Choice = string;
 
 export interface ArtistToEnrich {
   id: string;
@@ -961,10 +961,10 @@ export class EnrichmentService {
     lookup: typeof styles | typeof professions | typeof moods,
   ): Promise<Choice[]> {
     const rows = await this.db
-      .select({ slug: lookup.slug, names: lookup.names })
+      .select({ slug: lookup.slug })
       .from(lookup)
       .orderBy(asc(lookup.slug));
-    return rows.map((r) => ({ slug: r.slug, en: r.names.en }));
+    return rows.map((r) => r.slug);
   }
 }
 

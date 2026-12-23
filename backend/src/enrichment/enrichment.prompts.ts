@@ -6,6 +6,7 @@ import type { EnrichmentKind } from './enrichment.schemas.js';
 const RULES = `Rules:
 - Accuracy over everything. Write only what you are confident is true of this artist or work. Never invent dates, owners, exhibitions, premieres, editions, quotes or anecdotes. If you are unsure of something, leave it out. If you don't know the work at all, write only what the facts (and the image or text you were given) show.
 - Add, don't repeat: the catalog's facts come from museums, libraries and Wikidata. Build on them, don't contradict them.
+- Write for the catalog's readers: never mention the facts, the record, the excerpt or the image you were given, nor your own doubts ("this appears to be"). What you are unsure of, leave out.
 - Languages: write in exactly the languages of the item's "locales" list, and in no other ("locales": ["en"] means English only). Write each one natively, as an expert writing in it would, not as a translation, with the established names and titles in it.
 - Names and titles: send one only for a language of "locales" that is missing it, in that language's usual form.
 - Styles, professions and moods: only slugs from the vocabulary you were given. Never make up a slug.

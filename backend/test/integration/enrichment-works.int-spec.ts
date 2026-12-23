@@ -79,7 +79,7 @@ describe('Enrichment of novels, poems and music (Postgres)', () => {
       originalLanguage: 'ru',
       locales: ['en'],
       vocabulary: {
-        moods: expect.arrayContaining([{ slug: 'calm', en: 'Calm' }]),
+        moods: expect.arrayContaining(['calm']),
       },
     });
     expect(war).not.toHaveProperty('text');
