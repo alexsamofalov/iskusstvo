@@ -2,8 +2,8 @@ import { Injectable } from '@nestjs/common';
 import { Tool } from '@nestjs/mcp';
 import type { CallToolResult } from '@modelcontextprotocol/server';
 import {
-  type PainterEnrichment,
-  painterEnrichmentSchema,
+  type ArtistEnrichment,
+  artistEnrichmentSchema,
   type PaintingEnrichment,
   paintingEnrichmentSchema,
   type SkipEnrichment,
@@ -28,7 +28,7 @@ export class EnrichmentTools {
   @Tool({
     name: 'enrichment_status',
     description:
-      'How many painters and paintings are left to enrich, enriched, claimed and skipped.',
+      'How many artists and paintings are left to enrich, enriched, claimed and skipped.',
     annotations: { readOnlyHint: true },
   })
   status(): Promise<EnrichmentStatus> {
@@ -36,21 +36,21 @@ export class EnrichmentTools {
   }
 
   @Tool({
-    name: 'next_painter_to_enrich',
-    description: `Takes the highest-ranked painter not yet enriched (yours for ${CLAIM_MINUTES} minutes) and returns everything the catalog knows: names, biographies, countries, styles, professions, keywords, sources, some paintings, the catalog languages, and the style and profession slugs to choose from.`,
+    name: 'next_artist_to_enrich',
+    description: `Takes the best-ranked artist (painter, composer or writer) not yet enriched (yours for ${CLAIM_MINUTES} minutes) and returns everything the catalog knows: names, biographies, countries, styles, professions, keywords, sources, some of their works, the languages to write in, and the style and profession slugs to choose from.`,
   })
-  async nextPainter(): Promise<string | object> {
-    return (await this.enrichment.nextPainter()) ?? NOTHING_LEFT;
+  async nextArtist(): Promise<string | object> {
+    return (await this.enrichment.nextArtist()) ?? NOTHING_LEFT;
   }
 
   @Tool({
-    name: 'save_painter_enrichment',
+    name: 'save_artist_enrichment',
     description:
-      'Saves what you add to a painter. Only adds: names fill missing languages, a biography replaces none or an AI-written one, years only when unknown. Returns what was saved and what was ignored, and why.',
-    inputSchema: painterEnrichmentSchema,
+      'Saves what you add to an artist. Only adds: names fill missing languages, a biography replaces none or an AI-written one, years only when unknown. Returns what was saved and what was ignored, and why.',
+    inputSchema: artistEnrichmentSchema,
   })
-  savePainter(input: PainterEnrichment): Promise<SaveResult> {
-    return this.enrichment.savePainter(input);
+  saveArtist(input: ArtistEnrichment): Promise<SaveResult> {
+    return this.enrichment.saveArtist(input);
   }
 
   @Tool({
@@ -94,7 +94,7 @@ export class EnrichmentTools {
   @Tool({
     name: 'skip_enrichment',
     description:
-      'Gives back a painter or painting you can’t enrich reliably, with the reason: it is not offered again.',
+      'Gives back an artist or painting you can’t enrich reliably, with the reason: it is not offered again.',
     inputSchema: skipSchema,
   })
   async skip(input: SkipEnrichment): Promise<string> {

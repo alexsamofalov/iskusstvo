@@ -6,7 +6,7 @@ function deps() {
   return {
     lines,
     promptMock: prompt,
-    status: vi.fn().mockResolvedValue({ painters: { toDo: 3 } }),
+    status: vi.fn().mockResolvedValue({ artists: { toDo: 3 } }),
     prompt,
     unskip: vi.fn().mockResolvedValue(2),
     out: (text: string) => lines.push(text),
@@ -17,16 +17,16 @@ describe('enrich commands', () => {
   it('prints the status as JSON', async () => {
     const d = deps();
     await expect(runEnrichCommand('enrich:status', [], d)).resolves.toBe(0);
-    expect(JSON.parse(d.lines[0]!)).toEqual({ painters: { toDo: 3 } });
+    expect(JSON.parse(d.lines[0]!)).toEqual({ artists: { toDo: 3 } });
   });
 
   it('prints the prompt of a kind, and offers skipped ones again', async () => {
     const d = deps();
     await runEnrichCommand('enrich:prompt', ['painting'], d);
-    await runEnrichCommand('enrich:unskip', ['painter'], d);
+    await runEnrichCommand('enrich:unskip', ['artist'], d);
     expect(d.lines).toEqual([
       'enrich a painting',
-      '2 painters will be offered again.',
+      '2 artists will be offered again.',
     ]);
   });
 

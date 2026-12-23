@@ -4,7 +4,7 @@ export
 HOSTS := $(DOMAIN) api.$(DOMAIN) traefik.$(DOMAIN) mail.$(DOMAIN) s3.$(DOMAIN) s3-console.$(DOMAIN) grafana.$(DOMAIN) pgadmin.$(DOMAIN)
 CERTS := docker/traefik/certs
 
-.PHONY: help scaffold certs hosts dev up down logs ps reset migrate seed import import-audio import-book attach-image test test-int test-e2e test-all obs image enrich-painters enrich-paintings enrich-status night ssd
+.PHONY: help scaffold certs hosts dev up down logs ps reset migrate seed import import-audio import-book attach-image test test-int test-e2e test-all obs image enrich-artists enrich-paintings enrich-status night ssd
 
 help: ## Show this help
 	@grep -hE '^[a-z0-9-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  \033[36m%-10s\033[0m %s\n", $$1, $$2}'
@@ -101,8 +101,8 @@ ssd: ## Mount the external drive's disk image that holds S3 data (SSD_IMAGE in .
 	@test -e "$(SSD_IMAGE)" || { echo "$(SSD_IMAGE) not found: is the drive connected?"; exit 1; }
 	@test -d "$(S3_DATA_DIR)" && echo "Already mounted: $(S3_DATA_DIR)" || hdiutil attach "$(SSD_IMAGE)"
 
-enrich-painters: ## Step 3: enrich painters with a local Claude, one per run: make enrich-painters [count=1]
-	scripts/enrich.sh painter $(or $(count),1)
+enrich-artists: ## Step 3: enrich artists (painters, composers, writers) with a local Claude, one per run: make enrich-artists [count=1]
+	scripts/enrich.sh artist $(or $(count),1)
 
 enrich-paintings: ## Step 4: enrich paintings with a local Claude, one per run: make enrich-paintings [count=1]
 	scripts/enrich.sh painting $(or $(count),1)
@@ -110,7 +110,7 @@ enrich-paintings: ## Step 4: enrich paintings with a local Claude, one per run: 
 enrich-status: ## What is left to enrich
 	docker compose exec api pnpm -s cli enrich:status
 
-night: ## Enrich painters and paintings in turn until a time, Mac kept awake: make night [until=07:00]
+night: ## Enrich artists and paintings in turn until a time, Mac kept awake: make night [until=07:00]
 	scripts/night.sh $(or $(until),07:00)
 
 TEST_RUN = docker compose --progress quiet --profile test run --rm --build backend-test

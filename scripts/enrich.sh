@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
-# Enriches painters or paintings with a local Claude, one item per run:
-#   scripts/enrich.sh painter|painting [count]
+# Enriches artists or paintings with a local Claude, one item per run:
+#   scripts/enrich.sh artist|painting [count]
 # Needs the dev stack up (MCP_ENABLED=true on the api) and Claude Code signed in.
 set -uo pipefail
 . "$(dirname "$0")/enrich-lib.sh"
 
 kind="${1:-}"
 count="${2:-1}"
-case "$kind" in painter | painting) ;; *)
-  echo "Usage: $0 painter|painting [count]" >&2
+case "$kind" in artist | painting) ;; *)
+  echo "Usage: $0 artist|painting [count]" >&2
   exit 2
   ;;
 esac

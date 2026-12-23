@@ -14,7 +14,7 @@ import { EnrichmentModule } from '../enrichment/enrichment.module.js';
       name: 'iskusstvo',
       version: '1.0.0',
       instructions:
-        'Enrichment of the iskusstvo art catalog. Start from the enrich-painter or enrich-painting prompt: one item per run.',
+        'Enrichment of the iskusstvo art catalog. Start from an enrich-<kind> prompt (enrich-artist, enrich-painting…): one item per run.',
       include: [EnrichmentModule],
       path: 'mcp',
     }),

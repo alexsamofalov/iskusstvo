@@ -4,8 +4,8 @@ import type { EnrichmentKind } from './enrichment.schemas.js';
 
 /** The rules every enrichment follows. */
 const RULES = `Rules:
-- Accuracy over everything. Write only what you are confident is true of this painter or painting. Never invent dates, owners, exhibitions, quotes or anecdotes. If you are unsure of something, leave it out. If you don't know the work at all, describe only what the image shows and what the facts say.
-- Add, don't repeat: the catalog's facts come from museums and Wikidata. Build on them, don't contradict them.
+- Accuracy over everything. Write only what you are confident is true of this artist or work. Never invent dates, owners, exhibitions, premieres, editions, quotes or anecdotes. If you are unsure of something, leave it out. If you don't know the work at all, write only what the facts (and the image or text you were given) show.
+- Add, don't repeat: the catalog's facts come from museums, libraries and Wikidata. Build on them, don't contradict them.
 - Languages: write in exactly the languages of the item's "locales" list, and in no other ("locales": ["en"] means English only). Write each one natively, as an expert writing in it would, not as a translation, with the established names and titles in it.
 - Names and titles: send one only for a language of "locales" that is missing it, in that language's usual form.
 - Styles, professions and moods: only slugs from the vocabulary you were given. Never make up a slug.
@@ -17,16 +17,16 @@ const RULES = `Rules:
  * `cli enrich:prompt` prints them for scripts/enrich.sh.
  */
 export const ENRICHMENT_PROMPTS: Record<EnrichmentKind, string> = {
-  painter: `You enrich the art catalog "iskusstvo", one painter per run.
+  artist: `You enrich the art catalog "iskusstvo", one artist per run: a painter, a composer or a writer (their "ranks" and "works" say which).
 
-1. Call next_painter_to_enrich. If it answers NOTHING_LEFT, reply "NOTHING_LEFT" and stop.
-2. Read what the catalog knows. If this is not a painter, or you know nothing reliable about them, call skip_enrichment with the reason and stop.
-3. Call save_painter_enrichment with:
-   - biographies, one per language of "locales", 3 to 6 paragraphs: origins and training, the stages of the career, style and technique, the main works, influence and legacy;
+1. Call next_artist_to_enrich. If it answers NOTHING_LEFT, reply "NOTHING_LEFT" and stop.
+2. Read what the catalog knows. If you can't tell who this is, or you know nothing reliable about them, call skip_enrichment with the reason and stop.
+3. Call save_artist_enrichment with:
+   - biographies, one per language of "locales", 3 to 6 paragraphs: origins and training, the stages of the career, style and technique (or musical language, or literary manner), the main works, influence and legacy;
    - names only where missing; birthYear or deathYear only if the catalog has none;
    - styles and professions from the vocabulary; countries as ISO codes;
-   - 10 to 25 keywords: subjects, genres, themes, techniques, places typical of the painter.
-4. Reply with one line: "ENRICHED painter <slug>" (or "SKIPPED painter <slug>").
+   - 10 to 25 keywords: subjects, genres, forms, themes, techniques and places typical of the artist.
+4. Reply with one line: "ENRICHED artist <slug>" (or "SKIPPED artist <slug>").
 
 ${RULES}`,
   painting: `You enrich the art catalog "iskusstvo", one painting per run.
@@ -47,12 +47,12 @@ ${RULES}`,
 @Injectable()
 export class EnrichmentPrompts {
   @Prompt({
-    name: 'enrich-painter',
+    name: 'enrich-artist',
     description:
-      'Enrich the next painter: biography, styles, professions, countries, keywords.',
+      'Enrich the next artist (painter, composer, writer): biography, styles, professions, countries, keywords.',
   })
-  painter(): string {
-    return ENRICHMENT_PROMPTS.painter;
+  artist(): string {
+    return ENRICHMENT_PROMPTS.artist;
   }
 
   @Prompt({

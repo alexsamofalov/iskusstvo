@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Enriches through the night: painters and paintings in turn, one item per Claude run, with a
+# Enriches through the night: artists and paintings in turn, one item per Claude run, with a
 # pause between runs so usage limits aren't hit, until a time or until nothing is left.
 #   scripts/night.sh [until=07:00]
 # ENRICH_INTERVAL seconds between runs (20); ENRICH_BACKOFF seconds to wait after a usage limit
@@ -30,19 +30,19 @@ log="$ROOT/logs/night-$(date +%F).log"
 say() { printf '%s %s\n' "$(date '+%H:%M:%S')" "$*" | tee -a "$log"; }
 
 # Bash 3.2 (macOS) has no maps: one variable per kind.
-prompt_painter="$(enrich_prompt painter)" &&
+prompt_artist="$(enrich_prompt artist)" &&
   prompt_painting="$(enrich_prompt painting)" || {
   say "Could not read the prompts: is the stack up?"
   exit 1
 }
-kinds=(painter painting)
+kinds=(artist painting)
 wait_s=$backoff
 say "Enriching until $(date -r "$end" '+%a %H:%M'), a run every ${interval}s. Log: $log"
 
 turn=0
 while [ "${#kinds[@]}" -gt 0 ] && [ "$(date +%s)" -lt "$end" ]; do
   kind="${kinds[$((turn % ${#kinds[@]}))]}"
-  if [ "$kind" = painter ]; then prompt="$prompt_painter"; else prompt="$prompt_painting"; fi
+  if [ "$kind" = artist ]; then prompt="$prompt_artist"; else prompt="$prompt_painting"; fi
   line="$(enrich_once "$prompt")"
   result=$?
   case $result in

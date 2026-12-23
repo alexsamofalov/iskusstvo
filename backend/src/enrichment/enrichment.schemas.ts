@@ -28,10 +28,10 @@ const keywordNames = z
     'The keyword in each language of "locales", English required: {"en": "sunflower"}',
   );
 
-export const painterEnrichmentSchema = z.object({
-  id: z.uuid().describe('The painter id from next_painter_to_enrich'),
+export const artistEnrichmentSchema = z.object({
+  id: z.uuid().describe('The artist id from next_artist_to_enrich'),
   names: texts(
-    'The painter’s name, only for languages it is missing in',
+    'The artist’s name, only for languages it is missing in',
     1,
     200,
   ).optional(),
@@ -58,14 +58,16 @@ export const painterEnrichmentSchema = z.object({
     .array(z.string().regex(/^[A-Z]{2}$/))
     .max(5)
     .optional()
-    .describe('Countries the painter belongs to, ISO 3166-1 alpha-2 (NL, FR)'),
+    .describe('Countries the artist belongs to, ISO 3166-1 alpha-2 (NL, FR)'),
   keywords: z
     .array(keywordNames)
     .max(30)
     .optional()
-    .describe('Themes, subjects, techniques and ideas typical of the painter'),
+    .describe(
+      'Themes, subjects, forms, techniques and ideas typical of the artist',
+    ),
 });
-export type PainterEnrichment = z.infer<typeof painterEnrichmentSchema>;
+export type ArtistEnrichment = z.infer<typeof artistEnrichmentSchema>;
 
 export const paintingEnrichmentSchema = z.object({
   id: z.uuid().describe('The painting id from next_painting_to_enrich'),
@@ -118,7 +120,7 @@ export const paintingEnrichmentSchema = z.object({
 });
 export type PaintingEnrichment = z.infer<typeof paintingEnrichmentSchema>;
 
-export const ENRICHMENT_KINDS = ['painter', 'painting'] as const;
+export const ENRICHMENT_KINDS = ['artist', 'painting'] as const;
 export type EnrichmentKind = (typeof ENRICHMENT_KINDS)[number];
 
 export const skipSchema = z.object({
