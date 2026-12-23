@@ -325,18 +325,21 @@ A full scrape stores tens of gigabytes of images (originals up to 5 MB each, plu
 
 ## Enriching with Claude (steps 3 and 4)
 
-A local Claude Code adds what the sources lack: biographies, painting descriptions written from the image, keywords, moods, styles, professions, countries, and names and titles in missing languages. It works through the app's MCP server, one item per run, so a run is short and usage is spread out.
+A local Claude Code adds what the sources lack: biographies of painters, composers and writers, descriptions of paintings (written from the image), novels, poems and pieces of music, keywords, moods, styles, professions, countries, and missing names and titles. It works through the app's MCP server, one item per run, so a run is short and usage is spread out.
 
 ```bash
 make enrich-status                      # what is left: to do, enriched, claimed, skipped
 make enrich-artists count=5             # step 3: five artists (painters, composers, writers), the best-ranked first
 make enrich-paintings count=5           # step 4: five paintings (only those whose image is ready)
+make enrich-novels count=5              # five novels, their writers' best-ranked first
+make enrich-poems count=5               # five poems (a poem's text is shown when the catalog has it)
+make enrich-tracks count=5              # five pieces of music, their composers' best-ranked first
 make night until=07:00                  # both in turn until 07:00, the Mac kept awake
 ```
 
 - **Needs:** the dev stack up, and Claude Code installed and signed in (`claude`). Night mode uses your Claude plan's limits, shared with your interactive sessions.
-- **MCP server** (`backend/src/mcp/`, `backend/src/enrichment/`): Streamable HTTP at `https://api.<domain>/mcp`. It has no auth, so the api serves it only with `MCP_ENABLED=true`, which only `compose.yaml` sets. Never set it in production. Tools: `enrichment_status`, `next_artist_to_enrich`, `save_artist_enrichment`, `next_painting_to_enrich` (the facts and the image, 800 px JPEG), `save_painting_enrichment`, `skip_enrichment`. Prompts: `enrich-artist` and `enrich-painting`, the instructions a run starts with (`cli enrich:prompt` prints them).
-- **A run** (`scripts/enrich.sh`): `claude -p` with only the six enrichment tools (no shell, files or web), from a temp folder. It trusts mkcert's CA through `NODE_EXTRA_CA_CERTS`. `ENRICH_MODEL` picks a model.
+- **MCP server** (`backend/src/mcp/`, `backend/src/enrichment/`): Streamable HTTP at `https://api.<domain>/mcp`. It has no auth, so the api serves it only with `MCP_ENABLED=true`, which only `compose.yaml` sets. Never set it in production. Tools: `enrichment_status`, `skip_enrichment`, and `next_<kind>_to_enrich` / `save_<kind>_enrichment` for each kind: `artist`, `painting` (the facts and the image, 800 px JPEG), `novel`, `poem` (with its text, English if the catalog has it, up to 4,000 characters), `track` (with its album, genres and length). Prompts: `enrich-<kind>`, the instructions a run starts with (`cli enrich:prompt <kind>` prints them).
+- **A run** (`scripts/enrich.sh <kind>`): `claude -p` with only the enrichment tools (no shell, files or web), from a temp folder. It trusts mkcert's CA through `NODE_EXTRA_CA_CERTS`. `ENRICH_MODEL` picks a model.
 - **Claims:** taking an item claims it for 10 minutes, so parallel runs never take the same one, and a crashed run's claim runs out. An item Claude can't enrich reliably is skipped with a reason; `docker compose exec api pnpm cli enrich:unskip artist` offers the skipped ones again.
 - **Languages:** texts, names and keywords are written only in `ENRICH_LOCALES` (default `en`; `ENRICH_LOCALES=en,ru` adds Russian). Each item lists them as `locales`, and a save ignores any other language.
 - **What a save may change:** it only adds.

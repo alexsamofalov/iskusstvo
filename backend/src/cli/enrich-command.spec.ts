@@ -33,7 +33,7 @@ describe('enrich commands', () => {
   it('refuses an unknown kind', async () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     const d = deps();
-    await expect(runEnrichCommand('enrich:prompt', ['poem'], d)).resolves.toBe(
+    await expect(runEnrichCommand('enrich:prompt', ['opera'], d)).resolves.toBe(
       2,
     );
     expect(error).toHaveBeenCalled();

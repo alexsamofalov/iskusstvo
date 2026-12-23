@@ -41,6 +41,42 @@ ${RULES}`,
 4. Reply with one line: "ENRICHED painting <slug>" (or "SKIPPED painting <slug>").
 
 ${RULES}`,
+  novel: `You enrich the art catalog "iskusstvo", one novel per run.
+
+1. Call next_novel_to_enrich. If it answers NOTHING_LEFT, reply "NOTHING_LEFT" and stop.
+2. Read the facts: titles, author, years, original language. If you can't tell which novel this is, or you know nothing reliable about it, call skip_enrichment with the reason and stop.
+3. Call save_novel_enrichment with:
+   - descriptions, one per language of "locales", 2 to 4 paragraphs: what it is about (the premise and main characters, without giving the ending away), its themes, its form and style, how it was written and received, and its place in the author's work and in literature;
+   - titles only where missing (the established title in that language); years only if the catalog has none;
+   - moods (1 to 3) and styles (literary movements) from the vocabulary;
+   - 15 to 30 keywords with weights: the genre and main themes (8 to 10), settings, periods and kinds of characters (4 to 7), motifs and devices (1 to 3).
+4. Reply with one line: "ENRICHED novel <slug>" (or "SKIPPED novel <slug>").
+
+${RULES}`,
+  poem: `You enrich the art catalog "iskusstvo", one poem (or poetry collection) per run.
+
+1. Call next_poem_to_enrich. If it answers NOTHING_LEFT, reply "NOTHING_LEFT" and stop.
+2. Read the facts, and the poem's text when it is given. If you can't tell which poem this is and there is no text, or the text is clearly not a poem, call skip_enrichment with the reason and stop.
+3. Call save_poem_enrichment with:
+   - descriptions, one per language of "locales", 1 to 3 paragraphs: what it is about, its form (metre, stanza, rhyme where you can tell), its imagery and tone, and its history and place in the poet's work where you know them. Quote at most a line;
+   - titles only where missing; years only if the catalog has none;
+   - moods (1 to 3) and styles (literary movements) from the vocabulary;
+   - 10 to 25 keywords with weights: the form and main themes (8 to 10), images and subjects (4 to 7), devices and details (1 to 3).
+4. Reply with one line: "ENRICHED poem <slug>" (or "SKIPPED poem <slug>").
+
+${RULES}`,
+  track: `You enrich the art catalog "iskusstvo", one piece of music per run: a recording of a classical work, or of one movement of it.
+
+1. Call next_track_to_enrich. If it answers NOTHING_LEFT, reply "NOTHING_LEFT" and stop.
+2. Read the facts: title, composer, album, genres, length. If you can't tell which piece this is, call skip_enrichment with the reason and stop.
+3. Call save_track_enrichment with:
+   - descriptions, one per language of "locales", 1 to 3 paragraphs about the work (or the movement) that is played: its form, key and instrumentation where you know them, its character, when and why it was written, and its place in the composer's work. Say nothing about this particular performance unless the facts tell it;
+   - titles only where missing; years (when it was composed) only if the catalog has none;
+   - moods (1 to 3) and styles (musical periods) from the vocabulary;
+   - 10 to 25 keywords with weights: the form and genre (8 to 10), instruments, character and tempo (4 to 7), associations and details (1 to 3).
+4. Reply with one line: "ENRICHED track <slug>" (or "SKIPPED track <slug>").
+
+${RULES}`,
 };
 
 /** The MCP prompts: a client starts a run from one of them. */
@@ -62,5 +98,30 @@ export class EnrichmentPrompts {
   })
   painting(): string {
     return ENRICHMENT_PROMPTS.painting;
+  }
+
+  @Prompt({
+    name: 'enrich-novel',
+    description: 'Enrich the next novel: description, keywords, moods, styles.',
+  })
+  novel(): string {
+    return ENRICHMENT_PROMPTS.novel;
+  }
+
+  @Prompt({
+    name: 'enrich-poem',
+    description: 'Enrich the next poem: description, keywords, moods, styles.',
+  })
+  poem(): string {
+    return ENRICHMENT_PROMPTS.poem;
+  }
+
+  @Prompt({
+    name: 'enrich-track',
+    description:
+      'Enrich the next piece of music: description, keywords, moods, styles.',
+  })
+  track(): string {
+    return ENRICHMENT_PROMPTS.track;
   }
 }

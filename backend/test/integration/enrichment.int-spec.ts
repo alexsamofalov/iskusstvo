@@ -79,6 +79,9 @@ describe('Enrichment (Postgres, S3, MCP)', () => {
         skipped: 0,
         waitingForImage: 3,
       },
+      novels: { toDo: 0, enriched: 0, claimed: 0, skipped: 0 },
+      poems: { toDo: 0, enriched: 0, claimed: 0, skipped: 0 },
+      tracks: { toDo: 0, enriched: 0, claimed: 0, skipped: 0 },
     });
   });
 
@@ -376,9 +379,15 @@ describe('Enrichment (Postgres, S3, MCP)', () => {
         expect(tools).toEqual([
           'enrichment_status',
           'next_artist_to_enrich',
+          'next_novel_to_enrich',
           'next_painting_to_enrich',
+          'next_poem_to_enrich',
+          'next_track_to_enrich',
           'save_artist_enrichment',
+          'save_novel_enrichment',
           'save_painting_enrichment',
+          'save_poem_enrichment',
+          'save_track_enrichment',
           'skip_enrichment',
         ]);
         const prompt = await client.getPrompt({ name: 'enrich-painting' });

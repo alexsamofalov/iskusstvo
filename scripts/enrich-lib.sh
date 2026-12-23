@@ -7,7 +7,12 @@ DOMAIN="${DOMAIN:-iskusstvo.test}"
 MCP_URL="${MCP_URL:-https://api.$DOMAIN/mcp}"
 
 # The only tools a run gets: the enrichment tools (no shell, no files, no web).
-ENRICH_TOOLS="mcp__iskusstvo__enrichment_status,mcp__iskusstvo__next_artist_to_enrich,mcp__iskusstvo__save_artist_enrichment,mcp__iskusstvo__next_painting_to_enrich,mcp__iskusstvo__save_painting_enrichment,mcp__iskusstvo__skip_enrichment"
+# Every kind of item a run can enrich.
+ENRICH_ALL_KINDS="artist painting novel poem track"
+ENRICH_TOOLS="mcp__iskusstvo__enrichment_status,mcp__iskusstvo__skip_enrichment"
+for k in $ENRICH_ALL_KINDS; do
+  ENRICH_TOOLS="$ENRICH_TOOLS,mcp__iskusstvo__next_${k}_to_enrich,mcp__iskusstvo__save_${k}_enrichment"
+done
 
 # Claude Code runs on Node, which doesn't read the macOS keychain: trust mkcert's CA for the
 # local https://api.<domain>.
@@ -38,7 +43,7 @@ limit_reset_epoch() {
   echo "$at"
 }
 
-# The instructions of a kind (artist | painting), from the app.
+# The instructions of a kind (artist, painting, novel, poem, track), from the app.
 enrich_prompt() {
   (cd "$ROOT" && docker compose exec -T api pnpm -s cli enrich:prompt "$1" 2>/dev/null)
 }
