@@ -1,10 +1,12 @@
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import { CoreModule } from '../../src/core.module.js';
 import {
   enrichments,
+  keywords,
   musicTrackTranslations,
+  novelKeywords,
   novelMoods,
   novels,
   novelSources,
@@ -168,6 +170,26 @@ describe('Enrichment of novels, poems and music (Postgres)', () => {
       .where(eq(novelSources.ownerId, id));
     expect(sources.map((s) => s.source)).toContain('claude');
     expect((await enrichment.status()).novels.enriched).toBe(1);
+  });
+
+  it('takes off a keyword it sent before, never one a source gave', async () => {
+    const id = literature.novels.warAndPeace.id;
+    const result = await enrichment.saveWork('novel', {
+      id,
+      removeKeywords: ['napoleonic-wars', 'sea', 'nope'],
+    });
+    expect(result.saved).toEqual(['removed keyword napoleonic-wars']);
+    expect(result.ignored).toEqual([
+      'removeKeywords sea: a source gave it, it stays',
+      'removeKeywords nope: not on this item',
+    ]);
+    const left = await db()
+      .select({ en: sql<string>`${keywords.names} ->> 'en'` })
+      .from(novelKeywords)
+      .innerJoin(keywords, eq(keywords.id, novelKeywords.targetId))
+      .where(eq(novelKeywords.ownerId, id));
+    expect(left.map((k) => k.en)).toContain('Sea');
+    expect(left.map((k) => k.en)).not.toContain('napoleonic wars');
   });
 
   it('describes a piece of music, keeping what a person wrote', async () => {

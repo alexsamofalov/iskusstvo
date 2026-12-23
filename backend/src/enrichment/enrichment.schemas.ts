@@ -144,6 +144,13 @@ export const workEnrichmentSchema = (kind: WorkKind) =>
           ? 'Objects, people, places, themes, symbols, colours, techniques, the genre'
           : 'Themes, subjects, people, places, forms, techniques, the genre',
       ),
+    removeKeywords: z
+      .array(z.string().trim().min(1).max(80))
+      .max(10)
+      .optional()
+      .describe(
+        'English names of keywords you saved earlier for this item that are wrong: they are taken off. Keywords a source gave stay.',
+      ),
   });
 export type WorkEnrichment = z.infer<ReturnType<typeof workEnrichmentSchema>>;
 

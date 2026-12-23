@@ -41,6 +41,7 @@ import {
 import type { Env } from '../config/env.js';
 import { CatalogLocales } from '../scraping/catalog-locales.js';
 import { TermsWriter } from '../scraping/ingest/terms.writer.js';
+import { slugify } from '../scraping/slug.js';
 import { PUBLIC_DISK } from '../storage/storage.config.js';
 import type {
   ArtistEnrichment,
@@ -752,6 +753,13 @@ export class EnrichmentService {
         'moods',
         result,
       );
+      await this.removeKeywords(
+        tx,
+        kind,
+        input.id,
+        input.removeKeywords,
+        result,
+      );
       for (const k of input.keywords ?? []) {
         const targetId = await this.terms.ensure(tx, 'keywords', {
           names: inLocales(k.names, locales) as { en: string },
@@ -772,6 +780,68 @@ export class EnrichmentService {
       await this.record(tx, kind, input.id, input);
     });
     return result;
+  }
+
+  /**
+   * Takes off keywords an earlier AI save of this item sent and the run now finds wrong. The
+   * links don't say who made them, so a keyword counts as AI's when an earlier save sent it with
+   * the weight the link has: a source's weight is never overwritten, so a source's keyword keeps
+   * its own weight and stays.
+   */
+  private async removeKeywords(
+    tx: DbExecutor,
+    kind: WorkKind,
+    id: string,
+    names: string[] | undefined,
+    result: SaveResult,
+  ): Promise<void> {
+    if (!names?.length) return;
+    const t = workTables(kind);
+    const sent = await tx
+      .select({
+        keywords: sql<
+          { names: Texts; weight: number }[] | null
+        >`${enrichments.payload} -> 'keywords'`,
+      })
+      .from(enrichments)
+      .where(eq(t.enrichmentOwner, id));
+    for (const name of names) {
+      const weights = new Set(
+        sent.flatMap((s) =>
+          (s.keywords ?? [])
+            .filter((k) => slugify(k.names?.en ?? '') === slugify(name))
+            .map((k) => k.weight),
+        ),
+      );
+      const [link] = await tx
+        .select({ targetId: t.keywords.targetId, weight: t.keywords.weight })
+        .from(t.keywords)
+        .innerJoin(keywords, eq(keywords.id, t.keywords.targetId))
+        .where(
+          and(
+            eq(t.keywords.ownerId, id),
+            // By slug, as a save finds keywords: "still-life" is "still life".
+            eq(keywords.slug, slugify(name)),
+          ),
+        );
+      if (!link)
+        result.ignored.push(`removeKeywords ${name}: not on this item`);
+      else if (!weights.has(link.weight))
+        result.ignored.push(
+          `removeKeywords ${name}: a source gave it, it stays`,
+        );
+      else {
+        await tx
+          .delete(t.keywords)
+          .where(
+            and(
+              eq(t.keywords.ownerId, id),
+              eq(t.keywords.targetId, link.targetId),
+            ),
+          );
+        result.saved.push(`removed keyword ${name}`);
+      }
+    }
   }
 
   /** Keeps the save in `enrichments`, and gives the item a `claude` source. */
