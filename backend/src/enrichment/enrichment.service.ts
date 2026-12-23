@@ -1,4 +1,5 @@
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { InjectDisk, type StorageDisk } from '@nestjs/storage';
 import { and, asc, eq, inArray, isNotNull, sql } from 'drizzle-orm';
 import sharp from 'sharp';
@@ -28,6 +29,7 @@ import {
   professions,
   styles,
 } from '../db/schema/index.js';
+import type { Env } from '../config/env.js';
 import { CatalogLocales } from '../scraping/catalog-locales.js';
 import { TermsWriter } from '../scraping/ingest/terms.writer.js';
 import { PUBLIC_DISK } from '../storage/storage.config.js';
@@ -138,7 +140,14 @@ export class EnrichmentService {
     private readonly terms: TermsWriter,
     private readonly locales: CatalogLocales,
     @InjectDisk(PUBLIC_DISK) private readonly disk: StorageDisk,
+    private readonly config: ConfigService<Env, true>,
   ) {}
+
+  /** The catalog languages AI writes in: ENRICH_LOCALES (English by default). */
+  async writeLocales(): Promise<string[]> {
+    const wanted = this.config.get('ENRICH_LOCALES', { infer: true });
+    return (await this.locales.list()).filter((l) => wanted.includes(l));
+  }
 
   async status(): Promise<EnrichmentStatus> {
     const counts = (
@@ -251,7 +260,7 @@ export class EnrichmentService {
       keywords: keywordRows.map((k) => k.names.en),
       sources: sourceRows,
       paintings: works.map((w) => w.name),
-      locales: await this.locales.list(),
+      locales: await this.writeLocales(),
       vocabulary: {
         styles: await this.choices(styles),
         professions: await this.choices(professions),
@@ -261,7 +270,7 @@ export class EnrichmentService {
 
   async savePainter(input: PainterEnrichment): Promise<SaveResult> {
     const result: SaveResult = { saved: [], ignored: [] };
-    const locales = new Set(await this.locales.list());
+    const locales = new Set(await this.writeLocales());
     await this.db.transaction(async (tx) => {
       const [row] = await tx
         .select({ birthYear: artists.birthYear, deathYear: artists.deathYear })
@@ -313,7 +322,7 @@ export class EnrichmentService {
         result,
       );
       for (const iso of input.countries ?? []) {
-        const names = countryNames(iso, locales);
+        const names = countryNames(iso, new Set(await this.locales.list()));
         if (!names) {
           result.ignored.push(`country ${iso}: not a country code`);
           continue;
@@ -467,7 +476,7 @@ export class EnrichmentService {
         .sort((a, b) => b.weight - a.weight),
       sources: sourceRows,
       credit: row.credit,
-      locales: await this.locales.list(),
+      locales: await this.writeLocales(),
       vocabulary: {
         styles: await this.choices(styles),
         moods: await this.choices(moods),
@@ -492,7 +501,7 @@ export class EnrichmentService {
 
   async savePainting(input: PaintingEnrichment): Promise<SaveResult> {
     const result: SaveResult = { saved: [], ignored: [] };
-    const locales = new Set(await this.locales.list());
+    const locales = new Set(await this.writeLocales());
     await this.db.transaction(async (tx) => {
       const [row] = await tx
         .select({ yearFrom: paintings.yearFrom })
@@ -628,7 +637,9 @@ export class EnrichmentService {
     for (const [locale, name] of Object.entries(names ?? {})) {
       if (!name) continue;
       if (!locales.has(locale))
-        result.ignored.push(`${nameKey}.${locale}: not a catalog language`);
+        result.ignored.push(
+          `${nameKey}.${locale}: not a language enrichment writes in`,
+        );
       else if (have.has(locale))
         result.ignored.push(`${nameKey}.${locale}: the catalog has one`);
       else {
@@ -644,7 +655,9 @@ export class EnrichmentService {
       if (!text) continue;
       const current = have.get(locale);
       if (!locales.has(locale))
-        result.ignored.push(`${textKey}.${locale}: not a catalog language`);
+        result.ignored.push(
+          `${textKey}.${locale}: not a language enrichment writes in`,
+        );
       else if (!current)
         result.ignored.push(
           `${textKey}.${locale}: no ${nameKey} in that language; send one too`,

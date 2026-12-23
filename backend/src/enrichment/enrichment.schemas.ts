@@ -12,18 +12,20 @@ const locale = z
 const year = z.number().int().min(-3000).max(2100);
 const slug = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
 
-/** Texts by catalog language; English and Russian are asked for, others welcome. */
+/** Texts by language: those of the item's "locales" list (ENRICH_LOCALES). */
 const texts = (what: string, min: number, max: number) =>
   z
     .record(locale, z.string().trim().min(min).max(max))
-    .describe(`${what}, by catalog language code ({"en": "…", "ru": "…"})`);
+    .describe(
+      `${what}, by language code of the item's "locales" ({"en": "…"})`,
+    );
 
 /** A keyword in several languages: English is required, it is the keyword's identity. */
 const keywordNames = z
   .record(locale, z.string().trim().min(1).max(80))
   .refine((n) => !!n.en, 'an English name ("en") is required')
   .describe(
-    'The keyword in each language, English required: {"en": "sunflower", "ru": "подсолнух"}',
+    'The keyword in each language of "locales", English required: {"en": "sunflower"}',
   );
 
 export const painterEnrichmentSchema = z.object({

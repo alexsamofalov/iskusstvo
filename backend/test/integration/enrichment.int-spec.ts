@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { Storage } from '@nestjs/storage';
@@ -30,6 +31,11 @@ import { seedCatalog } from '../helpers/catalog.js';
 import { getDb, resetState } from '../helpers/services.js';
 
 const LONG = (what: string) => `${what} `.repeat(40).trim();
+
+// The tests write Russian and Dutch too; the default is English only.
+vi.hoisted(() => {
+  process.env.ENRICH_LOCALES = 'en,nl,ru';
+});
 
 describe('Enrichment (Postgres, S3, MCP)', () => {
   let app: INestApplication;
@@ -143,7 +149,7 @@ describe('Enrichment (Postgres, S3, MCP)', () => {
     expect(result.ignored).toEqual(
       expect.arrayContaining([
         'names.en: the catalog has one',
-        'biographies.de: not a catalog language',
+        'biographies.de: not a language enrichment writes in',
         'birthYear: the catalog has one',
         'styles not in the vocabulary: made-up',
         'country XX: not a country code',
