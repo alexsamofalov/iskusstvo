@@ -11,7 +11,8 @@ const RULES = `Rules:
 - Names and titles: send one only for a language of "locales" that is missing it, in that language's usual form.
 - Styles, professions and moods: only slugs from the vocabulary you were given. Never make up a slug.
 - Keywords: a name in each language of "locales", English always. Use short, lower-case nouns ("sunflower", "self-portrait", "chiaroscuro"); proper names keep their capitals.
-- After saving, read "ignored". If it shows a mistake you can fix (a wrong slug, a missing name), save once more with only the fix. Then stop.`;
+- Before saving, reread your texts once for wrong facts, typos and clumsy phrases.
+- After saving, read "ignored". If it shows a mistake you can fix (a wrong slug, a missing name), save once more with only the fix. If you notice an error in a text you saved, save that text again, corrected: your own text is replaced. Then stop.`;
 
 /**
  * What a scheduled run is told, one item per run: the MCP prompts serve them, and
