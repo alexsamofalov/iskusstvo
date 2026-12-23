@@ -33,17 +33,25 @@ printf '{"mcpServers":{"iskusstvo":{"type":"http","url":"%s"}}}\n' "$MCP_URL" >"
 # (America/Los_Angeles) · out of usage credits", "usage limit reached"…
 LIMIT_PATTERN="hit your .*limit|usage limit|limit reached|out of usage|usage credits|rate.limit"
 
-# When a usage limit message says the limit resets ("resets 1:40am (America/Los_Angeles)"), as
-# epoch seconds; nothing when it doesn't say.
+# When a usage limit message says the limit resets, as epoch seconds; nothing when it doesn't say.
+# A 5-hour limit names a time ("resets 1:40am (America/Los_Angeles)"), a weekly one a day too
+# ("resets Dec 24 at 1am (America/Los_Angeles)").
 limit_reset_epoch() {
-  local when zone today at
-  when="$(printf '%s' "$1" | grep -oiE 'resets [0-9]{1,2}(:[0-9]{2})? ?[ap]m' | head -1 | sed -E 's/resets //I; s/ //g')"
+  local when day zone at
+  when="$(printf '%s' "$1" | grep -oiE 'resets ([A-Z][a-z]{2} [0-9]{1,2} at )?[0-9]{1,2}(:[0-9]{2})? ?[ap]m' | head -1 | sed -E 's/resets //I')"
   [ -n "$when" ] || return 0
   zone="$(printf '%s' "$1" | grep -oE '\([A-Za-z_]+/[A-Za-z_/]+\)' | head -1 | tr -d '()')"
+  day="$(printf '%s' "$when" | grep -oE '^[A-Z][a-z]{2} [0-9]{1,2}')"
+  when="$(printf '%s' "${when##* }" | tr -d ' ' | tr 'a-z' 'A-Z')"
   case "$when" in *:*) ;; *) when="${when%??}:00${when: -2}" ;; esac
-  today="$(TZ="${zone:-$TZ}" date +%F)"
-  at="$(TZ="${zone:-$TZ}" date -j -f '%Y-%m-%d %I:%M%p' "$today $(printf '%s' "$when" | tr 'a-z' 'A-Z')" +%s 2>/dev/null)" || return 0
-  [ "$at" -le "$(date +%s)" ] && at=$((at + 86400))
+  if [ -n "$day" ]; then
+    at="$(TZ="${zone:-$TZ}" date -j -f '%Y %b %d %I:%M%p' "$(date +%Y) $day $when" +%s 2>/dev/null)" || return 0
+    # "Jan 2" seen in late December is next year.
+    [ "$at" -le "$(date +%s)" ] && at="$(TZ="${zone:-$TZ}" date -j -f '%Y %b %d %I:%M%p' "$(($(date +%Y) + 1)) $day $when" +%s)"
+  else
+    at="$(TZ="${zone:-$TZ}" date -j -f '%Y-%m-%d %I:%M%p' "$(TZ="${zone:-$TZ}" date +%F) $when" +%s 2>/dev/null)" || return 0
+    [ "$at" -le "$(date +%s)" ] && at=$((at + 86400))
+  fi
   echo "$at"
 }
 
@@ -73,7 +81,8 @@ enrich_once() {
   if printf '%s' "$out" | grep -qiE "$LIMIT_PATTERN"; then
     return 4
   fi
-  if printf '%s' "$out" | grep -q 'NOTHING_LEFT'; then return 3; fi
+  # Only a last line of NOTHING_LEFT: a run that failed may mention the word in passing.
+  if printf '%s\n' "$out" | grep -v '^\s*$' | tail -1 | grep -qE '^"?NOTHING_LEFT'; then return 3; fi
   if [ "$code" -eq 0 ] && printf '%s' "$out" | grep -qE '^(ENRICHED|SKIPPED) '; then return 0; fi
   return 1
 }
