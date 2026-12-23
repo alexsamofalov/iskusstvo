@@ -119,7 +119,7 @@ enrich-tracks: ## Enrich pieces of music with a local Claude, one per run: make 
 enrich-status: ## What is left to enrich
 	docker compose exec api pnpm -s cli enrich:status
 
-night: ## Enrich artists and paintings in turn until a time, Mac kept awake: make night [until=07:00]
+night: ## Enrich every kind in turn until a time (or none), Mac kept awake: make night [until=07:00|none]
 	scripts/night.sh $(or $(until),07:00)
 
 TEST_RUN = docker compose --progress quiet --profile test run --rm --build backend-test

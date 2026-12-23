@@ -14,6 +14,10 @@ for k in $ENRICH_ALL_KINDS; do
   ENRICH_TOOLS="$ENRICH_TOOLS,mcp__iskusstvo__next_${k}_to_enrich,mcp__iskusstvo__save_${k}_enrichment"
 done
 
+# An artist's facts carry the whole style and profession vocabulary: let them come inline, not
+# as a file the run has no tool to read.
+export MAX_MCP_OUTPUT_TOKENS="${MAX_MCP_OUTPUT_TOKENS:-60000}"
+
 # Claude Code runs on Node, which doesn't read the macOS keychain: trust mkcert's CA for the
 # local https://api.<domain>.
 if [ -z "${NODE_EXTRA_CA_CERTS:-}" ] && command -v mkcert >/dev/null; then
@@ -48,15 +52,23 @@ enrich_prompt() {
   (cd "$ROOT" && docker compose exec -T api pnpm -s cli enrich:prompt "$1" 2>/dev/null)
 }
 
-# One run with a prompt. Prints Claude's last line. Returns:
+# The model for a kind: ENRICH_MODEL_<kind> (ENRICH_MODEL_painting=haiku), else ENRICH_MODEL, else
+# Claude Code's default.
+enrich_model() {
+  local var="ENRICH_MODEL_$1"
+  printf '%s' "${!var:-${ENRICH_MODEL:-}}"
+}
+
+# One run with a prompt, for a kind. Prints Claude's last line. Returns:
 #   0 enriched or skipped an item; 3 nothing left; 4 a usage limit; 1 anything else.
 enrich_once() {
-  local prompt="$1" out code=0
+  local prompt="$1" model out code=0
+  model="$(enrich_model "${2:-}")"
   out="$(cd "$ENRICH_DIR" && claude -p "$prompt" \
     --mcp-config "$ENRICH_DIR/mcp.json" --strict-mcp-config \
     --tools "" --allowedTools "$ENRICH_TOOLS" \
     --no-session-persistence --output-format text \
-    ${ENRICH_MODEL:+--model "$ENRICH_MODEL"} 2>&1)" || code=$?
+    ${model:+--model "$model"} 2>&1)" || code=$?
   printf '%s\n' "$out" | grep -v '^\s*$' | tail -1
   if printf '%s' "$out" | grep -qiE "$LIMIT_PATTERN"; then
     return 4

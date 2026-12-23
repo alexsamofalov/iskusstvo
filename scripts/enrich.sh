@@ -17,7 +17,7 @@ esac
 
 prompt="$(enrich_prompt "$kind")" || { echo "Could not read the prompt: is the stack up?" >&2; exit 1; }
 for ((i = 1; i <= count; i++)); do
-  enrich_once "$prompt"
+  enrich_once "$prompt" "$kind"
   case $? in
   3) echo "Nothing left to enrich."; exit 0 ;;
   4)
