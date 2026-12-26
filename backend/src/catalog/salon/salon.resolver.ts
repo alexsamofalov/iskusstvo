@@ -1,10 +1,13 @@
-import { Args, Query, Resolver } from '@nestjs/graphql';
+import { Args, Int, Query, Resolver } from '@nestjs/graphql';
+import { toArtistModel } from '../artists/artist.mapper.js';
+import type { ArtistModel } from '../artists/artist.model.js';
+import { ArtistsRepository } from '../artists/artists.repository.js';
 import { toWorkModel } from '../literature/literature.mapper.js';
 import { LiteratureRepository } from '../literature/literature.repository.js';
 import { toTrackModel } from '../music/music-track.mapper.js';
 import { MusicRepository } from '../music/music.repository.js';
 import { toPaintingModel } from '../paintings/painting.mapper.js';
-import type { PaintingModel } from '../paintings/painting.model.js';
+import { PaintingModel } from '../paintings/painting.model.js';
 import { PaintingsRepository } from '../paintings/paintings.repository.js';
 import {
   badInput,
@@ -12,7 +15,8 @@ import {
   LOCALE_ARG,
 } from '../shared/graphql/catalog.args.js';
 import { toTermModel } from '../shared/graphql/common.mapper.js';
-import { PairingModel, SalonModel } from './salon.model.js';
+import { ListeningModel, PairingModel, SalonModel } from './salon.model.js';
+import type { MusicTrackModel } from '../music/music-track.model.js';
 import { SalonRepository } from './salon.repository.js';
 
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -24,6 +28,7 @@ export class SalonResolver {
     private readonly paintings: PaintingsRepository,
     private readonly music: MusicRepository,
     private readonly literature: LiteratureRepository,
+    private readonly artists: ArtistsRepository,
   ) {}
 
   @Query(() => SalonModel, {
@@ -84,6 +89,71 @@ export class SalonResolver {
       track: await this.track(pairing.track, locale),
       poem: await this.work('poem', pairing.poem, locale),
     };
+  }
+
+  @Query(() => ListeningModel, {
+    description: 'Music to listen to, by mood and composer',
+  })
+  async listening(
+    @Args('mood', {
+      type: () => String,
+      nullable: true,
+      description: 'Mood slug',
+    })
+    mood: string | null,
+    @Args('composer', {
+      type: () => String,
+      nullable: true,
+      description: 'Artist slug: their pieces',
+    })
+    composer: string | null,
+    @Args('first', { type: () => Int, defaultValue: 30 }) first: number,
+    @Args('locale', LOCALE_ARG) locale: string,
+  ): Promise<ListeningModel> {
+    checkLocale(locale);
+    if (first < 1 || first > 100) badInput('first must be between 1 and 100');
+    const room = await this.picks.listening(
+      { mood: mood ?? undefined, composer: composer ?? undefined },
+      first,
+    );
+    const composers = await Promise.all(
+      room.composers.map(async (c) => ({
+        artist: await this.artist(c.slug, locale),
+        tracks: c.tracks,
+      })),
+    );
+    const tracks = await Promise.all(
+      room.tracks.map((s) => this.track(s, locale)),
+    );
+    return {
+      composers: composers.filter(
+        (c): c is { artist: ArtistModel; tracks: number } => c.artist !== null,
+      ),
+      moods: room.moods.map((m) => ({
+        mood: toTermModel(m, locale),
+        tracks: m.tracks,
+      })),
+      tracks: tracks.filter((t): t is MusicTrackModel => t !== null),
+      total: room.total,
+    };
+  }
+
+  @Query(() => PaintingModel, {
+    nullable: true,
+    description:
+      'A painting to look at while a piece plays, in a mood they share',
+  })
+  async paintingFor(
+    @Args('track', { description: 'Track slug' }) track: string,
+    @Args('locale', LOCALE_ARG) locale: string,
+  ): Promise<PaintingModel | null> {
+    checkLocale(locale);
+    return this.painting(await this.picks.paintingFor(track), locale);
+  }
+
+  private async artist(slug: string, locale: string) {
+    const row = await this.artists.findArtistBySlug(slug, locale);
+    return row ? toArtistModel(row, locale) : null;
   }
 
   private async painting(slug: string | undefined, locale: string) {

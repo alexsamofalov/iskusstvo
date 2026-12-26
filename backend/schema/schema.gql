@@ -428,6 +428,37 @@ type Language {
   name: String!
 }
 
+"""
+Music ready to play (audio, a real title, a text about it), and the composers and moods to choose it by
+"""
+type Listening {
+  """The composers with the most music to play, most first"""
+  composers: [ListeningComposer!]!
+
+  """
+  The moods there is music in, most first; only the composer's when one is chosen
+  """
+  moods: [ListeningMood!]!
+
+  """How many pieces the choice matches"""
+  total: Int!
+  tracks: [MusicTrack!]!
+}
+
+type ListeningComposer {
+  artist: Artist!
+
+  """Pieces of theirs ready to play"""
+  tracks: Int!
+}
+
+type ListeningMood {
+  mood: Term!
+
+  """Pieces in this mood ready to play"""
+  tracks: Int!
+}
+
 """Every field narrows the list (AND); values are slugs"""
 input LiteraryWorkFilter {
   """Artist slug"""
@@ -858,6 +889,19 @@ type Query {
   image(id: ID!): Image
   images(after: String, first: Int! = 20): ImageConnection!
 
+  """Music to listen to, by mood and composer"""
+  listening(
+    """Artist slug: their pieces"""
+    composer: String
+    first: Int! = 30
+
+    """ISO 639-1 code for names and texts; English is the fallback"""
+    locale: String! = "en"
+
+    """Mood slug"""
+    mood: String
+  ): Listening!
+
   """
   Moods (calm, joyful…) by English name; filter paintings, music tracks, novels and poems by one
   """
@@ -919,6 +963,15 @@ type Query {
     """ISO 639-1 code for names and texts; English is the fallback"""
     locale: String! = "en"
     slug: String!
+  ): Painting
+
+  """A painting to look at while a piece plays, in a mood they share"""
+  paintingFor(
+    """ISO 639-1 code for names and texts; English is the fallback"""
+    locale: String! = "en"
+
+    """Track slug"""
+    track: String!
   ): Painting
   paintings(
     after: String

@@ -1,4 +1,5 @@
-import { Field, ObjectType } from '@nestjs/graphql';
+import { Field, Int, ObjectType } from '@nestjs/graphql';
+import { ArtistModel } from '../artists/artist.model.js';
 import { NovelModel, PoemModel } from '../literature/literature.model.js';
 import { MusicTrackModel } from '../music/music-track.model.js';
 import { PaintingModel } from '../paintings/painting.model.js';
@@ -65,4 +66,45 @@ export class PairingModel {
 
   @Field(() => PoemModel, { nullable: true })
   poem!: PoemModel | null;
+}
+
+@ObjectType('ListeningComposer')
+export class ListeningComposerModel {
+  @Field(() => ArtistModel)
+  artist!: ArtistModel;
+
+  @Field(() => Int, { description: 'Pieces of theirs ready to play' })
+  tracks!: number;
+}
+
+@ObjectType('ListeningMood')
+export class ListeningMoodModel {
+  @Field(() => Term)
+  mood!: Term;
+
+  @Field(() => Int, { description: 'Pieces in this mood ready to play' })
+  tracks!: number;
+}
+
+@ObjectType('Listening', {
+  description:
+    'Music ready to play (audio, a real title, a text about it), and the composers and moods to choose it by',
+})
+export class ListeningModel {
+  @Field(() => [ListeningComposerModel], {
+    description: 'The composers with the most music to play, most first',
+  })
+  composers!: ListeningComposerModel[];
+
+  @Field(() => [ListeningMoodModel], {
+    description:
+      "The moods there is music in, most first; only the composer's when one is chosen",
+  })
+  moods!: ListeningMoodModel[];
+
+  @Field(() => [MusicTrackModel])
+  tracks!: MusicTrackModel[];
+
+  @Field(() => Int, { description: 'How many pieces the choice matches' })
+  total!: number;
 }

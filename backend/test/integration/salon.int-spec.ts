@@ -106,4 +106,34 @@ describe('Salon (Postgres)', () => {
     });
     expect(await salon.pairsWith('nope', 'en')).toBeNull();
   });
+
+  it('lists music ready to play, by composer and mood', async () => {
+    const all = await salon.listening(null, null, 30, 'en');
+    // Only the waltz and the wave track have audio; the waltz is Tolstoy's, the wave Hokusai's.
+    expect(all.total).toBe(2);
+    expect(all.tracks.map((t) => t.slug).sort()).toEqual(
+      ['waltz-in-f', 'wave-sound'].sort(),
+    );
+    expect(all.composers.map((c) => [c.artist.slug, c.tracks]).sort()).toEqual(
+      [
+        ['katsushika-hokusai', 1],
+        ['leo-tolstoy', 1],
+      ].sort(),
+    );
+    expect(all.moods).toEqual([{ mood: { slug: 'calm', name: 'Calm' }, tracks: 1 }]);
+
+    const calm = await salon.listening('calm', null, 30, 'en');
+    expect(calm).toMatchObject({ total: 1, tracks: [{ slug: 'waltz-in-f' }] });
+    const hokusai = await salon.listening(null, 'katsushika-hokusai', 30, 'en');
+    expect(hokusai.tracks.map((t) => t.slug)).toEqual(['wave-sound']);
+    expect(hokusai.moods).toEqual([]);
+    await expect(salon.listening(null, null, 0, 'en')).rejects.toThrow('first');
+  });
+
+  it('finds a painting to look at while a track plays', async () => {
+    expect((await salon.paintingFor('waltz-in-f', 'en'))?.slug).toBe(
+      'girl-with-a-pearl-earring',
+    );
+    expect(await salon.paintingFor('nope', 'en')).toBeNull();
+  });
 });

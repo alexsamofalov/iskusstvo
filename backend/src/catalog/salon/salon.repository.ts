@@ -60,6 +60,17 @@ export interface SalonPicks {
   set: { painting?: string; track?: string; poem?: string };
 }
 
+export interface Listening {
+  /** The composers with the most music to play, most first. */
+  composers: { slug: string; tracks: number }[];
+  /** The moods there is music to play in, most first. */
+  moods: (Term & { tracks: number })[];
+  /** Music to play, by the filters. */
+  tracks: string[];
+  /** How many tracks the filters match. */
+  total: number;
+}
+
 export interface Pairing {
   mood: Term | null;
   track?: string;
@@ -123,6 +134,65 @@ export class SalonRepository {
         return { mood, track, poem };
     }
     return { mood: null };
+  }
+
+  /**
+   * Music ready to play (audio, a real title, a text about it), with the composers and moods
+   * to choose it by. Moods count the composer's music when one is chosen.
+   */
+  async listening(
+    filter: { mood?: string; composer?: string },
+    first: number,
+  ): Promise<Listening> {
+    const playable = sql`${KINDS.track.ready} AND w.enriched_at IS NOT NULL`;
+    const byComposer = filter.composer
+      ? sql`EXISTS (SELECT 1 FROM music_track_artists c JOIN artists a ON a.id = c.artist_id
+          WHERE c.track_id = w.id AND c.position = 0 AND a.slug = ${filter.composer})`
+      : sql`TRUE`;
+    const byMood = filter.mood
+      ? sql`EXISTS (SELECT 1 FROM music_track_moods l JOIN moods m ON m.id = l.mood_id
+          WHERE l.track_id = w.id AND m.slug = ${filter.mood})`
+      : sql`TRUE`;
+    const composers = await this.db.execute<{ slug: string; tracks: number }>(sql`
+      SELECT a.slug, count(*)::int AS tracks FROM music_tracks w
+      JOIN music_track_artists c ON c.track_id = w.id AND c.position = 0
+      JOIN artists a ON a.id = c.artist_id
+      WHERE ${playable}
+      GROUP BY a.slug ORDER BY tracks DESC, a.slug LIMIT 8`);
+    const moods = await this.db.execute<Term & { tracks: number } & Record<string, unknown>>(sql`
+      SELECT m.slug, m.names, count(*)::int AS tracks FROM music_tracks w
+      JOIN music_track_moods l ON l.track_id = w.id JOIN moods m ON m.id = l.mood_id
+      WHERE ${playable} AND ${byComposer}
+      GROUP BY m.slug, m.names ORDER BY tracks DESC, m.slug LIMIT 12`);
+    const where = sql`${playable} AND ${byComposer} AND ${byMood}`;
+    const total = await this.db.execute<{ n: number }>(
+      sql`SELECT count(*)::int AS n FROM music_tracks w WHERE ${where}`,
+    );
+    // A stable order for each choice, so the list doesn't reshuffle between visits.
+    const seed = `${filter.mood ?? ''}:${filter.composer ?? ''}`;
+    const tracks = await this.db.execute<{ slug: string }>(sql`
+      SELECT w.slug FROM music_tracks w WHERE ${where}
+      ORDER BY md5(w.id::text || ${seed}) LIMIT ${first}`);
+    return {
+      composers: composers.rows,
+      moods: moods.rows,
+      tracks: tracks.rows.map((r) => r.slug),
+      total: total.rows[0]?.n ?? 0,
+    };
+  }
+
+  /** A painting to look at while a track plays: in its mood shared with most paintings. */
+  async paintingFor(trackSlug: string): Promise<string | undefined> {
+    const moods = await this.db.execute<{ slug: string }>(sql`
+      SELECT m.slug FROM music_tracks t
+      JOIN music_track_moods l ON l.track_id = t.id JOIN moods m ON m.id = l.mood_id
+      WHERE t.slug = ${trackSlug}
+      ORDER BY (SELECT count(*) FROM painting_moods x WHERE x.mood_id = m.id) DESC, m.slug`);
+    for (const { slug } of moods.rows) {
+      const [painting] = await this.pick('painting', trackSlug, slug, 1);
+      if (painting !== undefined) return painting;
+    }
+    return undefined;
   }
 
   private async pick(
