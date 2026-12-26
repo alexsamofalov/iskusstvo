@@ -3,17 +3,11 @@ import { AccountButton } from "@/components/accounts";
 import { BookmarkIcon, HeartIcon } from "@/components/icons";
 import { SectionHeader } from "@/components/section-header";
 import type { SalonQuery } from "@/gql/graphql";
+import { readableBook } from "@/lib/books";
 import { byline, formatYears } from "@/lib/format";
 import { excerpt } from "@/lib/text";
 
 type Novel = NonNullable<SalonQuery["salon"]["novel"]>;
-
-/** The first English book of a novel that has an epub to read. */
-export function readableBook(novel: Novel): string | undefined {
-  return novel.books.find(
-    (b) => b.book.file?.format === "EPUB" && b.book.file.status === "READY",
-  )?.book.slug;
-}
 
 export function NovelCard({ number, novel }: { number: number; novel: Novel }) {
   const book = readableBook(novel);

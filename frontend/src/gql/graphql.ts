@@ -30,6 +30,14 @@ export type PairingQueryVariables = Exact<{
 
 export type PairingQuery = { pairsWith: { mood: { slug: string, name: string } | null, track: { slug: string, title: string, description: string | null, year: { from: number, to: number, circa: boolean } | null, artists: Array<{ name: string }>, genres: Array<{ name: string }>, styles: Array<{ name: string }>, audio: { url: string | null, durationMs: number | null } | null } | null, poem: { slug: string, title: string, artists: Array<{ name: string }> } | null } | null };
 
+export type LibraryQueryVariables = Exact<{
+  mood?: string | null | undefined;
+  first: number;
+}>;
+
+
+export type LibraryQuery = { library: { novelTotal: number, poemTotal: number, moods: Array<{ works: number, mood: { slug: string, name: string } }>, novels: Array<{ slug: string, title: string, year: { from: number, to: number, circa: boolean } | null, artists: Array<{ name: string }>, image: { dominantColor: string | null, ratio: number | null, urls: { desktopThumb: string | null } } | null, books: Array<{ book: { slug: string, file: { format: DocumentFormat | null, status: DocumentStatus } | null } }> }>, poems: Array<{ slug: string, title: string, year: { from: number, to: number, circa: boolean } | null, artists: Array<{ name: string }>, texts: Array<{ text: string, language: { code: string } }> }> } };
+
 export type ListeningQueryVariables = Exact<{
   mood?: string | null | undefined;
   composer?: string | null | undefined;
@@ -44,6 +52,13 @@ export type PaintingForQueryVariables = Exact<{
 
 
 export type PaintingForQuery = { paintingFor: { slug: string, name: string, artists: Array<{ name: string }>, image: { dominantColor: string | null, ratio: number | null, urls: { desktopThumb: string | null, image: string | null } } | null } | null };
+
+export type PoemPageQueryVariables = Exact<{
+  slug: string;
+}>;
+
+
+export type PoemPageQuery = { poem: { description: string | null, slug: string, title: string, moods: Array<{ slug: string, name: string }>, year: { from: number, to: number, circa: boolean } | null, artists: Array<{ name: string }>, texts: Array<{ text: string, language: { code: string } }> } | null };
 
 export type ReaderBookQueryVariables = Exact<{
   slug: string;
@@ -243,6 +258,69 @@ export const PairingDocument = new TypedDocumentString(`
     durationMs
   }
 }`) as unknown as TypedDocumentString<PairingQuery, PairingQueryVariables>;
+export const LibraryDocument = new TypedDocumentString(`
+    query Library($mood: String, $first: Int!) {
+  library(mood: $mood, first: $first) {
+    novelTotal
+    poemTotal
+    moods {
+      works
+      mood {
+        slug
+        name
+      }
+    }
+    novels {
+      slug
+      title
+      year {
+        from
+        to
+        circa
+      }
+      artists {
+        name
+      }
+      image {
+        dominantColor
+        ratio
+        urls {
+          desktopThumb
+        }
+      }
+      books(language: "en") {
+        book {
+          slug
+          file {
+            format
+            status
+          }
+        }
+      }
+    }
+    poems {
+      ...SalonPoem
+    }
+  }
+}
+    fragment SalonPoem on Poem {
+  slug
+  title
+  year {
+    from
+    to
+    circa
+  }
+  artists {
+    name
+  }
+  texts {
+    text
+    language {
+      code
+    }
+  }
+}`) as unknown as TypedDocumentString<LibraryQuery, LibraryQueryVariables>;
 export const ListeningDocument = new TypedDocumentString(`
     query Listening($mood: String, $composer: String) {
   listening(mood: $mood, composer: $composer, first: 40) {
@@ -314,6 +392,35 @@ export const PaintingForDocument = new TypedDocumentString(`
   }
 }
     `) as unknown as TypedDocumentString<PaintingForQuery, PaintingForQueryVariables>;
+export const PoemPageDocument = new TypedDocumentString(`
+    query PoemPage($slug: String!) {
+  poem(slug: $slug) {
+    ...SalonPoem
+    description
+    moods {
+      slug
+      name
+    }
+  }
+}
+    fragment SalonPoem on Poem {
+  slug
+  title
+  year {
+    from
+    to
+    circa
+  }
+  artists {
+    name
+  }
+  texts {
+    text
+    language {
+      code
+    }
+  }
+}`) as unknown as TypedDocumentString<PoemPageQuery, PoemPageQueryVariables>;
 export const ReaderBookDocument = new TypedDocumentString(`
     query ReaderBook($slug: String!) {
   book(slug: $slug) {
