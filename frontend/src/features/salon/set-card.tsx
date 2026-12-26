@@ -22,7 +22,7 @@ export function SetCard({ number, set, mood }: { number: number; set: Set; mood:
     <article aria-label={`A ${mood} set`} className="flex flex-col gap-5">
       <SectionHeader number={number} label="A set · painting, music, poem" note="pagesiq curators" />
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <h2 className="font-display text-[44px] font-medium">For a {mood.toLowerCase()} evening</h2>
+        <h2 className="font-display text-[clamp(32px,4vw,44px)] font-medium">For a {mood.toLowerCase()} evening</h2>
         <div className="flex gap-2.5">
           {music && (
             <PlayButton
@@ -41,7 +41,7 @@ export function SetCard({ number, set, mood }: { number: number; set: Set; mood:
           </AccountButton>
         </div>
       </div>
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(280px,1fr))] gap-5">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(280px,100%),1fr))] gap-5">
         {painting && (
           <Link href={`/paintings/${painting.slug}`} className="flex flex-col gap-3">
             <Picture image={painting.image} alt={painting.name} fit="cover" className="aspect-square rounded" />

@@ -8,7 +8,7 @@ const one = (v: string | string[] | undefined) => (typeof v === "string" && v ? 
 
 export default function MusicPage({ searchParams }: PageProps<"/music">) {
   return (
-    <main className="mx-auto max-w-[1280px] px-8 pt-12 pb-24">
+    <main className="mx-auto max-w-[1280px] px-5 pt-10 sm:px-8 sm:pt-12 pb-24">
       <Suspense fallback={<div className="h-[60vh]" aria-busy="true" />}>
         <ListenFromParams searchParams={searchParams} />
       </Suspense>

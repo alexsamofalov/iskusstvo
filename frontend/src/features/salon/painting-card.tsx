@@ -26,13 +26,13 @@ export async function PaintingCard({
         <Link
           href={path}
           aria-label={`Open ${painting.name}`}
-          className="flex min-w-0 flex-[7_1_520px] justify-center rounded bg-well p-14"
+          className="flex min-w-0 flex-[7_1_300px] justify-center rounded bg-well p-6 sm:p-14"
         >
           <div className="w-full max-w-[440px]">
             <FramedPicture image={painting.image} alt={painting.name} />
           </div>
         </Link>
-        <div className="flex min-w-0 flex-[5_1_340px] flex-col gap-5">
+        <div className="flex min-w-0 flex-[5_1_300px] flex-col gap-5">
           <div>
             <h2 className="font-display text-[44px] leading-[1.05] font-medium">
               <Link href={path}>{painting.name}</Link>

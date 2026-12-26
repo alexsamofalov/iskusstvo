@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Library" };
 
 export default function LibraryPage({ searchParams }: PageProps<"/library">) {
   return (
-    <main className="mx-auto max-w-[1240px] px-10 pt-12 pb-24">
+    <main className="mx-auto max-w-[1240px] px-5 pt-10 sm:px-10 sm:pt-12 pb-24">
       <Suspense fallback={<div className="h-[60vh]" aria-busy="true" />}>
         <LibraryFromParams searchParams={searchParams} />
       </Suspense>

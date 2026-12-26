@@ -21,20 +21,20 @@ export function MusicCard({ number, track }: { number: number; track: SalonTrack
     <article aria-label="Music" className="flex flex-col gap-5">
       <SectionHeader number={number} label="Music" note="pagesiq curators" />
       {/* The card is always dark: it swaps the page's ink and surface. */}
-      <div className="flex flex-wrap items-center gap-12 rounded-md bg-ink p-12 text-surface">
+      <div className="flex flex-wrap items-center gap-12 rounded-md bg-ink p-6 text-surface sm:p-12">
         <Vinyl
           label={surname(composer)}
           sublabel={formatYears(track.year)}
           spinning={player.track?.slug === track.slug && player.playing}
         />
-        <div className="flex min-w-0 flex-[1_1_420px] flex-col gap-[22px]">
+        <div className="flex min-w-0 flex-[1_1_300px] flex-col gap-[22px]">
           <div>
             {kinds.length > 0 && (
               <div className="text-xs font-medium tracking-[0.12em] text-stone uppercase [[data-theme=night]_&]:text-ink-soft">
                 {kinds.join(" · ")}
               </div>
             )}
-            <h2 className="mt-2.5 font-display text-5xl leading-[1.05] font-medium">{track.title}</h2>
+            <h2 className="mt-2.5 font-display text-[clamp(34px,4vw,48px)] leading-[1.05] font-medium">{track.title}</h2>
             {composer && <p className="mt-2 text-base opacity-75">{composer}</p>}
           </div>
           {music && (

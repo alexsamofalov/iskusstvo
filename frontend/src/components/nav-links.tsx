@@ -29,7 +29,7 @@ function CurrentLinks() {
 
 function Links({ path }: { path: string | null }) {
   return (
-    <nav aria-label="Main" className="flex flex-auto flex-wrap gap-1">
+    <nav aria-label="Main" className="order-last flex w-full gap-1 overflow-x-auto sm:order-none sm:w-auto sm:flex-auto">
       {LINKS.map(({ href, label, match }) => {
         const on = path !== null && match(path);
         return (
@@ -37,7 +37,7 @@ function Links({ path }: { path: string | null }) {
             key={href}
             href={href}
             aria-current={on ? "page" : undefined}
-            className={`rounded-full px-4 py-3 text-sm font-medium ${on ? "bg-chip text-ink" : "text-muted"}`}
+            className={`flex-none rounded-full px-4 py-3 text-sm font-medium ${on ? "bg-chip text-ink" : "text-muted"}`}
           >
             {label}
           </Link>

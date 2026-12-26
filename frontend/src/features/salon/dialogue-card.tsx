@@ -19,12 +19,12 @@ export function DialogueCard({
   return (
     <article aria-label="Two paintings in dialogue" className="flex flex-col gap-5">
       <SectionHeader number={number} label="In dialogue · two paintings" note="pagesiq curators" />
-      <div className="flex flex-wrap items-end justify-center gap-14 rounded bg-well px-12 pt-14 pb-10">
+      <div className="flex flex-wrap items-end justify-center gap-10 rounded bg-well px-6 pt-8 pb-8 sm:gap-14 sm:px-12 sm:pt-14 sm:pb-10">
         {paintings.map((p) => (
           <Link
             key={p.slug}
             href={`/paintings/${p.slug}`}
-            className="flex max-w-[460px] flex-[1_1_320px] flex-col gap-4"
+            className="flex max-w-[460px] min-w-0 flex-[1_1_260px] flex-col gap-4"
           >
             <FramedPicture image={p.image} alt={p.name} padding={16} />
             <div>
@@ -37,7 +37,7 @@ export function DialogueCard({
         ))}
       </div>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="flex-[1_1_420px] font-display text-2xl text-ink-soft italic">
+        <p className="min-w-0 flex-[1_1_420px] font-display text-2xl text-ink-soft italic">
           {mood
             ? `Two ${mood.toLowerCase()} paintings, ${a.artists[0]?.name ?? "one painter"} and ${b.artists[0]?.name ?? "another"}, hung side by side.`
             : "Two paintings, hung side by side."}

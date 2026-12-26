@@ -11,7 +11,7 @@ export async function generateMetadata({
 
 export default function PaintingPage({ params }: PageProps<"/paintings/[slug]">) {
   return (
-    <main className="mx-auto flex max-w-[1280px] flex-col gap-12 px-8 pt-10 pb-24">
+    <main className="mx-auto flex max-w-[1280px] flex-col gap-12 px-5 pt-10 sm:px-8 pb-24">
       <Suspense fallback={<div className="h-[70vh] rounded bg-well" aria-busy="true" />}>
         <ArtworkFromParams params={params} />
       </Suspense>

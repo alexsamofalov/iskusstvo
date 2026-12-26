@@ -42,7 +42,7 @@ export async function Salon({ kind, mood }: { kind: Kind; mood: string | undefin
   return (
     <>
       <header className="flex flex-wrap items-end justify-between gap-7">
-        <div className="flex-[1_1_480px]">
+        <div className="min-w-0 flex-[1_1_480px]">
           <p className="mb-2.5 text-[13px] font-medium tracking-[0.12em] text-subtle uppercase">
             {formatDay(salon.date)}
           </p>
@@ -53,8 +53,8 @@ export async function Salon({ kind, mood }: { kind: Kind; mood: string | undefin
             Paintings, music and words, hung side by side, picked fresh each day by our curators.
           </p>
         </div>
-        <div className="flex flex-col items-end gap-3.5">
-          <nav aria-label="Show" className="flex flex-wrap gap-0.5 rounded-full bg-well p-1">
+        <div className="flex max-w-full min-w-0 flex-col items-start gap-3.5 sm:items-end">
+          <nav aria-label="Show" className="flex max-w-full gap-0.5 overflow-x-auto rounded-full bg-well p-1">
             {KINDS.map((k) => {
               const on = k.slug === kind;
               return (
@@ -63,7 +63,7 @@ export async function Salon({ kind, mood }: { kind: Kind; mood: string | undefin
                   href={query(k.slug)}
                   scroll={false}
                   aria-current={on ? "page" : undefined}
-                  className={`inline-flex min-h-10 items-center rounded-full px-[18px] text-sm font-medium ${on ? "bg-surface text-ink shadow-sm" : "text-muted"}`}
+                  className={`inline-flex min-h-10 flex-none items-center rounded-full px-[18px] text-sm font-medium ${on ? "bg-surface text-ink shadow-sm" : "text-muted"}`}
                 >
                   {k.label}
                 </Link>

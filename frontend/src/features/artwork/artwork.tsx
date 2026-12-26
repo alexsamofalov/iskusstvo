@@ -54,7 +54,7 @@ export async function Artwork({ slug }: { slug: string }) {
         <span aria-current="page">{painting.name}</span>
       </nav>
       <div className="flex flex-wrap items-start gap-12">
-        <div className="flex min-w-0 flex-[2_1_520px] justify-center md:sticky md:top-8">
+        <div className="flex min-w-0 flex-[2_1_300px] justify-center md:sticky md:top-8">
           <div
             className="w-full"
             style={{ maxWidth: `calc(80vh * ${painting.image?.ratio ?? 0.8})` }}
@@ -62,7 +62,7 @@ export async function Artwork({ slug }: { slug: string }) {
             <Picture image={painting.image} alt={painting.name} large label="Painting" />
           </div>
         </div>
-        <div className="flex min-w-0 flex-[1_1_340px] flex-col gap-6">
+        <div className="flex min-w-0 flex-[1_1_300px] flex-col gap-6">
           <div>
             <h1 className="font-display text-[clamp(40px,4vw,56px)] leading-[1.05] font-medium">
               {painting.name}

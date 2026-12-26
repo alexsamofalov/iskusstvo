@@ -17,7 +17,7 @@ export function NovelCard({ number, novel }: { number: number; novel: Novel }) {
     <article aria-label="From a novel" className="flex flex-col gap-5">
       <SectionHeader number={number} label="A novel" note="pagesiq curators" />
       <div className="flex flex-wrap rounded border border-line bg-surface shadow-book">
-        <div className="flex-[1_1_420px] border-r border-line px-14 pt-14 pb-12 shadow-[inset_-18px_0_24px_-20px_rgb(var(--shadow-ink)/0.18)]">
+        <div className="min-w-0 flex-[1_1_420px] border-line px-6 pt-10 pb-8 sm:border-r sm:px-14 sm:pt-14 sm:pb-12 shadow-[inset_-18px_0_24px_-20px_rgb(var(--shadow-ink)/0.18)]">
           <div className="mb-7 text-center text-xs tracking-[0.12em] text-subtle uppercase">
             The book
           </div>
@@ -28,7 +28,7 @@ export function NovelCard({ number, novel }: { number: number; novel: Novel }) {
             {about.slice(1)}
           </p>
         </div>
-        <div className="flex flex-[1_1_380px] flex-col justify-center gap-[18px] p-14 shadow-[inset_18px_0_24px_-20px_rgb(var(--shadow-ink)/0.18)]">
+        <div className="flex min-w-0 flex-[1_1_380px] flex-col justify-center gap-[18px] p-6 sm:p-14 shadow-[inset_18px_0_24px_-20px_rgb(var(--shadow-ink)/0.18)]">
           <h2 className="font-display text-[46px] leading-[1.05] font-medium italic">{novel.title}</h2>
           <p className="text-[15px] text-muted">
             {byline(novel.artists[0]?.name, formatYears(novel.year))}

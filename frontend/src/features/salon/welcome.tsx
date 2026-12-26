@@ -5,9 +5,9 @@ export function Welcome() {
   return (
     <section
       aria-label="Welcome"
-      className="-mb-10 flex flex-wrap items-center justify-between gap-6 rounded-md bg-ink px-9 py-8 text-surface"
+      className="-mb-10 flex flex-wrap items-center justify-between gap-6 rounded-md bg-ink px-6 py-7 sm:px-9 sm:py-8 text-surface"
     >
-      <div className="flex-[1_1_460px]">
+      <div className="min-w-0 flex-[1_1_460px]">
         <p className="font-display text-[34px] leading-[1.15] italic">
           A quiet place for paintings, music and words.
         </p>

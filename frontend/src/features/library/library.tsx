@@ -48,7 +48,7 @@ export async function Library({ mood, first }: { mood?: string; first: number })
         <h2 id="novels" className="border-t border-ink pt-3.5 font-display text-[34px] font-medium">
           Novels <span className="text-xl text-subtle">{shelf.novelTotal}</span>
         </h2>
-        <ul className="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-x-6 gap-y-10">
+        <ul className="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-x-6 gap-y-10">
           {shelf.novels.map((novel) => {
             const book = readableBook(novel);
             const card = (
@@ -87,7 +87,7 @@ export async function Library({ mood, first }: { mood?: string; first: number })
         <h2 id="poems" className="border-t border-ink pt-3.5 font-display text-[34px] font-medium">
           Poems <span className="text-xl text-subtle">{shelf.poemTotal}</span>
         </h2>
-        <ul className="grid grid-cols-[repeat(auto-fill,minmax(320px,1fr))] gap-x-8">
+        <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(320px,100%),1fr))] gap-x-8">
           {shelf.poems.map((poem) => (
             <li key={poem.slug} className="border-b border-line">
               <Link href={`/poems/${poem.slug}`} className="flex flex-col gap-1 py-4">

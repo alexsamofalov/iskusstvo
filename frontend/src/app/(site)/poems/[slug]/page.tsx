@@ -10,7 +10,7 @@ export async function generateMetadata({ params }: PageProps<"/poems/[slug]">): 
 
 export default function PoemPage({ params }: PageProps<"/poems/[slug]">) {
   return (
-    <main className="px-8 pt-10 pb-24">
+    <main className="px-5 pt-10 sm:px-8 pb-24">
       <Suspense fallback={<div className="h-[60vh]" aria-busy="true" />}>
         <PoemFromParams params={params} />
       </Suspense>

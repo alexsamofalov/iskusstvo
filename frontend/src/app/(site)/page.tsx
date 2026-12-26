@@ -5,7 +5,7 @@ import { Welcome } from "@/features/salon/welcome";
 
 export default function DiscoverPage({ searchParams }: PageProps<"/">) {
   return (
-    <main className="mx-auto flex max-w-[1240px] flex-col gap-24 px-10 pt-14 pb-24">
+    <main className="mx-auto flex max-w-[1240px] flex-col gap-24 px-5 pt-10 pb-24 sm:px-10 sm:pt-14">
       <Welcome />
       <Suspense fallback={<SalonFallback />}>
         <SalonFromParams searchParams={searchParams} />

@@ -10,7 +10,7 @@ export function Vinyl({
 }) {
   const grooves = Array.from({ length: 20 }, (_, i) => 118 - i * 3.5);
   return (
-    <svg width="240" height="240" viewBox="0 0 240 240" aria-hidden="true" className="flex-none">
+    <svg viewBox="0 0 240 240" aria-hidden="true" className="size-40 flex-none sm:size-60">
       <g
         className={spinning ? "animate-spin motion-reduce:animate-none" : undefined}
         style={{ animationDuration: "7s", transformOrigin: "120px 120px" }}

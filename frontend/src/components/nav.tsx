@@ -7,16 +7,18 @@ import { ThemeToggle } from "./theme-toggle";
 export function Nav() {
   return (
     <header className="w-full border-b border-line bg-surface">
-      <div className="mx-auto flex max-w-[1280px] flex-wrap items-center gap-x-5 gap-y-3 px-8 py-3">
+      <div className="mx-auto flex max-w-[1280px] flex-wrap items-center gap-x-5 gap-y-2 px-4 py-3 sm:px-8">
         <Link href="/" aria-label="pagesiq — home" className="inline-flex items-center gap-2.5">
           <Logo />
           <span className="text-[22px] font-semibold tracking-[-0.03em]">pagesiq</span>
         </Link>
         <NavLinks />
-        <ThemeToggle />
+        <span className="ml-auto sm:ml-0">
+          <ThemeToggle />
+        </span>
         <AccountButton
           title="Sign in to pagesiq?"
-          className="inline-flex h-11 items-center px-3.5 text-sm font-medium"
+          className="hidden h-11 items-center px-3.5 text-sm font-medium sm:inline-flex"
         >
           Sign in
         </AccountButton>

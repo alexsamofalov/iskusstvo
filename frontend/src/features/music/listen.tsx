@@ -37,7 +37,7 @@ export async function Listen({ mood, composer }: { mood?: string; composer?: str
   const current = { mood, composer };
   return (
     <div className="flex flex-wrap items-start gap-12">
-      <div className="flex min-w-0 flex-[1_1_560px] flex-col gap-10">
+      <div className="flex min-w-0 flex-[1_1_320px] flex-col gap-10">
         <header>
           <h1 className="font-display text-[clamp(48px,5vw,64px)] leading-none font-medium">Listen</h1>
           <p className="mt-3 text-[17px] text-muted">
@@ -123,7 +123,7 @@ export async function Listen({ mood, composer }: { mood?: string; composer?: str
           )}
         </section>
       </div>
-      <div className="min-w-0 flex-[0_1_360px]">
+      <div className="min-w-0 flex-[1_1_300px] lg:flex-[0_1_360px]">
         <NowPlaying first={tracks[0]} queue={tracks} />
       </div>
     </div>
