@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Suspense } from "react";
 
 const LINKS = [
   { href: "/", label: "Discover", match: (p: string) => p === "/" || p.startsWith("/paintings") },
@@ -13,12 +14,24 @@ const LINKS = [
   },
 ];
 
+/** The main links; the current page's is marked once the URL is known. */
 export function NavLinks() {
-  const path = usePathname();
+  return (
+    <Suspense fallback={<Links path={null} />}>
+      <CurrentLinks />
+    </Suspense>
+  );
+}
+
+function CurrentLinks() {
+  return <Links path={usePathname()} />;
+}
+
+function Links({ path }: { path: string | null }) {
   return (
     <nav aria-label="Main" className="flex flex-auto flex-wrap gap-1">
       {LINKS.map(({ href, label, match }) => {
-        const on = match(path);
+        const on = path !== null && match(path);
         return (
           <Link
             key={href}

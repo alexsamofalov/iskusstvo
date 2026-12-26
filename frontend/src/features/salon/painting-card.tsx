@@ -6,7 +6,7 @@ import type { SalonPaintingFragment } from "@/gql/graphql";
 import { PlayButton } from "@/features/player/play-button";
 import { byline, formatYears } from "@/lib/format";
 import { excerpt } from "@/lib/text";
-import { getPairing } from "./salon.data";
+import { getPairing } from "@/features/artwork/artwork.data";
 import { playerTrack } from "./tracks";
 
 export async function PaintingCard({
