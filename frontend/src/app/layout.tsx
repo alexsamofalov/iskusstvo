@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { AccountsProvider } from "@/components/accounts";
-import { Nav } from "@/components/nav";
 import { PlayerProvider } from "@/features/player/player";
 import { fontVariables } from "@/lib/fonts";
 import { THEME_SCRIPT } from "@/lib/theme";
@@ -21,7 +20,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-screen bg-page font-sans text-ink antialiased">
         <AccountsProvider>
           <PlayerProvider>
-            <Nav />
             {children}
           </PlayerProvider>
         </AccountsProvider>
