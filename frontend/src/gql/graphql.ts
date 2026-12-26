@@ -45,6 +45,13 @@ export type PaintingForQueryVariables = Exact<{
 
 export type PaintingForQuery = { paintingFor: { slug: string, name: string, artists: Array<{ name: string }>, image: { dominantColor: string | null, ratio: number | null, urls: { desktopThumb: string | null, image: string | null } } | null } | null };
 
+export type ReaderBookQueryVariables = Exact<{
+  slug: string;
+}>;
+
+
+export type ReaderBookQuery = { book: { slug: string, title: string, year: { from: number, to: number, circa: boolean } | null, cover: { dominantColor: string | null, urls: { desktopThumb: string | null } } | null, file: { url: string | null, format: DocumentFormat | null, status: DocumentStatus } | null, contents: Array<{ novel: { title: string, year: { from: number, to: number, circa: boolean } | null, artists: Array<{ name: string }> } | null }> } | null };
+
 export type SalonQueryVariables = Exact<{
   mood?: string | null | undefined;
 }>;
@@ -307,6 +314,43 @@ export const PaintingForDocument = new TypedDocumentString(`
   }
 }
     `) as unknown as TypedDocumentString<PaintingForQuery, PaintingForQueryVariables>;
+export const ReaderBookDocument = new TypedDocumentString(`
+    query ReaderBook($slug: String!) {
+  book(slug: $slug) {
+    slug
+    title
+    year {
+      from
+      to
+      circa
+    }
+    cover {
+      dominantColor
+      urls {
+        desktopThumb
+      }
+    }
+    file {
+      url
+      format
+      status
+    }
+    contents {
+      novel {
+        title
+        year {
+          from
+          to
+          circa
+        }
+        artists {
+          name
+        }
+      }
+    }
+  }
+}
+    `) as unknown as TypedDocumentString<ReaderBookQuery, ReaderBookQueryVariables>;
 export const SalonDocument = new TypedDocumentString(`
     query Salon($mood: String) {
   salon(mood: $mood) {

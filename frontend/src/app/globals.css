@@ -77,3 +77,81 @@ body {
   background: var(--page);
   color: var(--ink);
 }
+
+/* A book's chapter in the reader, set by the reader's variables (features/reader/settings.ts). */
+.reader-text {
+  font-family: var(--r-font);
+  font-size: var(--r-size);
+  line-height: var(--r-leading);
+  text-align: var(--r-align);
+  hyphens: auto;
+  overflow-wrap: break-word;
+
+  & p {
+    margin: 0 0 var(--r-gap);
+  }
+  & p + p {
+    text-indent: var(--r-indent);
+  }
+  & :is(h1, h2, h3, h4, h5, h6) {
+    margin: 1.6em 0 0.8em;
+    font-family: var(--font-cormorant), Georgia, serif;
+    font-weight: 500;
+    line-height: 1.2;
+    text-align: center;
+    text-indent: 0;
+  }
+  & h1 {
+    font-size: 1.9em;
+  }
+  & h2 {
+    font-size: 1.6em;
+  }
+  & h3 {
+    font-size: 1.3em;
+  }
+  & a {
+    color: var(--r-accent);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+  & img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin: 1.5em auto;
+  }
+  & blockquote {
+    margin: 1.2em 0;
+    padding-left: 1.2em;
+    border-left: 2px solid var(--r-line);
+  }
+  & :is(ul, ol) {
+    margin: 0 0 var(--r-gap);
+    padding-left: 1.5em;
+  }
+  & ul {
+    list-style: disc;
+  }
+  & ol {
+    list-style: decimal;
+  }
+  & hr {
+    width: 44px;
+    margin: 2em auto;
+    border: 0;
+    border-top: 1px solid var(--r-muted);
+  }
+  & table {
+    margin: 1em auto;
+    border-collapse: collapse;
+    font-size: 0.85em;
+  }
+  & :is(td, th) {
+    padding: 0.3em 0.6em;
+    border: 1px solid var(--r-line);
+  }
+  & ::selection {
+    background: var(--r-hl);
+  }
+}

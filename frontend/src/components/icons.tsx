@@ -86,3 +86,18 @@ export const NextIcon = ({ size = 18, ...p }: IconProps) => (
     <path d="M16 5h2v14h-2zM4 5v14l11-7z" />
   </svg>
 );
+export const ChevronLeftIcon = (p: IconProps) => (
+  <Svg size={16} {...p}>
+    <path d="m15 18-6-6 6-6" />
+  </Svg>
+);
+export const ListIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" />
+  </Svg>
+);
+export const FocusIcon = (p: IconProps) => (
+  <Svg size={16} {...p}>
+    <path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" />
+  </Svg>
+);
