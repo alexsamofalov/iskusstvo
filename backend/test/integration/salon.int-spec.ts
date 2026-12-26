@@ -136,4 +136,18 @@ describe('Salon (Postgres)', () => {
     );
     expect(await salon.paintingFor('nope', 'en')).toBeNull();
   });
+
+  it('shelves novels to read and poems with a text', async () => {
+    const shelf = await salon.library(null, 24, 'en');
+    // Only the Dutch novel has an epub, only the wave a text.
+    expect(shelf).toMatchObject({
+      novels: [{ slug: 'dutch-novel' }],
+      poems: [{ slug: 'the-wave' }],
+      novelTotal: 1,
+      poemTotal: 1,
+    });
+    const calm = await salon.library('calm', 24, 'en');
+    expect(calm.poems).toEqual([]);
+    await expect(salon.library(null, 101, 'en')).rejects.toThrow('first');
+  });
 });

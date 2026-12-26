@@ -429,6 +429,24 @@ type Language {
 }
 
 """
+Novels with an epub to read and poems with a text, alphabetically, and the moods to choose them by
+"""
+type Library {
+  moods: [LibraryMood!]!
+  novelTotal: Int!
+  novels: [Novel!]!
+  poemTotal: Int!
+  poems: [Poem!]!
+}
+
+type LibraryMood {
+  mood: Term!
+
+  """Novels and poems in this mood to read"""
+  works: Int!
+}
+
+"""
 Music ready to play (audio, a real title, a text about it), and the composers and moods to choose it by
 """
 type Listening {
@@ -888,6 +906,18 @@ type Query {
   document(id: ID!): Document
   image(id: ID!): Image
   images(after: String, first: Int! = 20): ImageConnection!
+
+  """Novels and poems to read, by mood"""
+  library(
+    """How many of each kind"""
+    first: Int! = 24
+
+    """ISO 639-1 code for names and texts; English is the fallback"""
+    locale: String! = "en"
+
+    """Mood slug"""
+    mood: String
+  ): Library!
 
   """Music to listen to, by mood and composer"""
   listening(

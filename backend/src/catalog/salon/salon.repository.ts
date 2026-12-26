@@ -71,6 +71,15 @@ export interface Listening {
   total: number;
 }
 
+export interface Library {
+  /** The moods there are novels or poems in, most first. */
+  moods: (Term & { works: number })[];
+  novels: string[];
+  poems: string[];
+  novelTotal: number;
+  poemTotal: number;
+}
+
 export interface Pairing {
   mood: Term | null;
   track?: string;
@@ -181,6 +190,47 @@ export class SalonRepository {
     };
   }
 
+  /** Novels with an epub to read and poems with a text, in a mood when one is given. */
+  async library(mood: string | undefined, first: number): Promise<Library> {
+    const kinds = ['novel', 'poem'] as const;
+    const [novels, poems] = await Promise.all(
+      kinds.map(async (kind) => {
+        const where = this.readyIn(kind, mood);
+        const k = KINDS[kind];
+        const total = await this.db.execute<{ n: number }>(
+          sql`SELECT count(*)::int AS n FROM ${k.table} w WHERE ${where}`,
+        );
+        // Alphabetical by slug, which starts with the title.
+        const rows = await this.db.execute<{ slug: string }>(
+          sql`SELECT w.slug FROM ${k.table} w WHERE ${where} ORDER BY w.slug LIMIT ${first}`,
+        );
+        return {
+          slugs: rows.rows.map((r) => r.slug),
+          total: total.rows[0]?.n ?? 0,
+        };
+      }),
+    );
+    const moods = await this.db.execute<
+      Term & { works: number } & Record<string, unknown>
+    >(sql`
+      SELECT m.slug, m.names, count(*)::int AS works FROM moods m
+      JOIN (
+        SELECT l.mood_id FROM novel_moods l JOIN novels w ON w.id = l.novel_id
+        WHERE ${this.readyIn('novel', undefined)}
+        UNION ALL
+        SELECT l.mood_id FROM poem_moods l JOIN poems w ON w.id = l.poem_id
+        WHERE ${this.readyIn('poem', undefined)}
+      ) x ON x.mood_id = m.id
+      GROUP BY m.slug, m.names ORDER BY works DESC, m.slug LIMIT 12`);
+    return {
+      moods: moods.rows,
+      novels: novels!.slugs,
+      poems: poems!.slugs,
+      novelTotal: novels!.total,
+      poemTotal: poems!.total,
+    };
+  }
+
   /** A painting to look at while a track plays: in its mood shared with most paintings. */
   async paintingFor(trackSlug: string): Promise<string | undefined> {
     const moods = await this.db.execute<{ slug: string }>(sql`
@@ -195,6 +245,17 @@ export class SalonRepository {
     return undefined;
   }
 
+  /** Works of a kind ready to show (as `w`), in the mood when one is given. */
+  private readyIn(kind: SalonKind, mood: string | undefined): SQL {
+    const k = KINDS[kind];
+    const conditions: SQL[] = [k.ready, sql`w.enriched_at IS NOT NULL`];
+    if (mood !== undefined)
+      conditions.push(sql`EXISTS (
+        SELECT 1 FROM ${k.moods} l JOIN moods m ON m.id = l.mood_id
+        WHERE l.${k.owner} = w.id AND m.slug = ${mood})`);
+    return sql.join(conditions, sql` AND `);
+  }
+
   private async pick(
     kind: SalonKind,
     seed: string,
@@ -203,11 +264,7 @@ export class SalonRepository {
     exclude: string[] = [],
   ): Promise<string[]> {
     const k = KINDS[kind];
-    const conditions: SQL[] = [k.ready, sql`w.enriched_at IS NOT NULL`];
-    if (mood !== undefined)
-      conditions.push(sql`EXISTS (
-        SELECT 1 FROM ${k.moods} l JOIN moods m ON m.id = l.mood_id
-        WHERE l.${k.owner} = w.id AND m.slug = ${mood})`);
+    const conditions: SQL[] = [this.readyIn(kind, mood)];
     if (exclude.length)
       conditions.push(
         sql`w.slug NOT IN (${sql.join(

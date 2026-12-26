@@ -15,7 +15,13 @@ import {
   LOCALE_ARG,
 } from '../shared/graphql/catalog.args.js';
 import { toTermModel } from '../shared/graphql/common.mapper.js';
-import { ListeningModel, PairingModel, SalonModel } from './salon.model.js';
+import {
+  LibraryModel,
+  ListeningModel,
+  PairingModel,
+  SalonModel,
+} from './salon.model.js';
+import type { NovelModel, PoemModel } from '../literature/literature.model.js';
 import type { MusicTrackModel } from '../music/music-track.model.js';
 import { SalonRepository } from './salon.repository.js';
 
@@ -135,6 +141,45 @@ export class SalonResolver {
       })),
       tracks: tracks.filter((t): t is MusicTrackModel => t !== null),
       total: room.total,
+    };
+  }
+
+  @Query(() => LibraryModel, {
+    description: 'Novels and poems to read, by mood',
+  })
+  async library(
+    @Args('mood', {
+      type: () => String,
+      nullable: true,
+      description: 'Mood slug',
+    })
+    mood: string | null,
+    @Args('first', {
+      type: () => Int,
+      defaultValue: 24,
+      description: 'How many of each kind',
+    })
+    first: number,
+    @Args('locale', LOCALE_ARG) locale: string,
+  ): Promise<LibraryModel> {
+    checkLocale(locale);
+    if (first < 1 || first > 100) badInput('first must be between 1 and 100');
+    const shelf = await this.picks.library(mood ?? undefined, first);
+    const novels = await Promise.all(
+      shelf.novels.map((s) => this.work('novel', s, locale)),
+    );
+    const poems = await Promise.all(
+      shelf.poems.map((s) => this.work('poem', s, locale)),
+    );
+    return {
+      moods: shelf.moods.map((m) => ({
+        mood: toTermModel(m, locale),
+        works: m.works,
+      })),
+      novels: novels.filter((n): n is NovelModel => n !== null),
+      poems: poems.filter((p): p is PoemModel => p !== null),
+      novelTotal: shelf.novelTotal,
+      poemTotal: shelf.poemTotal,
     };
   }
 
