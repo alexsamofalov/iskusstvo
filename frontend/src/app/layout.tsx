@@ -1,4 +1,7 @@
 import type { Metadata } from "next";
+import { AccountsProvider } from "@/components/accounts";
+import { Nav } from "@/components/nav";
+import { PlayerProvider } from "@/features/player/player";
 import { fontVariables } from "@/lib/fonts";
 import { THEME_SCRIPT } from "@/lib/theme";
 import "./globals.css";
@@ -16,7 +19,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
       <body className="min-h-screen bg-page font-sans text-ink antialiased">
-        {children}
+        <AccountsProvider>
+          <PlayerProvider>
+            <Nav />
+            {children}
+          </PlayerProvider>
+        </AccountsProvider>
       </body>
     </html>
   );
