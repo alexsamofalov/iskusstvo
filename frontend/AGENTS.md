@@ -15,3 +15,24 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+## Where code goes
+
+The root README maps `src/` ("Frontend source"). The rules behind it:
+
+- **Routes stay thin.** A page in `src/app/` reads its params inside `<Suspense>` and renders a
+  component from `src/features/<screen>/`. Pages under `(site)/` get the nav; the reader doesn't.
+- **One folder per screen** in `src/features/`, with its queries (`*.data.ts`, `'use cache'`), its
+  server functions and its components. A feature may import another feature's parts (the feed
+  uses the player and the artwork's pairing); `src/components/` and `src/lib/` never import a
+  feature.
+- **Generic before copied.** When a second screen needs something, move it to `src/components/`
+  (UI) or `src/lib/` (logic, shared GraphQL fragments) instead of copying it.
+- **Data:** queries are typed documents from `@/gql` run with `gql()` on the server. The browser
+  never calls the API: it calls a `"use server"` function. Run `pnpm codegen` after changing a
+  query, and commit `src/gql/`.
+- **Design tokens** are CSS variables in `src/app/globals.css` (`bg-page`, `text-ink`,
+  `font-display`…), with the night palette under `[data-theme="night"]`. Use them, not raw colours;
+  the reader has its own papers (`--r-*`, `features/reader/settings.ts`).
+- **No accounts yet:** a control that needs one uses `AccountButton` / `useAskForAccount()`.
+- **Tests:** Vitest beside the code (`*.test.ts`) for logic; check screens in the running app.
