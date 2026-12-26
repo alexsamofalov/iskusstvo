@@ -51,7 +51,11 @@ import type {
   WorkEnrichment,
   WorkKind,
 } from './enrichment.schemas.js';
-import { textTables, workTables } from './enrichment.targets.js';
+import {
+  textTables,
+  workTables,
+  type WorkTables,
+} from './enrichment.targets.js';
 
 /** How long a claimed item stays with the run that took it. */
 export const CLAIM_MINUTES = 10;
@@ -442,9 +446,12 @@ export class EnrichmentService {
       if (input.countries?.length)
         result.saved.push(`countries ${input.countries.join(', ')}`);
       for (const names of input.keywords ?? []) {
-        const targetId = await this.terms.ensure(tx, 'keywords', {
-          names: inLocales(names, locales) as { en: string },
-        });
+        const targetId = await this.keywordFor(
+          tx,
+          artistKeywords,
+          input.id,
+          inLocales(names, locales) as { en: string },
+        );
         await tx
           .insert(artistKeywords)
           .values({ ownerId: input.id, targetId })
@@ -761,9 +768,12 @@ export class EnrichmentService {
         result,
       );
       for (const k of input.keywords ?? []) {
-        const targetId = await this.terms.ensure(tx, 'keywords', {
-          names: inLocales(k.names, locales) as { en: string },
-        });
+        const targetId = await this.keywordFor(
+          tx,
+          t.keywords,
+          input.id,
+          inLocales(k.names, locales) as { en: string },
+        );
         // A weight a source gave stays: sources describe the work, the model guesses.
         await tx
           .insert(t.keywords)
@@ -780,6 +790,29 @@ export class EnrichmentService {
       await this.record(tx, kind, input.id, input);
     });
     return result;
+  }
+
+  /**
+   * The keyword a save's name stands for. Names aren't unique: "Venus" is the planet and the
+   * goddess, and a save looks a name up by slug, which finds one of them. A keyword the item
+   * already has under that English name is the one meant (a source put the goddess on the
+   * painting), so it's taken first.
+   */
+  private async keywordFor(
+    tx: DbExecutor,
+    link: typeof artistKeywords | WorkTables['keywords'],
+    ownerId: string,
+    names: { en: string },
+  ): Promise<string> {
+    const linked = await tx
+      .select({ id: keywords.id, names: keywords.names })
+      .from(link)
+      .innerJoin(keywords, eq(keywords.id, link.targetId))
+      .where(eq(link.ownerId, ownerId));
+    const meant = linked.find(
+      (k) => slugify(k.names?.en ?? '') === slugify(names.en),
+    );
+    return meant?.id ?? this.terms.ensure(tx, 'keywords', { names });
   }
 
   /**

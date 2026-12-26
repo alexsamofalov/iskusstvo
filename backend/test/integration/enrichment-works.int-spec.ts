@@ -192,6 +192,31 @@ describe('Enrichment of novels, poems and music (Postgres)', () => {
     expect(left.map((k) => k.en)).not.toContain('napoleonic wars');
   });
 
+  it('takes the keyword an item has under a name, not a homonym', async () => {
+    const id = literature.novels.warAndPeace.id;
+    const [goddess, planet] = await db()
+      .insert(keywords)
+      .values([
+        { slug: 'venus-q47652', names: { en: 'Venus' } },
+        { slug: 'venus', names: { en: 'Venus' } },
+      ])
+      .returning();
+    await db()
+      .insert(novelKeywords)
+      .values({ ownerId: id, targetId: goddess!.id, weight: 5 });
+    await enrichment.saveWork('novel', {
+      id,
+      keywords: [{ names: { en: 'venus' }, weight: 8 }],
+    });
+    const links = await db()
+      .select()
+      .from(novelKeywords)
+      .where(eq(novelKeywords.ownerId, id));
+    const ids = links.map((l) => l.targetId);
+    expect(ids).toContain(goddess!.id);
+    expect(ids).not.toContain(planet!.id);
+  });
+
   it('describes a piece of music, keeping what a person wrote', async () => {
     const result = await enrichment.saveWork('track', {
       id: music.tracks.waltz.id,
