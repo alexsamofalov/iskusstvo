@@ -30,6 +30,21 @@ export type PairingQueryVariables = Exact<{
 
 export type PairingQuery = { pairsWith: { mood: { slug: string, name: string } | null, track: { slug: string, title: string, description: string | null, year: { from: number, to: number, circa: boolean } | null, artists: Array<{ name: string }>, genres: Array<{ name: string }>, styles: Array<{ name: string }>, audio: { url: string | null, durationMs: number | null } | null } | null, poem: { slug: string, title: string, artists: Array<{ name: string }> } | null } | null };
 
+export type ListeningQueryVariables = Exact<{
+  mood?: string | null | undefined;
+  composer?: string | null | undefined;
+}>;
+
+
+export type ListeningQuery = { listening: { total: number, composers: Array<{ tracks: number, artist: { slug: string, name: string, images: Array<{ dominantColor: string | null, urls: { desktopThumb: string | null } }> } }>, moods: Array<{ tracks: number, mood: { slug: string, name: string } }>, tracks: Array<{ slug: string, title: string, description: string | null, year: { from: number, to: number, circa: boolean } | null, artists: Array<{ name: string }>, genres: Array<{ name: string }>, styles: Array<{ name: string }>, audio: { url: string | null, durationMs: number | null } | null }> } };
+
+export type PaintingForQueryVariables = Exact<{
+  track: string;
+}>;
+
+
+export type PaintingForQuery = { paintingFor: { slug: string, name: string, artists: Array<{ name: string }>, image: { dominantColor: string | null, ratio: number | null, urls: { desktopThumb: string | null, image: string | null } } | null } | null };
+
 export type SalonQueryVariables = Exact<{
   mood?: string | null | undefined;
 }>;
@@ -221,6 +236,77 @@ export const PairingDocument = new TypedDocumentString(`
     durationMs
   }
 }`) as unknown as TypedDocumentString<PairingQuery, PairingQueryVariables>;
+export const ListeningDocument = new TypedDocumentString(`
+    query Listening($mood: String, $composer: String) {
+  listening(mood: $mood, composer: $composer, first: 40) {
+    total
+    composers {
+      tracks
+      artist {
+        slug
+        name
+        images {
+          dominantColor
+          urls {
+            desktopThumb
+          }
+        }
+      }
+    }
+    moods {
+      tracks
+      mood {
+        slug
+        name
+      }
+    }
+    tracks {
+      ...SalonTrack
+    }
+  }
+}
+    fragment SalonTrack on MusicTrack {
+  slug
+  title
+  description
+  year {
+    from
+    to
+    circa
+  }
+  artists {
+    name
+  }
+  genres {
+    name
+  }
+  styles {
+    name
+  }
+  audio {
+    url
+    durationMs
+  }
+}`) as unknown as TypedDocumentString<ListeningQuery, ListeningQueryVariables>;
+export const PaintingForDocument = new TypedDocumentString(`
+    query PaintingFor($track: String!) {
+  paintingFor(track: $track) {
+    slug
+    name
+    artists {
+      name
+    }
+    image {
+      dominantColor
+      ratio
+      urls {
+        desktopThumb
+        image
+      }
+    }
+  }
+}
+    `) as unknown as TypedDocumentString<PaintingForQuery, PaintingForQueryVariables>;
 export const SalonDocument = new TypedDocumentString(`
     query Salon($mood: String) {
   salon(mood: $mood) {
