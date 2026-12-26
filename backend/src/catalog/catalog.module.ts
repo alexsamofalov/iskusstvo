@@ -6,6 +6,7 @@ import { LookupsModule } from './lookups/lookups.module.js';
 import { MediaModule } from './media/media.module.js';
 import { MusicModule } from './music/music.module.js';
 import { PaintingsModule } from './paintings/paintings.module.js';
+import { SalonModule } from './salon/salon.module.js';
 import { SourcesModule } from './sources/sources.module.js';
 
 const FEATURES = [
@@ -17,11 +18,12 @@ const FEATURES = [
   MusicModule,
   LiteratureModule,
   BooksModule,
+  SalonModule,
 ];
 
 /**
  * The catalog, one module per feature: artists, paintings, music, literature (novels, poems)
- * and books, over the shared lookups and media. Read-only and public. Each feature's
+ * books, and today's salon across them, over the shared lookups and media. Read-only and public. Each feature's
  * repository is exported for scripts and tests.
  */
 @Module({ imports: FEATURES, exports: FEATURES })
