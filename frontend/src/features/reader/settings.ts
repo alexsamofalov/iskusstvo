@@ -17,7 +17,7 @@ export const QUIET_MOODS = ["calm", "melancholic", "romantic", "nostalgic", "sol
 
 export const DEFAULT_SETTINGS: ReaderSettings = {
   size: 21,
-  font: "literata",
+  font: "cormorant",
   spacing: "normal",
   width: "medium",
   paper: null,
@@ -25,8 +25,8 @@ export const DEFAULT_SETTINGS: ReaderSettings = {
 };
 
 export const FONTS = [
-  { key: "literata", label: "Literata", family: "var(--font-literata-face), Georgia, serif" },
   { key: "cormorant", label: "Garamond", family: "var(--font-cormorant), Georgia, serif" },
+  { key: "literata", label: "Literata", family: "var(--font-literata-face), Georgia, serif" },
   { key: "atkinson", label: "Legible", family: "var(--font-atkinson), system-ui, sans-serif" },
   { key: "inter", label: "Sans", family: "var(--font-inter), system-ui, sans-serif" },
 ] as const;
@@ -86,7 +86,7 @@ export function applyReaderSettings(el: HTMLElement, raw: string | null, siteNig
   const paper =
     typeof s.paper === "string" && palettes[s.paper] ? s.paper : siteNight ? "night" : "paper";
   const p = palettes[paper]!;
-  const font = fonts[String(s.font)] ?? fonts.literata!;
+  const font = fonts[String(s.font)] ?? fonts.cormorant!;
   const size = Math.min(30, Math.max(15, Number(s.size) || 21));
   const justify = s.justify === true;
   const vars: Record<string, string> = {
