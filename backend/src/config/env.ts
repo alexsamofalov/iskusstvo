@@ -22,6 +22,9 @@ export const envSchema = z.object({
   S3_SECRET_KEY: z.string().min(1),
   S3_FORCE_PATH_STYLE: booleanFromString.default(true),
 
+  /** The site's origin: links in mails, and the one origin allowed to use the session cookie. */
+  WEB_ORIGIN: z.url().default('http://localhost:3000'),
+
   /** Temporary protection for admin mutations until real auth exists. */
   ADMIN_API_KEY: z
     .string()

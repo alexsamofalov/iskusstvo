@@ -1,0 +1,187 @@
+import type { INestApplication } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+import request from 'supertest';
+import type { App } from 'supertest/types.js';
+import { AppModule } from '../../src/app.module.js';
+import { getDb, resetState } from '../helpers/services.js';
+import { users } from '../../src/db/schema/index.js';
+
+const ME = /* GraphQL */ `
+  query {
+    me {
+      id
+      name
+      email
+      emailVerified
+      country
+      hasPassword
+      providers
+    }
+  }
+`;
+
+/** The `name=value` of each Set-Cookie, for the next request's Cookie header. */
+function cookiesOf(res: request.Response): string {
+  const set = res.headers['set-cookie'] as unknown as string[] | undefined;
+  return (set ?? []).map((c) => c.split(';')[0]).join('; ');
+}
+
+describe('Accounts (HTTP, real services)', () => {
+  let app: INestApplication<App>;
+  const http = () => request(app.getHttpServer());
+
+  beforeAll(async () => {
+    app = (
+      await Test.createTestingModule({ imports: [AppModule] }).compile()
+    ).createNestApplication();
+    await app.init();
+  });
+
+  afterAll(async () => {
+    await app?.close();
+  });
+
+  beforeEach(async () => {
+    await resetState(app);
+  });
+
+  const me = (cookie = '') =>
+    http()
+      .post('/graphql')
+      .set('Cookie', cookie)
+      .send({ query: ME })
+      .then(
+        (r) =>
+          (r.body as { data: { me: Record<string, unknown> | null } }).data.me,
+      );
+
+  const signUp = (body: Record<string, unknown>) =>
+    http().post('/auth/sign-up').send(body);
+
+  it('signs up, is signed in, signs out', async () => {
+    const res = await signUp({
+      name: '  Anna Pavlova ',
+      email: ' Anna@Example.COM',
+      country: 'GB',
+      password: 'correct horse',
+    });
+    expect(res.status).toBe(201);
+    expect(res.body).toMatchObject({
+      name: 'Anna Pavlova',
+      email: 'anna@example.com',
+      emailVerified: false,
+      country: 'GB',
+      hasPassword: true,
+      providers: [],
+    });
+    const setCookie = (res.headers['set-cookie'] as unknown as string[])[0]!;
+    expect(setCookie).toMatch(/^__Host-sid=.+; .*HttpOnly/i);
+    expect(setCookie).toMatch(/Secure/);
+    expect(setCookie).toMatch(/SameSite=Lax/i);
+    const cookie = cookiesOf(res);
+
+    expect(await me(cookie)).toMatchObject({
+      email: 'anna@example.com',
+      name: 'Anna Pavlova',
+    });
+    expect(await me()).toBeNull();
+    const [row] = await getDb(app).select().from(users);
+    expect(row!.passwordHash).toMatch(/^\$scrypt/);
+
+    await http().post('/auth/sign-out').set('Cookie', cookie).expect(204);
+    expect(await me(cookie)).toBeNull();
+  });
+
+  it('refuses a taken address and a bad form, field by field', async () => {
+    await signUp({
+      name: 'A',
+      email: 'a@example.com',
+      password: 'password1',
+    }).expect(201);
+    const taken = await signUp({
+      name: 'B',
+      email: 'A@example.com',
+      password: 'password2',
+    });
+    expect(taken.status).toBe(409);
+    expect(taken.body.fields.email).toMatch(/already exists/);
+
+    const bad = await signUp({
+      name: '',
+      email: 'nope',
+      password: 'short',
+      country: 'gb',
+    });
+    expect(bad.status).toBe(400);
+    expect(Object.keys(bad.body.fields).sort()).toEqual([
+      'country',
+      'email',
+      'name',
+      'password',
+    ]);
+  });
+
+  it('signs in with the right password only, and remembers only when asked', async () => {
+    await signUp({
+      name: 'A',
+      email: 'a@example.com',
+      password: 'password1',
+    }).expect(201);
+    const wrong = await http()
+      .post('/auth/sign-in')
+      .send({ email: 'a@example.com', password: 'password2' });
+    expect(wrong.status).toBe(401);
+    expect(wrong.body.message).toBe('Wrong email or password');
+    const nobody = await http()
+      .post('/auth/sign-in')
+      .send({ email: 'b@example.com', password: 'password1' });
+    expect(nobody.status).toBe(401);
+    expect(nobody.body.message).toBe('Wrong email or password');
+
+    const kept = await http()
+      .post('/auth/sign-in')
+      .send({ email: 'A@example.com', password: 'password1' })
+      .expect(200);
+    expect((kept.headers['set-cookie'] as unknown as string[])[0]).toMatch(
+      /Max-Age=/,
+    );
+    expect(await me(cookiesOf(kept))).toMatchObject({ email: 'a@example.com' });
+
+    const brief = await http()
+      .post('/auth/sign-in')
+      .send({ email: 'a@example.com', password: 'password1', remember: false })
+      .expect(200);
+    expect((brief.headers['set-cookie'] as unknown as string[])[0]).not.toMatch(
+      /Max-Age=|Expires=/i,
+    );
+    expect(await me(cookiesOf(brief))).toMatchObject({
+      email: 'a@example.com',
+    });
+  });
+
+  it('slows down guessing: ten tries a minute per address', async () => {
+    const tries = [];
+    for (let i = 0; i < 11; i++)
+      tries.push(
+        await http()
+          .post('/auth/sign-in')
+          .send({ email: 'x@example.com', password: `guess${i}` }),
+      );
+    expect(tries.slice(0, 10).every((r) => r.status === 401)).toBe(true);
+    expect(tries[10]!.status).toBe(429);
+  });
+
+  it('refuses a sign-in posted from another site', async () => {
+    await signUp({
+      name: 'A',
+      email: 'a@example.com',
+      password: 'password1',
+    }).expect(201);
+    await http()
+      .post('/auth/sign-in')
+      .set('Origin', 'https://evil.example')
+      .set('Sec-Fetch-Site', 'cross-site')
+      .send({ email: 'a@example.com', password: 'password1' })
+      .expect(403);
+  });
+});
