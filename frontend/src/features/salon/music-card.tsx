@@ -58,7 +58,6 @@ export function MusicCard({ number, track }: { number: number; track: SalonTrack
             title={byline(track.title, composer)}
             path="/music"
             noun="piece"
-            comment={false}
             className="border-t border-ink-soft pt-3"
           />
         </div>

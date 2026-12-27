@@ -123,17 +123,6 @@ export async function Artwork({ slug }: { slug: string }) {
           <PairsWellWith painting={painting.slug} />
         </div>
       </div>
-      <section aria-labelledby="comments" className="flex max-w-[760px] flex-col gap-4">
-        <h2 id="comments" className="font-display text-[36px] font-medium">
-          Comments
-        </h2>
-        <AccountButton
-          title="Say something about this painting?"
-          className="min-h-24 rounded-md border border-line-strong bg-surface px-4 py-3 text-left text-[15px] text-subtle"
-        >
-          What does this painting make you feel?
-        </AccountButton>
-      </section>
     </>
   );
 }

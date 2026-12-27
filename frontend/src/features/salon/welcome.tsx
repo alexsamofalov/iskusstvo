@@ -12,7 +12,7 @@ export function Welcome() {
           A quiet place for paintings, music and words.
         </p>
         <p className="mt-2 text-[15px] leading-relaxed opacity-75">
-          Browse everything freely. Soon you&rsquo;ll be able to join, to like, comment, save works
+          Browse everything freely. Soon you&rsquo;ll be able to join, to like and save works
           and build your own public or private galleries.
         </p>
       </div>

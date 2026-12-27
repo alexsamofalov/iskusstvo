@@ -42,7 +42,7 @@ export function DialogueCard({
             ? `Two ${mood.toLowerCase()} paintings, ${a.artists[0]?.name ?? "one painter"} and ${b.artists[0]?.name ?? "another"}, hung side by side.`
             : "Two paintings, hung side by side."}
         </p>
-        <WorkActions title={`${a.name} and ${b.name}`} path="/" noun="pair" comment={false} />
+        <WorkActions title={`${a.name} and ${b.name}`} path="/" noun="pair" />
       </div>
     </article>
   );

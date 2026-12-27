@@ -61,7 +61,7 @@ resolvers, and its Nest module. Imports go one way: `shared` ← `lookups`, `med
 
 The pagesiq design (`template/pagesiq.html`, not committed) on the catalog: Discover (today's
 salon), the gallery of paintings, a painting, Listen, the book reader, a poem and the library. Accounts don't exist yet,
-so likes, comments, saves and sign-in open one dialog that says so; share works.
+so likes, saves and sign-in open one dialog that says so; share works. There are no comments for now.
 
 ```
 app/                routes: (site)/ under the nav (/, /paintings, /paintings/[slug], /music, /library,

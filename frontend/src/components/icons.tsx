@@ -27,11 +27,6 @@ export const HeartIcon = (p: IconProps) => (
     <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z" />
   </Svg>
 );
-export const CommentIcon = (p: IconProps) => (
-  <Svg size={19} {...p}>
-    <path d="M21 12a8.5 8.5 0 0 1-12.3 7.6L3 21l1.5-5.4A8.5 8.5 0 1 1 21 12z" />
-  </Svg>
-);
 export const ShareIcon = (p: IconProps) => (
   <Svg {...p}>
     <path d="M22 2 11 13M22 2l-7 20-4-9-9-4z" />
