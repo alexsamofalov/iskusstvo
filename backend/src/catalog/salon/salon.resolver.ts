@@ -16,6 +16,7 @@ import {
 } from '../shared/graphql/catalog.args.js';
 import { toTermModel } from '../shared/graphql/common.mapper.js';
 import {
+  GalleryModel,
   LibraryModel,
   ListeningModel,
   PairingModel,
@@ -141,6 +142,56 @@ export class SalonResolver {
       })),
       tracks: tracks.filter((t): t is MusicTrackModel => t !== null),
       total: room.total,
+    };
+  }
+
+  @Query(() => GalleryModel, {
+    description: 'Paintings to browse, by mood and style, a page at a time',
+  })
+  async gallery(
+    @Args('mood', {
+      type: () => String,
+      nullable: true,
+      description: 'Mood slug',
+    })
+    mood: string | null,
+    @Args('style', {
+      type: () => String,
+      nullable: true,
+      description: 'Style slug',
+    })
+    style: string | null,
+    @Args('first', { type: () => Int, defaultValue: 30 }) first: number,
+    @Args('offset', {
+      type: () => Int,
+      defaultValue: 0,
+      description: 'How many to skip: (page - 1) × first',
+    })
+    offset: number,
+    @Args('locale', LOCALE_ARG) locale: string,
+  ): Promise<GalleryModel> {
+    checkLocale(locale);
+    if (first < 1 || first > 100) badInput('first must be between 1 and 100');
+    if (offset < 0 || offset > 100_000) badInput('offset must be between 0 and 100000');
+    const day = new Date().toISOString().slice(0, 10);
+    const room = await this.picks.gallery(
+      { mood: mood ?? undefined, style: style ?? undefined },
+      first,
+      offset,
+      day,
+    );
+    const paintings = async (slugs: string[]) =>
+      (await Promise.all(slugs.map((s) => this.painting(s, locale)))).filter(
+        (p): p is PaintingModel => p !== null,
+      );
+    const terms = (rows: typeof room.moods) =>
+      rows.map((r) => ({ term: toTermModel(r, locale), works: r.works }));
+    return {
+      featured: await paintings(room.featured),
+      paintings: await paintings(room.paintings),
+      total: room.total,
+      moods: terms(room.moods),
+      styles: terms(room.styles),
     };
   }
 

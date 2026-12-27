@@ -150,4 +150,20 @@ describe('Salon (Postgres)', () => {
     expect(calm.poems).toEqual([]);
     await expect(salon.library(null, 101, 'en')).rejects.toThrow('first');
   });
+
+  it('hangs the paintings ready to show, a page at a time', async () => {
+    const all = await salon.gallery(null, null, 30, 0, 'en');
+    // The pearl is the only painting with an image.
+    expect(all).toMatchObject({
+      total: 1,
+      paintings: [{ slug: 'girl-with-a-pearl-earring' }],
+      moods: [{ term: { slug: 'calm' }, works: 1 }],
+      styles: [{ term: { slug: 'baroque' }, works: 1 }],
+    });
+    expect((await salon.gallery(null, null, 30, 1, 'en')).paintings).toEqual([]);
+    expect((await salon.gallery('dramatic', null, 30, 0, 'en')).total).toBe(0);
+    expect((await salon.gallery(null, 'ukiyo-e', 30, 0, 'en')).total).toBe(0);
+    await expect(salon.gallery(null, null, 30, -1, 'en')).rejects.toThrow('offset');
+    await expect(salon.gallery(null, null, 0, 0, 'en')).rejects.toThrow('first');
+  });
 });

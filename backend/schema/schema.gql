@@ -294,6 +294,30 @@ enum DocumentStatus {
   READY
 }
 
+"""
+Paintings ready to show (a ready image, a text about them), the best-known painters first
+"""
+type Gallery {
+  """Five by well-known painters, different each day"""
+  featured: [Painting!]!
+
+  """Moods, within the chosen style"""
+  moods: [GalleryTerm!]!
+  paintings: [Painting!]!
+
+  """Styles, within the chosen mood"""
+  styles: [GalleryTerm!]!
+
+  """How many paintings the filters match"""
+  total: Int!
+}
+
+"""A mood or style with how many paintings in it can be shown"""
+type GalleryTerm {
+  term: Term!
+  works: Int!
+}
+
 type Image {
   """
   Who to credit, e.g. "The Metropolitan Museum of Art"
@@ -904,6 +928,23 @@ type Query {
     locale: String! = "en"
   ): BookConnection!
   document(id: ID!): Document
+
+  """Paintings to browse, by mood and style, a page at a time"""
+  gallery(
+    first: Int! = 30
+
+    """ISO 639-1 code for names and texts; English is the fallback"""
+    locale: String! = "en"
+
+    """Mood slug"""
+    mood: String
+
+    """How many to skip: (page - 1) × first"""
+    offset: Int! = 0
+
+    """Style slug"""
+    style: String
+  ): Gallery!
   image(id: ID!): Image
   images(after: String, first: Int! = 20): ImageConnection!
 

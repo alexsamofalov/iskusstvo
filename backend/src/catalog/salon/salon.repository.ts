@@ -80,6 +80,15 @@ export interface Library {
   poemTotal: number;
 }
 
+export interface Gallery {
+  /** A few paintings by well-known painters, different each day: the mosaic at the top. */
+  featured: string[];
+  paintings: string[];
+  total: number;
+  moods: (Term & { works: number })[];
+  styles: (Term & { works: number })[];
+}
+
 export interface Pairing {
   mood: Term | null;
   track?: string;
@@ -228,6 +237,64 @@ export class SalonRepository {
       poems: poems!.slugs,
       novelTotal: novels!.total,
       poemTotal: poems!.total,
+    };
+  }
+
+  /**
+   * Paintings ready to show, by mood and style, in a stable order that goes round the painters,
+   * the best-known first (their rank among the world's painters). Mood and style counts are within
+   * the other filter.
+   */
+  async gallery(
+    filter: { mood?: string; style?: string },
+    first: number,
+    offset: number,
+    seed: string,
+  ): Promise<Gallery> {
+    const byStyle = (style: string | undefined) =>
+      style
+        ? sql`EXISTS (SELECT 1 FROM painting_styles l JOIN styles s ON s.id = l.style_id
+            WHERE l.painting_id = w.id AND s.slug = ${style})`
+        : sql`TRUE`;
+    const where = sql`${this.readyIn('painting', filter.mood)} AND ${byStyle(filter.style)}`;
+    const rank = sql`(SELECT min(a.top_rank) FROM painting_artists c JOIN artists a ON a.id = c.artist_id
+      WHERE c.painting_id = w.id)`;
+    const [paintings, total, featured, moods, styles] = await Promise.all([
+      // Each painter's first work (best-known painters first), then each one's second…, so a
+      // page hangs many painters rather than one painter's whole room.
+      this.db.execute<{ slug: string }>(sql`
+        SELECT slug FROM (
+          SELECT w.slug, ${rank} AS rank, md5(w.id::text) AS shuffle,
+            row_number() OVER (
+              PARTITION BY (SELECT c.artist_id FROM painting_artists c
+                WHERE c.painting_id = w.id ORDER BY c.position LIMIT 1)
+              ORDER BY md5(w.id::text)) AS round
+          FROM paintings w WHERE ${where}
+        ) hung
+        ORDER BY round, rank ASC NULLS LAST, shuffle LIMIT ${first} OFFSET ${offset}`),
+      this.db.execute<{ n: number }>(
+        sql`SELECT count(*)::int AS n FROM paintings w WHERE ${where}`,
+      ),
+      this.db.execute<{ slug: string }>(sql`
+        SELECT w.slug FROM paintings w WHERE ${where} AND ${rank} <= 100
+        ORDER BY md5(w.id::text || ${seed}) LIMIT 5`),
+      this.db.execute<Term & { works: number } & Record<string, unknown>>(sql`
+        SELECT m.slug, m.names, count(*)::int AS works FROM paintings w
+        JOIN painting_moods l ON l.painting_id = w.id JOIN moods m ON m.id = l.mood_id
+        WHERE ${this.readyIn('painting', undefined)} AND ${byStyle(filter.style)}
+        GROUP BY m.slug, m.names ORDER BY works DESC, m.slug LIMIT 12`),
+      this.db.execute<Term & { works: number } & Record<string, unknown>>(sql`
+        SELECT s.slug, s.names, count(*)::int AS works FROM paintings w
+        JOIN painting_styles l ON l.painting_id = w.id JOIN styles s ON s.id = l.style_id
+        WHERE ${this.readyIn('painting', filter.mood)}
+        GROUP BY s.slug, s.names ORDER BY works DESC, s.slug LIMIT 16`),
+    ]);
+    return {
+      featured: featured.rows.map((r) => r.slug),
+      paintings: paintings.rows.map((r) => r.slug),
+      total: total.rows[0]?.n ?? 0,
+      moods: moods.rows,
+      styles: styles.rows,
     };
   }
 
