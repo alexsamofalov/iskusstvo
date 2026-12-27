@@ -428,6 +428,55 @@ type Language {
   name: String!
 }
 
+"""
+Novels with an epub to read and poems with a text, alphabetically, and the moods to choose them by
+"""
+type Library {
+  moods: [LibraryMood!]!
+  novelTotal: Int!
+  novels: [Novel!]!
+  poemTotal: Int!
+  poems: [Poem!]!
+}
+
+type LibraryMood {
+  mood: Term!
+
+  """Novels and poems in this mood to read"""
+  works: Int!
+}
+
+"""
+Music ready to play (audio, a real title, a text about it), and the composers and moods to choose it by
+"""
+type Listening {
+  """The composers with the most music to play, most first"""
+  composers: [ListeningComposer!]!
+
+  """
+  The moods there is music in, most first; only the composer's when one is chosen
+  """
+  moods: [ListeningMood!]!
+
+  """How many pieces the choice matches"""
+  total: Int!
+  tracks: [MusicTrack!]!
+}
+
+type ListeningComposer {
+  artist: Artist!
+
+  """Pieces of theirs ready to play"""
+  tracks: Int!
+}
+
+type ListeningMood {
+  mood: Term!
+
+  """Pieces in this mood ready to play"""
+  tracks: Int!
+}
+
 """Every field narrows the list (AND); values are slugs"""
 input LiteraryWorkFilter {
   """Artist slug"""
@@ -742,6 +791,13 @@ input PaintingFilter {
   yearTo: Int
 }
 
+"""A piece of music and a poem in one of a painting's moods"""
+type Pairing {
+  mood: Term
+  poem: Poem
+  track: MusicTrack
+}
+
 """A poem (the work, not an edition)"""
 type Poem {
   """The authors, in credit order"""
@@ -851,6 +907,31 @@ type Query {
   image(id: ID!): Image
   images(after: String, first: Int! = 20): ImageConnection!
 
+  """Novels and poems to read, by mood"""
+  library(
+    """How many of each kind"""
+    first: Int! = 24
+
+    """ISO 639-1 code for names and texts; English is the fallback"""
+    locale: String! = "en"
+
+    """Mood slug"""
+    mood: String
+  ): Library!
+
+  """Music to listen to, by mood and composer"""
+  listening(
+    """Artist slug: their pieces"""
+    composer: String
+    first: Int! = 30
+
+    """ISO 639-1 code for names and texts; English is the fallback"""
+    locale: String! = "en"
+
+    """Mood slug"""
+    mood: String
+  ): Listening!
+
   """
   Moods (calm, joyful…) by English name; filter paintings, music tracks, novels and poems by one
   """
@@ -913,6 +994,15 @@ type Query {
     locale: String! = "en"
     slug: String!
   ): Painting
+
+  """A painting to look at while a piece plays, in a mood they share"""
+  paintingFor(
+    """ISO 639-1 code for names and texts; English is the fallback"""
+    locale: String! = "en"
+
+    """Track slug"""
+    track: String!
+  ): Painting
   paintings(
     after: String
     filter: PaintingFilter
@@ -921,6 +1011,17 @@ type Query {
     """ISO 639-1 code for names and texts; English is the fallback"""
     locale: String! = "en"
   ): PaintingConnection!
+
+  """
+  Music and a poem that go with a painting, by a mood they share; null when there's no such painting
+  """
+  pairsWith(
+    """ISO 639-1 code for names and texts; English is the fallback"""
+    locale: String! = "en"
+
+    """Painting slug"""
+    painting: String!
+  ): Pairing
   poem(
     """ISO 639-1 code for names and texts; English is the fallback"""
     locale: String! = "en"
@@ -935,6 +1036,18 @@ type Query {
     locale: String! = "en"
   ): PoemConnection!
 
+  """Today's picks: a painting, music, a poem, a novel and a set"""
+  salon(
+    """YYYY-MM-DD; today (UTC) when left out"""
+    date: String
+
+    """ISO 639-1 code for names and texts; English is the fallback"""
+    locale: String! = "en"
+
+    """Mood slug: every pick is in this mood"""
+    mood: String
+  ): Salon!
+
   """
   Every style by English name; with artType (a slug), only the styles of that kind of art
   """
@@ -944,6 +1057,32 @@ type Query {
     """ISO 639-1 code for names and texts; English is the fallback"""
     locale: String! = "en"
   ): [Style!]!
+}
+
+"""
+A day's picks, the same for everyone that day: works ready to show (an image, audio, a poem's text, a novel's epub)
+"""
+type Salon {
+  """The day, as YYYY-MM-DD"""
+  date: String!
+
+  """Two paintings in the mood, hung side by side"""
+  dialogue: [Painting!]!
+
+  """The mood of the set and the dialogue"""
+  mood: Term
+  novel: Novel
+  painting: Painting
+  poem: Poem
+  set: SalonSet!
+  track: MusicTrack
+}
+
+"""A painting, a piece of music and a poem in one mood"""
+type SalonSet {
+  painting: Painting
+  poem: Poem
+  track: MusicTrack
 }
 
 """

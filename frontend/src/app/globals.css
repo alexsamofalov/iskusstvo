@@ -1,26 +1,157 @@
 @import "tailwindcss";
 
+/*
+ * pagesiq tokens, from the design (template/pagesiq.html). Day is the default; the night
+ * palette is the design's own mapping, switched by data-theme on <html>.
+ */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  color-scheme: light;
+  --ink: #1c1b19;
+  --ink-2: #2e2c29;
+  --ink-soft: #3e3b36;
+  --muted: #5f5b54;
+  --subtle: #6b6760;
+  --stone: #c9c4ba;
+  --line-strong: #d9d5cc;
+  --line: #e4e0d8;
+  --placeholder: #e4e2da;
+  --well: #eeebe4;
+  --chip: #f0ede6;
+  --avatar: #e9e2d6;
+  --page: #f5f4f0;
+  --surface: #ffffff;
+  --accent: #2b4a6b;
+  --danger: #8a2f24;
+  --shadow-ink: 28 27 25;
+}
+
+[data-theme="night"] {
+  color-scheme: dark;
+  --ink: #ece9e2;
+  --ink-2: #cdcbc8;
+  --ink-soft: #c1bfba;
+  --muted: #a7a49e;
+  --subtle: #9d9a94;
+  --stone: #504c42;
+  --line-strong: #423d34;
+  --line: #38332a;
+  --placeholder: #36342a;
+  --well: #2e2a20;
+  --chip: #2d291e;
+  --avatar: #3b3324;
+  --page: #151514;
+  --surface: #1f1e1c;
+  --accent: #94aeca;
+  --danger: #cf847b;
+  --shadow-ink: 0 0 0;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-soft: var(--ink-soft);
+  --color-muted: var(--muted);
+  --color-subtle: var(--subtle);
+  --color-stone: var(--stone);
+  --color-line-strong: var(--line-strong);
+  --color-line: var(--line);
+  --color-placeholder: var(--placeholder);
+  --color-well: var(--well);
+  --color-chip: var(--chip);
+  --color-avatar: var(--avatar);
+  --color-page: var(--page);
+  --color-surface: var(--surface);
+  --color-accent: var(--accent);
+  --color-danger: var(--danger);
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --font-display: var(--font-cormorant), Georgia, serif;
+  --font-literata: var(--font-literata-face), Georgia, serif;
+  --font-legible: var(--font-atkinson), system-ui, sans-serif;
+  --shadow-frame:
+    0 22px 44px rgb(var(--shadow-ink) / 0.16), 0 2px 6px rgb(var(--shadow-ink) / 0.08);
+  --shadow-book: 0 14px 36px rgb(var(--shadow-ink) / 0.08);
+  --shadow-pop: 0 12px 32px rgb(var(--shadow-ink) / 0.14);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--page);
+  color: var(--ink);
+}
+
+/* A book's chapter in the reader, set by the reader's variables (features/reader/settings.ts). */
+.reader-text {
+  font-family: var(--r-font);
+  font-size: var(--r-size);
+  line-height: var(--r-leading);
+  text-align: var(--r-align);
+  hyphens: auto;
+  overflow-wrap: break-word;
+
+  & p {
+    margin: 0 0 var(--r-gap);
+  }
+  & p + p {
+    text-indent: var(--r-indent);
+  }
+  & :is(h1, h2, h3, h4, h5, h6) {
+    margin: 1.6em 0 0.8em;
+    font-family: var(--font-cormorant), Georgia, serif;
+    font-weight: 500;
+    line-height: 1.2;
+    text-align: center;
+    text-indent: 0;
+  }
+  & h1 {
+    font-size: 1.9em;
+  }
+  & h2 {
+    font-size: 1.6em;
+  }
+  & h3 {
+    font-size: 1.3em;
+  }
+  & a {
+    color: var(--r-accent);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+  & img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin: 1.5em auto;
+  }
+  & blockquote {
+    margin: 1.2em 0;
+    padding-left: 1.2em;
+    border-left: 2px solid var(--r-line);
+  }
+  & :is(ul, ol) {
+    margin: 0 0 var(--r-gap);
+    padding-left: 1.5em;
+  }
+  & ul {
+    list-style: disc;
+  }
+  & ol {
+    list-style: decimal;
+  }
+  & hr {
+    width: 44px;
+    margin: 2em auto;
+    border: 0;
+    border-top: 1px solid var(--r-muted);
+  }
+  & table {
+    margin: 1em auto;
+    border-collapse: collapse;
+    font-size: 0.85em;
+  }
+  & :is(td, th) {
+    padding: 0.3em 0.6em;
+    border: 1px solid var(--r-line);
+  }
+  & ::selection {
+    background: var(--r-hl);
+  }
 }

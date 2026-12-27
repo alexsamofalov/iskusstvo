@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="10 22 96 88">
+  <!-- The pagesiq mark: a gold panel, a blue disc and a red block, overlapping like cut paper. -->
+  <g style="isolation: isolate">
+    <rect x="14" y="30" width="52" height="64" rx="3" fill="#C99A3A" opacity="0.9"/>
+    <circle cx="74" cy="48" r="30" fill="#2B4A6B" opacity="0.85" style="mix-blend-mode: multiply"/>
+    <path d="M56 62h42l0 40a4 4 0 0 1-4 4H60a4 4 0 0 1-4-4z" fill="#8A2F24" opacity="0.85" style="mix-blend-mode: multiply"/>
+  </g>
+</svg>

@@ -319,6 +319,9 @@ services:
     environment:
       API_INTERNAL_URL: http://api:3000 # server components -> container network
       NEXT_PUBLIC_API_URL: https://api.${DOMAIN} # browser -> through Traefik
+      # Stored files (epubs for the reader) are read by the container network, not through Traefik.
+      S3_PUBLIC_URL: https://s3.${DOMAIN}
+      S3_INTERNAL_URL: http://s3:9000
     depends_on:
       - api
     labels:
