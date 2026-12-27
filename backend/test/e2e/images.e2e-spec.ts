@@ -299,8 +299,8 @@ describe('Image import (GraphQL API + worker, real services)', () => {
       desktopThumb: {
         type: 'image/avif',
         format: 'heif',
-        width: 800,
-        height: 533,
+        width: 2000,
+        height: 1334,
       },
       mobileThumb: {
         type: 'image/avif',

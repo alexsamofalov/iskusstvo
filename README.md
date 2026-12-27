@@ -134,7 +134,7 @@ cron / CronJob   ─┘   .enqueueImport        │ + outbox message image.impor
 |---|---|
 | `raw_image` | the original bytes, untouched, private (`raw/…`); an original over `IMAGE_ORIGINAL_MAX_BYTES` (5 MB) is stored instead as a JPEG within that size (quality 90 → 70, then scaled down in 10% steps) |
 | `image` | AVIF, fits inside 2560×2560 |
-| `desktop_thumb` / `mobile_thumb` | AVIF, 800 / 480 px wide |
+| `desktop_thumb` / `mobile_thumb` | AVIF, 2000 / 480 px wide (never upscaled) |
 | `image_social` | JPEG 1200×630 (Open Graph); the whole painting on its dominant color |
 | `dominant_color`, `placeholder` | `#rrggbb` and a [ThumbHash](https://evanw.github.io/thumbhash/) (~25 bytes): paint a blurred box before the image loads |
 
