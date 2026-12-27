@@ -35,6 +35,13 @@ export class BookModel {
   })
   year: YearRange | null;
 
+  @Field(() => Int, {
+    nullable: true,
+    description:
+      'Minutes an adult takes to read the book file, from its words; null without a file or text',
+  })
+  readingMinutes: number | null;
+
   // language, file, cover, contents: field resolvers.
 
   languageCode: string;

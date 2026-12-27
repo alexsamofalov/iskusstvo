@@ -175,6 +175,8 @@ export const documentUploads = pgTable(
     format: documentFormat('format'),
     /** PDF only: an epub reflows, so it has no fixed pages. */
     pageCount: integer('page_count'),
+    /** Words a reader reads in it (documents/word-count.ts); null when it couldn't be read. */
+    wordCount: integer('word_count'),
     ...rightsColumns(),
     // file: `books/{id}/book.{version}.pdf|epub`.
   },

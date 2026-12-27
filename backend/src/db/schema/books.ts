@@ -41,6 +41,8 @@ export const books = pgTable(
     documentId: uuid('document_id').references(() => documentUploads.id),
     /** The cover. */
     imageId: uuid('image_id').references(() => imageUploads.id),
+    /** Minutes to read the book file, from its words (documents/word-count.ts); null without one. */
+    readingMinutes: integer('reading_minutes'),
     ...timestamps(),
   },
   (t) => [

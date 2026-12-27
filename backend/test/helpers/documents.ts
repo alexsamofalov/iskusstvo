@@ -1,15 +1,30 @@
 import { crc32 } from 'node:zlib';
 
-/** A valid pdf with `pages` blank A4 pages, with a correct cross-reference table. */
-export function makePdf(pages = 3): Buffer {
+/**
+ * A valid pdf with `pages` A4 pages, with a correct cross-reference table: blank, or with a
+ * line of `text` on each (ASCII, no parentheses).
+ */
+export function makePdf(pages = 3, text?: string): Buffer {
   const objects: string[] = [];
   const kids = Array.from({ length: pages }, (_, i) => `${i + 3} 0 R`).join(
     ' ',
   );
   objects.push('<< /Type /Catalog /Pages 2 0 R >>');
   objects.push(`<< /Type /Pages /Kids [${kids}] /Count ${pages} >>`);
+  const font = 3 + pages;
+  const stream = text && `BT /F1 12 Tf 72 720 Td (${text}) Tj ET`;
   for (let i = 0; i < pages; i++)
-    objects.push('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] >>');
+    objects.push(
+      stream
+        ? `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 ${font} 0 R >> >> /Contents ${font + 1} 0 R >>`
+        : '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] >>',
+    );
+  if (stream) {
+    objects.push('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>');
+    objects.push(
+      `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`,
+    );
+  }
 
   let out = '%PDF-1.4\n';
   const offsets: number[] = [];
@@ -64,15 +79,53 @@ function zip(entries: [name: string, content: string][]): Buffer {
   return Buffer.concat([...locals, dir, end]);
 }
 
-/** A minimal epub: the mimetype entry first (as the spec requires), then a container. */
-export function makeEpub(): Buffer {
-  return zip([
+export interface EpubChapter {
+  /** Its path from the package document, e.g. `text/one.xhtml` or `../one.xhtml`. */
+  href: string;
+  body: string;
+  linear?: boolean;
+}
+
+/**
+ * A minimal epub: the mimetype entry first (as the spec requires), then a container. With
+ * `chapters`, also a package document at `OEBPS/book.opf` listing them in its spine, and the
+ * chapters as XHTML; without, no package document.
+ */
+export function makeEpub(chapters?: EpubChapter[]): Buffer {
+  const opfPath = chapters ? 'OEBPS/book.opf' : 'book.opf';
+  const entries: [string, string][] = [
     ['mimetype', 'application/epub+zip'],
     [
       'META-INF/container.xml',
-      '<?xml version="1.0"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="book.opf" media-type="application/oebps-package+xml"/></rootfiles></container>',
+      `<?xml version="1.0"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="${opfPath}" media-type="application/oebps-package+xml"/></rootfiles></container>`,
     ],
-  ]);
+  ];
+  if (chapters) {
+    const items = chapters
+      .map(
+        (c, i) =>
+          `<item id="c${i}" href="${c.href}" media-type="application/xhtml+xml"/>`,
+      )
+      .join('');
+    const spine = chapters
+      .map(
+        (c, i) =>
+          `<itemref idref="c${i}"${c.linear === false ? ' linear="no"' : ''}/>`,
+      )
+      .join('');
+    entries.push([
+      opfPath,
+      `<?xml version="1.0"?><package xmlns="http://www.idpf.org/2007/opf" version="3.0"><manifest>${items}</manifest><spine>${spine}</spine></package>`,
+    ]);
+    for (const c of chapters) {
+      const path = new URL(c.href, 'http://x/OEBPS/').pathname.slice(1);
+      entries.push([
+        decodeURIComponent(path),
+        `<?xml version="1.0"?><html xmlns="http://www.w3.org/1999/xhtml"><head><title>Not counted</title></head><body>${c.body}</body></html>`,
+      ]);
+    }
+  }
+  return zip(entries);
 }
 
 /** A zip that is not an epub (its first entry is something else). */

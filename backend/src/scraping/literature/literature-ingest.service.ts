@@ -20,6 +20,7 @@ import {
   poemTranslations,
 } from '../../db/schema/index.js';
 import { DocumentService } from '../../documents/document.definition.js';
+import { syncReadingMinutes } from '../../documents/reading-time.js';
 import type { PainterRef, SourceRecord } from '../scraped.js';
 import { candidateSlugs, slugify } from '../slug.js';
 import type {
@@ -143,6 +144,9 @@ export class LiteratureIngestService {
         .where(eq(books.documentId, document.id));
       const bookId =
         sameFile?.id ?? (await this.createBook(tx, edition, document.id));
+      // A file imported before (another edition's, or a retry) is ready already: its import
+      // won't run again to set the new book's reading time.
+      if (!sameFile) await syncReadingMinutes(tx, { documentId: document.id });
       await tx
         .insert(t.contents)
         .values({ bookId, workId, position: 0 })

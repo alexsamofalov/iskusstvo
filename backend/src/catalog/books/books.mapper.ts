@@ -17,6 +17,7 @@ export function toBookModel(row: Book, locale: string): BookModel {
     publisher: row.publisher,
     isbn: row.isbn,
     year: yearRange(row),
+    readingMinutes: row.readingMinutes,
     languageCode: row.languageCode,
     documentId: row.documentId,
     imageId: row.imageId,

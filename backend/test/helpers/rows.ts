@@ -86,6 +86,7 @@ export function documentRow(
     sizeBytes: null,
     format: null,
     pageCount: null,
+    wordCount: null,
     file: null,
     license: null,
     credit: null,
