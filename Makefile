@@ -4,7 +4,7 @@ export
 HOSTS := $(DOMAIN) api.$(DOMAIN) traefik.$(DOMAIN) mail.$(DOMAIN) s3.$(DOMAIN) s3-console.$(DOMAIN) grafana.$(DOMAIN) pgadmin.$(DOMAIN)
 CERTS := docker/traefik/certs
 
-.PHONY: help scaffold certs hosts dev up down logs ps reset migrate seed import import-audio import-book attach-image test test-int test-e2e test-all obs image enrich-artists enrich-paintings enrich-novels enrich-poems enrich-tracks enrich-status night ssd
+.PHONY: help scaffold certs hosts dev up down logs ps reset migrate seed import import-audio import-book attach-image test test-int test-e2e test-all obs image enrich-artists enrich-paintings enrich-novels enrich-poems enrich-tracks enrich-status night ssd reprocess-images
 
 help: ## Show this help
 	@grep -hE '^[a-z0-9-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  \033[36m%-10s\033[0m %s\n", $$1, $$2}'
@@ -95,6 +95,9 @@ scrape-paintings: ## Step 2: queue painters' paintings: make scrape-paintings [p
 	docker compose exec api pnpm cli scrape:paintings \
 		$(if $(per-painter),--per-painter $(per-painter)) $(if $(source),--source $(source)) \
 		$(if $(painter),--painter $(painter)) $(if $(top),--top $(top)) $(if $(force),--force) $(if $(wait),--wait)
+
+reprocess-images: ## Remake stored images from their originals in the background (wider=<px>: only wider ones)
+	docker compose exec api pnpm cli images:reprocess $(if $(wider),--wider-than $(wider))
 
 ssd: ## Mount the external drive's disk image that holds S3 data (SSD_IMAGE in .env)
 	@test -n "$(SSD_IMAGE)" || { echo "Set SSD_IMAGE in .env (see README, Images on an external drive)"; exit 1; }
