@@ -2,6 +2,31 @@
 # THIS FILE WAS AUTOMATICALLY GENERATED (DO NOT MODIFY)
 # ------------------------------------------------------
 
+"""The signed-in person"""
+type Account {
+  """Public URL of the 512 px avatar"""
+  avatar: String
+
+  """ISO 3166-1 alpha-2"""
+  country: String
+  email: String!
+
+  """Whether the owner proved the address"""
+  emailVerified: Boolean!
+
+  """
+  Whether the owner has a password they know: false after signing up with Google, until one is set
+  """
+  hasPassword: Boolean!
+  id: ID!
+  name: String!
+
+  """
+  Identity providers linked: "google"
+  """
+  providers: [String!]!
+}
+
 type Artist {
   biography: String
   birthYear: Int
@@ -972,6 +997,9 @@ type Query {
     """Mood slug"""
     mood: String
   ): Listening!
+
+  """Who is signed in on this browser; null for a guest"""
+  me: Account
 
   """
   Moods (calm, joyful…) by English name; filter paintings, music tracks, novels and poems by one

@@ -5,7 +5,7 @@ export interface User {
   emailVerified: boolean;
   name: string;
   country: string | null;
-  /** Storage key under public/, or null. */
+  /** The avatar's file name under avatars/<id>/, or null. */
   avatar: string | null;
   hasPassword: boolean;
 }

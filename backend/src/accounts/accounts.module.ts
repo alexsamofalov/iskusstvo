@@ -4,6 +4,7 @@ import { AuthenticationModule, google } from '@nestjs/authentication';
 import type { Env } from '../config/env.js';
 import { AccountResolver } from './account.resolver.js';
 import { AccountService } from './account.service.js';
+import { AccountController } from './account.controller.js';
 import { AuthController } from './auth.controller.js';
 import { DrizzleAuthenticationStore } from './auth.store.js';
 import { EmailVerification } from './email-verification.js';
@@ -59,7 +60,7 @@ import { UsersRepository } from './users.repository.js';
       }),
     }),
   ],
-  controllers: [AuthController, OidcController],
+  controllers: [AuthController, OidcController, AccountController],
   providers: [
     UsersRepository,
     DrizzleAuthenticationStore,

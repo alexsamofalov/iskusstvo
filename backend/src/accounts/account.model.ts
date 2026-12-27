@@ -17,8 +17,15 @@ export class AccountModel {
   @Field(() => String, { nullable: true, description: 'ISO 3166-1 alpha-2' })
   country!: string | null;
 
+  @Field(() => String, {
+    nullable: true,
+    description: 'Public URL of the 512 px avatar',
+  })
+  avatar!: string | null;
+
   @Field({
-    description: 'False after signing up with Google, until a password is set',
+    description:
+      'Whether the owner has a password they know: false after signing up with Google, until one is set',
   })
   hasPassword!: boolean;
 

@@ -33,6 +33,13 @@ export const tokenSchema = z.object({ token });
 export const forgotPasswordSchema = z.object({ email });
 export const resetPasswordSchema = z.object({ token, password });
 
+export const profileSchema = z.object({ name, country });
+export const changePasswordSchema = z.object({
+  /** Needed when the account has a password the owner knows. */
+  current: z.string().max(4096).optional(),
+  password,
+});
+
 /** A 400 the forms can show next to each field: `{ fields: { email: "…" } }`. */
 interface Issue {
   message: string;

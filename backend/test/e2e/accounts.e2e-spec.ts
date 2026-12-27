@@ -6,7 +6,14 @@ import { InMemoryMailTransport, MailTransport } from '@nestjs/mail';
 import { AppModule } from '../../src/app.module.js';
 import { ConfirmEmailMail } from '../../src/accounts/mail/confirm-email.mail.js';
 import { ResetPasswordMail } from '../../src/accounts/mail/reset-password.mail.js';
-import { getDb, resetState, waitFor } from '../helpers/services.js';
+import sharp from 'sharp';
+import { eq } from 'drizzle-orm';
+import {
+  getDb,
+  resetState,
+  toInternalS3Url,
+  waitFor,
+} from '../helpers/services.js';
 import { users } from '../../src/db/schema/index.js';
 
 const ME = /* GraphQL */ `
@@ -17,6 +24,7 @@ const ME = /* GraphQL */ `
       email
       emailVerified
       country
+      avatar
       hasPassword
       providers
     }
@@ -340,5 +348,182 @@ describe('Accounts (HTTP, real services)', () => {
       providers: [],
     });
     await http().get('/auth/oidc/google/login').expect(404);
+  });
+
+  describe('the account page', () => {
+    let cookie: string;
+    beforeEach(async () => {
+      cookie = cookiesOf(
+        await signUp({
+          name: 'Anna',
+          email: 'anna@example.com',
+          password: 'password1',
+        }).expect(201),
+      );
+    });
+
+    it('is for the signed-in only', async () => {
+      await http().patch('/account/profile').send({ name: 'X' }).expect(401);
+      await http()
+        .post('/account/password')
+        .send({ password: 'password2' })
+        .expect(401);
+      await http().post('/account/avatar').expect(401);
+    });
+
+    it('updates the name and the country', async () => {
+      const res = await http()
+        .patch('/account/profile')
+        .set('Cookie', cookie)
+        .send({ name: ' Anna Pavlova ', country: 'FR' })
+        .expect(200);
+      expect(res.body).toMatchObject({ name: 'Anna Pavlova', country: 'FR' });
+      expect(await me(cookie)).toMatchObject({
+        name: 'Anna Pavlova',
+        country: 'FR',
+      });
+      await http()
+        .patch('/account/profile')
+        .set('Cookie', cookie)
+        .send({ name: 'Anna', country: null })
+        .expect(200);
+      const bad = await http()
+        .patch('/account/profile')
+        .set('Cookie', cookie)
+        .send({ name: '' });
+      expect(bad.status).toBe(400);
+      expect(bad.body.fields.name).toBe('Enter your name');
+    });
+
+    it('changes the password with the current one, ending the other sessions', async () => {
+      const other = cookiesOf(
+        await http()
+          .post('/auth/sign-in')
+          .send({ email: 'anna@example.com', password: 'password1' })
+          .expect(200),
+      );
+      const wrong = await http()
+        .post('/account/password')
+        .set('Cookie', cookie)
+        .send({ current: 'nope', password: 'password2' });
+      expect(wrong.status).toBe(400);
+      expect(wrong.body.fields.current).toMatch(/current password/);
+      await http()
+        .post('/account/password')
+        .set('Cookie', cookie)
+        .send({ password: 'password2' })
+        .expect(400);
+
+      await http()
+        .post('/account/password')
+        .set('Cookie', cookie)
+        .send({ current: 'password1', password: 'password2' })
+        .expect(204);
+      expect(await me(cookie)).toMatchObject({ email: 'anna@example.com' });
+      expect(await me(other)).toBeNull();
+      await http()
+        .post('/auth/sign-in')
+        .send({ email: 'anna@example.com', password: 'password2' })
+        .expect(200);
+    });
+
+    it('sets a first password without asking for one nobody knows', async () => {
+      await getDb(app)
+        .update(users)
+        .set({ passwordGenerated: true })
+        .where(eq(users.email, 'anna@example.com'));
+      expect(await me(cookie)).toMatchObject({ hasPassword: false });
+      await http()
+        .post('/account/password')
+        .set('Cookie', cookie)
+        .send({ password: 'chosen password' })
+        .expect(204);
+      expect(await me(cookie)).toMatchObject({ hasPassword: true });
+    });
+
+    it('stores an avatar as a 512 px square AVIF, replacing the last one', async () => {
+      const photo = await sharp({
+        create: { width: 1200, height: 800, channels: 3, background: '#c33' },
+      })
+        .jpeg()
+        .toBuffer();
+      const first = await http()
+        .post('/account/avatar')
+        .set('Cookie', cookie)
+        .attach('avatar', photo, {
+          filename: 'me.jpg',
+          contentType: 'image/jpeg',
+        })
+        .expect(201);
+      expect(first.body.avatar).toMatch(
+        /\/avatars\/[0-9a-f-]+\/[0-9a-f]{16}\.avif$/,
+      );
+      const stored = await fetch(toInternalS3Url(first.body.avatar));
+      expect(stored.headers.get('content-type')).toBe('image/avif');
+      const meta = await sharp(
+        Buffer.from(await stored.arrayBuffer()),
+      ).metadata();
+      expect(meta).toMatchObject({ width: 512, height: 512 });
+      expect((await me(cookie))?.avatar).toBe(first.body.avatar);
+
+      const second = await http()
+        .post('/account/avatar')
+        .set('Cookie', cookie)
+        .attach(
+          'avatar',
+          await sharp({
+            create: {
+              width: 300,
+              height: 300,
+              channels: 3,
+              background: '#36c',
+            },
+          })
+            .png()
+            .toBuffer(),
+          'me.png',
+        )
+        .expect(201);
+      expect(second.body.avatar).not.toBe(first.body.avatar);
+      expect((await fetch(toInternalS3Url(first.body.avatar))).status).toBe(
+        404,
+      );
+
+      await http().delete('/account/avatar').set('Cookie', cookie).expect(200);
+      expect((await me(cookie))?.avatar).toBeNull();
+      expect((await fetch(toInternalS3Url(second.body.avatar))).status).toBe(
+        404,
+      );
+    });
+
+    it('refuses what isn’t a picture, or nothing at all', async () => {
+      const text = await http()
+        .post('/account/avatar')
+        .set('Cookie', cookie)
+        .attach('avatar', Buffer.from('hello'), {
+          filename: 'me.jpg',
+          contentType: 'image/jpeg',
+        });
+      expect(text.status).toBe(400);
+      expect(text.body.message).toMatch(/isn’t a picture/);
+      const svg = await http()
+        .post('/account/avatar')
+        .set('Cookie', cookie)
+        .attach(
+          'avatar',
+          Buffer.from(
+            '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"/>',
+          ),
+          'me.svg',
+        );
+      expect(svg.status).toBe(400);
+      expect(svg.body.message).toMatch(/JPEG, PNG, WebP or AVIF/);
+      await http().post('/account/avatar').set('Cookie', cookie).expect(400);
+      const huge = await http()
+        .post('/account/avatar')
+        .set('Cookie', cookie)
+        .attach('avatar', Buffer.alloc(5 * 1024 * 1024 + 1), 'big.jpg');
+      expect(huge.status).toBe(413);
+    });
   });
 });
