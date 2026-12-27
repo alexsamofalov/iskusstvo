@@ -34,5 +34,8 @@ The root README maps `src/` ("Frontend source"). The rules behind it:
 - **Design tokens** are CSS variables in `src/app/globals.css` (`bg-page`, `text-ink`,
   `font-display`…), with the night palette under `[data-theme="night"]`. Use them, not raw colours;
   the reader has its own papers (`--r-*`, `features/reader/settings.ts`).
-- **No accounts yet:** a control that needs one uses `AccountButton` / `useAskForAccount()`.
+- **Accounts:** read who is signed in with `getAccount()` behind `<Suspense>`, never in
+  `'use cache'`. A server function calls the API as the visitor with `callApi()`
+  (`lib/session.ts`). A control for something accounts can't do yet (likes, saves) uses
+  `AccountButton` / `useAskForAccount()`.
 - **Tests:** Vitest beside the code (`*.test.ts`) for logic; check screens in the running app.
