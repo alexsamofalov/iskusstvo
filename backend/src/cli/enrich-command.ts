@@ -6,8 +6,9 @@ import type { EnrichmentStatus } from '../enrichment/enrichment.service.js';
 
 export const ENRICH_USAGE = `Usage:
   cli enrich:status                     what is left to enrich, as JSON
-  cli enrich:prompt <painter|painting>  the instructions a Claude run starts with (scripts/enrich.sh)
-  cli enrich:unskip <painter|painting>  offer the skipped ones again`;
+  cli enrich:prompt <kind>  the instructions a Claude run starts with (scripts/enrich.sh)
+  cli enrich:unskip <kind>  offer the skipped ones again
+Kinds: ${ENRICHMENT_KINDS.join(', ')}`;
 
 export interface EnrichDeps {
   status(): Promise<EnrichmentStatus>;

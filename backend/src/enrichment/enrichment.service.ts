@@ -1,6 +1,8 @@
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { InjectDisk, type StorageDisk } from '@nestjs/storage';
-import { and, asc, eq, inArray, isNotNull, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNotNull, type SQL, sql } from 'drizzle-orm';
+import type { PgColumn, PgTable } from 'drizzle-orm/pg-core';
 import sharp from 'sharp';
 import { DRIZZLE, type Database, type DbExecutor } from '../db/db.module.js';
 import {
@@ -17,26 +19,43 @@ import {
   keywords,
   link,
   moods,
+  audioUploads,
   museums,
+  musicAlbumTranslations,
+  musicGenres,
+  musicTrackArtists,
+  musicTrackGenres,
+  musicTracks,
+  musicTrackTranslations,
+  novelArtists,
+  novelTranslations,
   paintingArtists,
-  paintingKeywords,
-  paintingMoods,
   paintings,
-  paintingSources,
-  paintingStyles,
   paintingTranslations,
+  poemArtists,
+  poemTexts,
+  poemTranslations,
   professions,
   styles,
 } from '../db/schema/index.js';
+import type { Env } from '../config/env.js';
 import { CatalogLocales } from '../scraping/catalog-locales.js';
 import { TermsWriter } from '../scraping/ingest/terms.writer.js';
+import { slugify } from '../scraping/slug.js';
 import { PUBLIC_DISK } from '../storage/storage.config.js';
 import type {
+  ArtistEnrichment,
   EnrichmentKind,
-  PainterEnrichment,
   PaintingEnrichment,
   SkipEnrichment,
+  WorkEnrichment,
+  WorkKind,
 } from './enrichment.schemas.js';
+import {
+  textTables,
+  workTables,
+  type WorkTables,
+} from './enrichment.targets.js';
 
 /** How long a claimed item stays with the run that took it. */
 export const CLAIM_MINUTES = 10;
@@ -48,6 +67,19 @@ export const AGENT = 'claude';
  * replace it; a longer one a person or a museum wrote, it never does.
  */
 export const STUB_CHARS = 150;
+/** How much of a poem's text a run reads: enough to know it, not a whole epic. */
+const POEM_CHARS = 4000;
+/** The field of `enrichments` that points at each kind's item. */
+const OWNER_FIELD = {
+  artist: 'artistId',
+  painting: 'paintingId',
+  novel: 'novelId',
+  poem: 'poemId',
+  track: 'trackId',
+} as const satisfies Record<
+  EnrichmentKind,
+  keyof typeof enrichments.$inferInsert
+>;
 /** The image Claude looks at: the 800 px thumbnail as JPEG (the model doesn't read AVIF). */
 const IMAGE_WIDTH = 800;
 
@@ -61,21 +93,29 @@ export interface Counts {
 }
 
 export interface EnrichmentStatus {
-  painters: Counts;
+  artists: Counts;
   paintings: Counts & { waitingForImage: number };
+  novels: Counts;
+  poems: Counts;
+  tracks: Counts;
 }
 
-/** A slug and its English name, for the lists Claude chooses from. */
-export interface Choice {
-  slug: string;
-  en: string;
-}
+/**
+ * The slugs Claude chooses from. Slugs only: they read as English ("high-renaissance"), and with
+ * their names the hundreds of styles and professions made the facts too large to show inline.
+ */
+export type Choice = string;
 
-export interface PainterToEnrich {
+export interface ArtistToEnrich {
   id: string;
   slug: string;
   wikidataId: string | null;
-  topRank: number | null;
+  /** Rank among painters, composers and writers; null where they aren't one. */
+  ranks: {
+    painter: number | null;
+    composer: number | null;
+    writer: number | null;
+  };
   birthYear: number | null;
   deathYear: number | null;
   names: Texts;
@@ -85,24 +125,25 @@ export interface PainterToEnrich {
   professions: string[];
   keywords: string[];
   sources: { source: string; url: string | null }[];
-  /** Some of the painter's paintings in the catalog, by English title. */
-  paintings: string[];
+  /** Some of their works in the catalog, by English title. */
+  works: {
+    paintings: string[];
+    music: string[];
+    novels: string[];
+    poems: string[];
+  };
   locales: string[];
   vocabulary: { styles: Choice[]; professions: Choice[] };
 }
 
-export interface PaintingToEnrich {
+/** What the enrichment prompt shows of any work. */
+export interface WorkToEnrich {
   id: string;
   slug: string;
   wikidataId: string | null;
   titles: Texts;
   descriptions: Texts;
-  media: Texts;
   years: { from: number; to: number; circa: boolean } | null;
-  widthCm: number | null;
-  heightCm: number | null;
-  museum: string | null;
-  inventoryNumber: string | null;
   artists: {
     name: string;
     birthYear: number | null;
@@ -112,9 +153,25 @@ export interface PaintingToEnrich {
   moods: string[];
   keywords: { en: string; weight: number }[];
   sources: { source: string; url: string | null }[];
-  credit: string | null;
+  /** A novel's or poem's: the ISO code of the language it was written in. */
+  originalLanguage?: string;
+  /** A poem's text: English if the catalog has it, else the original (the start of a long one). */
+  text?: { language: string; text: string };
+  /** A piece of music's album, genres and length. */
+  album?: string | null;
+  genres?: string[];
+  durationSeconds?: number | null;
   locales: string[];
   vocabulary: { styles: Choice[]; moods: Choice[] };
+}
+
+export interface PaintingToEnrich extends WorkToEnrich {
+  media: Texts;
+  widthCm: number | null;
+  heightCm: number | null;
+  museum: string | null;
+  inventoryNumber: string | null;
+  credit: string | null;
 }
 
 /** What a save wrote, and what it left alone and why: Claude reads both. */
@@ -124,7 +181,7 @@ export interface SaveResult {
 }
 
 /**
- * AI enrichment of painters and paintings: hands out the next item to a run (a lease, so
+ * AI enrichment of artists (painters, composers, writers) and paintings: hands out the next item to a run (a lease, so
  * parallel runs never take the same one), and saves what the run sends. A save only adds: a
  * biography or description is written where there is none, only a one-line label (Wikidata's
  * "painting by Vincent van Gogh"), or one written by AI too; names and titles only fill missing languages; years only when unknown. Styles,
@@ -138,7 +195,14 @@ export class EnrichmentService {
     private readonly terms: TermsWriter,
     private readonly locales: CatalogLocales,
     @InjectDisk(PUBLIC_DISK) private readonly disk: StorageDisk,
+    private readonly config: ConfigService<Env, true>,
   ) {}
+
+  /** The catalog languages AI writes in: ENRICH_LOCALES (English by default). */
+  async writeLocales(): Promise<string[]> {
+    const wanted = this.config.get('ENRICH_LOCALES', { infer: true });
+    return (await this.locales.list()).filter((l) => wanted.includes(l));
+  }
 
   async status(): Promise<EnrichmentStatus> {
     const counts = (
@@ -150,11 +214,9 @@ export class EnrichmentService {
       count(*) FILTER (WHERE ${enriched} IS NOT NULL)::int AS "enriched",
       count(*) FILTER (WHERE ${enriched} IS NULL AND ${claimed} > now())::int AS "claimed",
       count(*) FILTER (WHERE ${skipped} IS NOT NULL)::int AS "skipped"`;
-    const painters = await this.db.execute<
-      Counts & Record<string, unknown>
-    >(sql`
+    const people = await this.db.execute<Counts & Record<string, unknown>>(sql`
       SELECT ${counts(artists.enrichedAt, artists.enrichSkippedReason, artists.enrichClaimedUntil)}
-      FROM ${artists} WHERE ${isPainter()}`);
+      FROM ${artists} WHERE ${isArtistToEnrich(sql`${artists.id}`)}`);
     const works = await this.db.execute<
       Counts & { waitingForImage: number } & Record<string, unknown>
     >(sql`
@@ -162,36 +224,49 @@ export class EnrichmentService {
         count(*) FILTER (WHERE ${paintings.enrichedAt} IS NULL AND ${paintings.enrichSkippedReason} IS NULL
           AND NOT ${imageReady()})::int AS "waitingForImage"
       FROM ${paintings} LEFT JOIN ${imageUploads} ON ${imageUploads.id} = ${paintings.imageId}`);
+    const plain = async (kind: Exclude<WorkKind, 'painting'>) => {
+      const { table } = workTables(kind);
+      const rows = await this.db.execute<Counts & Record<string, unknown>>(
+        sql`SELECT ${counts(table.enrichedAt, table.enrichSkippedReason, table.enrichClaimedUntil)} FROM ${table}`,
+      );
+      return { ...rows.rows[0]! };
+    };
     return {
-      painters: { ...painters.rows[0]! },
+      artists: { ...people.rows[0]! },
       paintings: { ...works.rows[0]! },
+      novels: await plain('novel'),
+      poems: await plain('poem'),
+      tracks: await plain('track'),
     };
   }
 
-  /** Claims the highest-ranked painter not yet enriched; undefined when none is left. */
-  async nextPainter(): Promise<PainterToEnrich | undefined> {
+  /**
+   * Claims the best-ranked artist not yet enriched (painter, composer or writer, by their best
+   * rank, then by popularity); undefined when none is left.
+   */
+  async nextArtist(): Promise<ArtistToEnrich | undefined> {
     const claimed = await this.db.execute<{ id: string }>(sql`
       UPDATE ${artists} SET enrich_claimed_until = now() + make_interval(mins => ${CLAIM_MINUTES})
       WHERE ${artists.id} = (
         SELECT a.id FROM ${artists} a
         WHERE a.enriched_at IS NULL AND a.enrich_skipped_reason IS NULL
           AND (a.enrich_claimed_until IS NULL OR a.enrich_claimed_until < now())
-          AND (a.top_rank IS NOT NULL OR EXISTS (
-            SELECT 1 FROM ${paintingArtists} pa WHERE pa.artist_id = a.id))
-        ORDER BY a.top_rank ASC NULLS LAST, a.popularity DESC NULLS LAST, a.id
+          AND ${isArtistToEnrich(sql`a.id`)}
+        ORDER BY LEAST(a.top_rank, a.composer_rank, a.writer_rank) ASC NULLS LAST,
+          a.popularity DESC NULLS LAST, a.id
         LIMIT 1 FOR UPDATE SKIP LOCKED)
       RETURNING ${artists.id}`);
     const id = claimed.rows[0]?.id;
-    return id ? this.painter(id) : undefined;
+    return id ? this.artist(id) : undefined;
   }
 
-  /** A painter's facts, as the enrichment prompt shows them. */
-  async painter(id: string): Promise<PainterToEnrich> {
+  /** An artist's facts, as the enrichment prompt shows them. */
+  async artist(id: string): Promise<ArtistToEnrich> {
     const [row] = await this.db
       .select()
       .from(artists)
       .where(eq(artists.id, id));
-    if (!row) throw new NotFoundException(`No painter ${id}`);
+    if (!row) throw new NotFoundException(`No artist ${id}`);
     const [
       texts,
       countryRows,
@@ -199,7 +274,10 @@ export class EnrichmentService {
       professionRows,
       keywordRows,
       sourceRows,
-      works,
+      paintingTitles,
+      music,
+      novelTitles,
+      poemTitles,
     ] = await Promise.all([
       this.db
         .select()
@@ -221,24 +299,35 @@ export class EnrichmentService {
         .select({ source: artistSources.source, url: artistSources.url })
         .from(artistSources)
         .where(eq(artistSources.ownerId, id)),
-      this.db
-        .select({ name: paintingTranslations.name })
-        .from(paintingArtists)
-        .innerJoin(
-          paintingTranslations,
-          and(
-            eq(paintingTranslations.ownerId, paintingArtists.workId),
-            eq(paintingTranslations.locale, 'en'),
-          ),
-        )
-        .where(eq(paintingArtists.artistId, id))
-        .limit(15),
+      this.titlesOf(
+        paintingArtists,
+        paintingTranslations,
+        paintingTranslations.name,
+        id,
+      ),
+      this.titlesOf(
+        musicTrackArtists,
+        musicTrackTranslations,
+        musicTrackTranslations.title,
+        id,
+      ),
+      this.titlesOf(
+        novelArtists,
+        novelTranslations,
+        novelTranslations.title,
+        id,
+      ),
+      this.titlesOf(poemArtists, poemTranslations, poemTranslations.title, id),
     ]);
     return {
       id,
       slug: row.slug,
       wikidataId: row.wikidataId,
-      topRank: row.topRank,
+      ranks: {
+        painter: row.topRank,
+        composer: row.composerRank,
+        writer: row.writerRank,
+      },
       birthYear: row.birthYear,
       deathYear: row.deathYear,
       names: Object.fromEntries(texts.map((t) => [t.locale, t.name])),
@@ -250,8 +339,13 @@ export class EnrichmentService {
       professions: professionRows,
       keywords: keywordRows.map((k) => k.names.en),
       sources: sourceRows,
-      paintings: works.map((w) => w.name),
-      locales: await this.locales.list(),
+      works: {
+        paintings: paintingTitles,
+        music,
+        novels: novelTitles,
+        poems: poemTitles,
+      },
+      locales: await this.writeLocales(),
       vocabulary: {
         styles: await this.choices(styles),
         professions: await this.choices(professions),
@@ -259,20 +353,42 @@ export class EnrichmentService {
     };
   }
 
-  async savePainter(input: PainterEnrichment): Promise<SaveResult> {
+  /** Up to 15 English titles of an artist's works of one kind. */
+  private async titlesOf(
+    credits: PgTable & { workId: PgColumn; artistId: PgColumn },
+    translations: PgTable & { ownerId: PgColumn; locale: PgColumn },
+    title: PgColumn,
+    artistId: string,
+  ): Promise<string[]> {
+    const rows = await this.db
+      .select({ title })
+      .from(credits)
+      .innerJoin(
+        translations,
+        and(
+          eq(translations.ownerId, credits.workId),
+          eq(translations.locale, 'en'),
+        ),
+      )
+      .where(eq(credits.artistId, artistId))
+      .limit(15);
+    return rows.map((r) => r.title as string);
+  }
+
+  async saveArtist(input: ArtistEnrichment): Promise<SaveResult> {
     const result: SaveResult = { saved: [], ignored: [] };
-    const locales = new Set(await this.locales.list());
+    const locales = new Set(await this.writeLocales());
     await this.db.transaction(async (tx) => {
       const [row] = await tx
         .select({ birthYear: artists.birthYear, deathYear: artists.deathYear })
         .from(artists)
         .where(eq(artists.id, input.id))
         .for('update');
-      if (!row) throw new NotFoundException(`No painter ${input.id}`);
+      if (!row) throw new NotFoundException(`No artist ${input.id}`);
 
       await this.writeTexts(
         tx,
-        'painter',
+        'artist',
         input.id,
         input.names,
         input.biographies,
@@ -313,7 +429,7 @@ export class EnrichmentService {
         result,
       );
       for (const iso of input.countries ?? []) {
-        const names = countryNames(iso, locales);
+        const names = countryNames(iso, new Set(await this.locales.list()));
         if (!names) {
           result.ignored.push(`country ${iso}: not a country code`);
           continue;
@@ -330,9 +446,12 @@ export class EnrichmentService {
       if (input.countries?.length)
         result.saved.push(`countries ${input.countries.join(', ')}`);
       for (const names of input.keywords ?? []) {
-        const targetId = await this.terms.ensure(tx, 'keywords', {
-          names: inLocales(names, locales) as { en: string },
-        });
+        const targetId = await this.keywordFor(
+          tx,
+          artistKeywords,
+          input.id,
+          inLocales(names, locales) as { en: string },
+        );
         await tx
           .insert(artistKeywords)
           .values({ ownerId: input.id, targetId })
@@ -345,16 +464,7 @@ export class EnrichmentService {
         .update(artists)
         .set({ ...years, enrichedAt: new Date(), enrichClaimedUntil: null })
         .where(eq(artists.id, input.id));
-      await tx
-        .insert(enrichments)
-        .values({ artistId: input.id, agent: AGENT, payload: input });
-      await tx
-        .insert(artistSources)
-        .values({ ownerId: input.id, source: AGENT, externalId: input.id })
-        .onConflictDoUpdate({
-          target: [artistSources.source, artistSources.externalId],
-          set: { fetchedAt: sql`now()` },
-        });
+      await this.record(tx, 'artist', input.id, input);
     });
     return result;
   }
@@ -366,25 +476,49 @@ export class EnrichmentService {
   async nextPainting(): Promise<
     { painting: PaintingToEnrich; image?: Buffer } | undefined
   > {
-    const claimed = await this.db.execute<{ id: string }>(sql`
-      UPDATE ${paintings} SET enrich_claimed_until = now() + make_interval(mins => ${CLAIM_MINUTES})
-      WHERE ${paintings.id} = (
-        SELECT p.id FROM ${paintings} p
-        JOIN ${imageUploads} ON ${imageUploads.id} = p.image_id
-        WHERE p.enriched_at IS NULL AND p.enrich_skipped_reason IS NULL
-          AND (p.enrich_claimed_until IS NULL OR p.enrich_claimed_until < now())
-          AND ${imageReady()}
-        ORDER BY
-          (SELECT min(a.top_rank) FROM ${paintingArtists} pa
-            JOIN ${artists} a ON a.id = pa.artist_id WHERE pa.painting_id = p.id) ASC NULLS LAST,
-          (SELECT count(*) FROM ${paintingSources} s WHERE s.painting_id = p.id) DESC,
-          p.id
-        LIMIT 1 FOR UPDATE OF p SKIP LOCKED)
-      RETURNING ${paintings.id}`);
-    const id = claimed.rows[0]?.id;
+    const id = await this.claimWork(
+      'painting',
+      sql`JOIN ${imageUploads} ON ${imageUploads.id} = w.image_id`,
+      imageReady(),
+    );
     if (!id) return undefined;
     const painting = await this.painting(id);
     return { painting, image: await this.imageOf(id) };
+  }
+
+  /**
+   * Claims the next novel, poem or piece of music: by its author's or composer's rank, then by
+   * how many sources know it. Undefined when none is left.
+   */
+  async nextWork(
+    kind: Exclude<WorkKind, 'painting'>,
+  ): Promise<WorkToEnrich | undefined> {
+    const id = await this.claimWork(kind);
+    return id ? this.work(kind, id) : undefined;
+  }
+
+  private async claimWork(
+    kind: WorkKind,
+    join: SQL = sql``,
+    where: SQL = sql`TRUE`,
+  ): Promise<string | undefined> {
+    const t = workTables(kind);
+    const claimed = await this.db.execute<{ id: string }>(sql`
+      UPDATE ${t.table} SET enrich_claimed_until = now() + make_interval(mins => ${CLAIM_MINUTES})
+      WHERE ${t.table.id} = (
+        SELECT w.id FROM ${t.table} w ${join}
+        WHERE w.enriched_at IS NULL AND w.enrich_skipped_reason IS NULL
+          AND (w.enrich_claimed_until IS NULL OR w.enrich_claimed_until < now())
+          AND ${where}
+        ORDER BY
+          (SELECT min(${sql.raw(`a.${t.rank}`)}) FROM ${t.credits}
+            JOIN ${artists} a ON a.id = ${t.credits.artistId}
+            WHERE ${t.credits.workId} = w.id) ASC NULLS LAST,
+          (SELECT count(*) FROM ${t.sources} WHERE ${t.sources.ownerId} = w.id) DESC,
+          w.id
+        LIMIT 1 FOR UPDATE OF w SKIP LOCKED)
+      RETURNING ${t.table.id}`);
+    return claimed.rows[0]?.id;
   }
 
   /** A painting's facts, as the enrichment prompt shows them. */
@@ -394,6 +528,9 @@ export class EnrichmentService {
         p: paintings,
         museum: museums.names,
         credit: imageUploads.credit,
+        media: sql<Texts>`(SELECT coalesce(jsonb_object_agg(t.locale, t.medium)
+          FILTER (WHERE t.medium IS NOT NULL), '{}') FROM ${paintingTranslations} t
+          WHERE t.painting_id = ${paintings.id})`,
       })
       .from(paintings)
       .leftJoin(museums, eq(museums.id, paintings.museumId))
@@ -401,60 +538,73 @@ export class EnrichmentService {
       .where(eq(paintings.id, id));
     if (!row) throw new NotFoundException(`No painting ${id}`);
     const p = row.p;
-    const [texts, credited, styleRows, moodRows, keywordRows, sourceRows] =
-      await Promise.all([
-        this.db
-          .select()
-          .from(paintingTranslations)
-          .where(eq(paintingTranslations.ownerId, id)),
-        this.db
-          .select({
-            name: artistTranslations.name,
-            birthYear: artists.birthYear,
-            deathYear: artists.deathYear,
-          })
-          .from(paintingArtists)
-          .innerJoin(artists, eq(artists.id, paintingArtists.artistId))
-          .leftJoin(
-            artistTranslations,
-            and(
-              eq(artistTranslations.ownerId, artists.id),
-              eq(artistTranslations.locale, 'en'),
-            ),
-          )
-          .where(eq(paintingArtists.workId, id))
-          .orderBy(asc(paintingArtists.position)),
-        this.slugsOf(styles, paintingStyles, id),
-        this.slugsOf(moods, paintingMoods, id),
-        this.db
-          .select({ names: keywords.names, weight: paintingKeywords.weight })
-          .from(paintingKeywords)
-          .innerJoin(keywords, eq(keywords.id, paintingKeywords.targetId))
-          .where(eq(paintingKeywords.ownerId, id)),
-        this.db
-          .select({ source: paintingSources.source, url: paintingSources.url })
-          .from(paintingSources)
-          .where(eq(paintingSources.ownerId, id)),
-      ]);
-    const byLocale = (field: 'name' | 'description' | 'medium') =>
-      Object.fromEntries(
-        texts.filter((t) => t[field]).map((t) => [t.locale, t[field]!]),
-      );
+    const common = await this.work('painting', id);
     return {
-      id,
-      slug: p.slug,
-      wikidataId: p.wikidataId,
-      titles: byLocale('name'),
-      descriptions: byLocale('description'),
-      media: byLocale('medium'),
-      years:
-        p.yearFrom !== null && p.yearTo !== null
-          ? { from: p.yearFrom, to: p.yearTo, circa: p.yearCirca }
-          : null,
+      ...common,
+      media: row.media,
       widthCm: p.widthCm,
       heightCm: p.heightCm,
       museum: row.museum?.en ?? null,
       inventoryNumber: p.inventoryNumber,
+      credit: row.credit,
+    };
+  }
+
+  /** What every kind of work tells: titles, texts, years, artists, terms, sources. */
+  async work(kind: WorkKind, id: string): Promise<WorkToEnrich> {
+    const t = workTables(kind);
+    const [row] = await this.db
+      .select()
+      .from(t.table)
+      .where(eq(t.table.id, id));
+    if (!row) throw new NotFoundException(`No ${kind} ${id}`);
+    const w = row as typeof row & { languageCode?: string };
+    const [texts, credited, styleRows, moodRows, keywordRows, sourceRows] =
+      await Promise.all([
+        this.db
+          .select()
+          .from(t.translations)
+          .where(eq(t.translations.ownerId, id)),
+        this.db
+          .select({
+            // The English name, else one in any language.
+            name: sql<string | null>`(SELECT n.name FROM ${artistTranslations} n
+              WHERE n.artist_id = ${artists.id} ORDER BY n.locale <> 'en', n.locale LIMIT 1)`,
+            birthYear: artists.birthYear,
+            deathYear: artists.deathYear,
+          })
+          .from(t.credits)
+          .innerJoin(artists, eq(artists.id, t.credits.artistId))
+          .where(eq(t.credits.workId, id))
+          .orderBy(asc(t.credits.position)),
+        this.slugsOf(styles, t.styles, id),
+        this.slugsOf(moods, t.moods, id),
+        this.db
+          .select({ names: keywords.names, weight: t.keywords.weight })
+          .from(t.keywords)
+          .innerJoin(keywords, eq(keywords.id, t.keywords.targetId))
+          .where(eq(t.keywords.ownerId, id)),
+        this.db
+          .select({ source: t.sources.source, url: t.sources.url })
+          .from(t.sources)
+          .where(eq(t.sources.ownerId, id)),
+      ]);
+    const byLocale = (field: string) =>
+      Object.fromEntries(
+        texts
+          .map((r) => [r.locale, (r as Record<string, unknown>)[field]])
+          .filter(([, v]) => v),
+      ) as Texts;
+    return {
+      id,
+      slug: w.slug,
+      wikidataId: 'wikidataId' in w ? (w.wikidataId as string | null) : null,
+      titles: byLocale(t.nameColumn),
+      descriptions: byLocale(t.textColumn),
+      years:
+        w.yearFrom !== null && w.yearTo !== null
+          ? { from: w.yearFrom, to: w.yearTo, circa: w.yearCirca }
+          : null,
       artists: credited.map((a) => ({
         name: a.name ?? 'unknown',
         birthYear: a.birthYear,
@@ -466,13 +616,76 @@ export class EnrichmentService {
         .map((k) => ({ en: k.names.en, weight: k.weight }))
         .sort((a, b) => b.weight - a.weight),
       sources: sourceRows,
-      credit: row.credit,
-      locales: await this.locales.list(),
+      ...(await this.workDetails(kind, id, w.languageCode)),
+      locales: await this.writeLocales(),
       vocabulary: {
         styles: await this.choices(styles),
         moods: await this.choices(moods),
       },
     };
+  }
+
+  /** What only some kinds tell: a text's language, a poem's text, a track's album and genres. */
+  private async workDetails(
+    kind: WorkKind,
+    id: string,
+    languageCode: string | undefined,
+  ): Promise<Partial<WorkToEnrich>> {
+    if (kind === 'novel') return { originalLanguage: languageCode };
+    if (kind === 'poem') {
+      const texts = await this.db
+        .select({ language: poemTexts.languageCode, text: poemTexts.text })
+        .from(poemTexts)
+        .where(eq(poemTexts.poemId, id));
+      const text =
+        texts.find((t) => t.language === 'en') ??
+        texts.find((t) => t.language === languageCode) ??
+        texts[0];
+      return {
+        originalLanguage: languageCode,
+        ...(text
+          ? {
+              text: {
+                language: text.language,
+                text:
+                  text.text.length > POEM_CHARS
+                    ? `${text.text.slice(0, POEM_CHARS)}…`
+                    : text.text,
+              },
+            }
+          : {}),
+      };
+    }
+    if (kind === 'track') {
+      const [row] = await this.db
+        .select({
+          album: musicAlbumTranslations.title,
+          durationMs: audioUploads.durationMs,
+        })
+        .from(musicTracks)
+        .leftJoin(
+          musicAlbumTranslations,
+          and(
+            eq(musicAlbumTranslations.ownerId, musicTracks.albumId),
+            eq(musicAlbumTranslations.locale, 'en'),
+          ),
+        )
+        .leftJoin(audioUploads, eq(audioUploads.id, musicTracks.audioId))
+        .where(eq(musicTracks.id, id));
+      const genres = await this.db
+        .select({ names: musicGenres.names })
+        .from(musicTrackGenres)
+        .innerJoin(musicGenres, eq(musicGenres.id, musicTrackGenres.targetId))
+        .where(eq(musicTrackGenres.ownerId, id));
+      return {
+        album: row?.album ?? null,
+        genres: genres.map((g) => g.names.en),
+        durationSeconds: row?.durationMs
+          ? Math.round(row.durationMs / 1000)
+          : null,
+      };
+    }
+    return {};
   }
 
   /** The painting's 800 px thumbnail as JPEG, or undefined when it can't be read. */
@@ -490,20 +703,26 @@ export class EnrichmentService {
       .toBuffer();
   }
 
-  async savePainting(input: PaintingEnrichment): Promise<SaveResult> {
+  savePainting(input: PaintingEnrichment): Promise<SaveResult> {
+    return this.saveWork('painting', input);
+  }
+
+  /** Saves what a run adds to a work of any kind. */
+  async saveWork(kind: WorkKind, input: WorkEnrichment): Promise<SaveResult> {
+    const t = workTables(kind);
     const result: SaveResult = { saved: [], ignored: [] };
-    const locales = new Set(await this.locales.list());
+    const locales = new Set(await this.writeLocales());
     await this.db.transaction(async (tx) => {
       const [row] = await tx
-        .select({ yearFrom: paintings.yearFrom })
-        .from(paintings)
-        .where(eq(paintings.id, input.id))
+        .select({ yearFrom: t.table.yearFrom })
+        .from(t.table)
+        .where(eq(t.table.id, input.id))
         .for('update');
-      if (!row) throw new NotFoundException(`No painting ${input.id}`);
+      if (!row) throw new NotFoundException(`No ${kind} ${input.id}`);
 
       await this.writeTexts(
         tx,
-        'painting',
+        kind,
         input.id,
         input.titles,
         input.descriptions,
@@ -526,7 +745,7 @@ export class EnrichmentService {
       await this.linkChoices(
         tx,
         styles,
-        paintingStyles,
+        t.styles,
         input.id,
         input.styles,
         'styles',
@@ -535,19 +754,29 @@ export class EnrichmentService {
       await this.linkChoices(
         tx,
         moods,
-        paintingMoods,
+        t.moods,
         input.id,
         input.moods,
         'moods',
         result,
       );
+      await this.removeKeywords(
+        tx,
+        kind,
+        input.id,
+        input.removeKeywords,
+        result,
+      );
       for (const k of input.keywords ?? []) {
-        const targetId = await this.terms.ensure(tx, 'keywords', {
-          names: inLocales(k.names, locales) as { en: string },
-        });
-        // A weight a source gave stays: sources describe the painting, the model guesses.
+        const targetId = await this.keywordFor(
+          tx,
+          t.keywords,
+          input.id,
+          inLocales(k.names, locales) as { en: string },
+        );
+        // A weight a source gave stays: sources describe the work, the model guesses.
         await tx
-          .insert(paintingKeywords)
+          .insert(t.keywords)
           .values({ ownerId: input.id, targetId, weight: k.weight })
           .onConflictDoNothing();
       }
@@ -555,26 +784,124 @@ export class EnrichmentService {
         result.saved.push(`${input.keywords.length} keywords`);
 
       await tx
-        .update(paintings)
+        .update(t.table)
         .set({ ...years, enrichedAt: new Date(), enrichClaimedUntil: null })
-        .where(eq(paintings.id, input.id));
-      await tx
-        .insert(enrichments)
-        .values({ paintingId: input.id, agent: AGENT, payload: input });
-      await tx
-        .insert(paintingSources)
-        .values({ ownerId: input.id, source: AGENT, externalId: input.id })
-        .onConflictDoUpdate({
-          target: [paintingSources.source, paintingSources.externalId],
-          set: { fetchedAt: sql`now()` },
-        });
+        .where(eq(t.table.id, input.id));
+      await this.record(tx, kind, input.id, input);
     });
     return result;
   }
 
+  /**
+   * The keyword a save's name stands for. Names aren't unique: "Venus" is the planet and the
+   * goddess, and a save looks a name up by slug, which finds one of them. A keyword the item
+   * already has under that English name is the one meant (a source put the goddess on the
+   * painting), so it's taken first.
+   */
+  private async keywordFor(
+    tx: DbExecutor,
+    link: typeof artistKeywords | WorkTables['keywords'],
+    ownerId: string,
+    names: { en: string },
+  ): Promise<string> {
+    const linked = await tx
+      .select({ id: keywords.id, names: keywords.names })
+      .from(link)
+      .innerJoin(keywords, eq(keywords.id, link.targetId))
+      .where(eq(link.ownerId, ownerId));
+    const meant = linked.find(
+      (k) => slugify(k.names?.en ?? '') === slugify(names.en),
+    );
+    return meant?.id ?? this.terms.ensure(tx, 'keywords', { names });
+  }
+
+  /**
+   * Takes off keywords an earlier AI save of this item sent and the run now finds wrong. The
+   * links don't say who made them, so a keyword counts as AI's when an earlier save sent it with
+   * the weight the link has: a source's weight is never overwritten, so a source's keyword keeps
+   * its own weight and stays.
+   */
+  private async removeKeywords(
+    tx: DbExecutor,
+    kind: WorkKind,
+    id: string,
+    names: string[] | undefined,
+    result: SaveResult,
+  ): Promise<void> {
+    if (!names?.length) return;
+    const t = workTables(kind);
+    const sent = await tx
+      .select({
+        keywords: sql<
+          { names: Texts; weight: number }[] | null
+        >`${enrichments.payload} -> 'keywords'`,
+      })
+      .from(enrichments)
+      .where(eq(t.enrichmentOwner, id));
+    for (const name of names) {
+      const weights = new Set(
+        sent.flatMap((s) =>
+          (s.keywords ?? [])
+            .filter((k) => slugify(k.names?.en ?? '') === slugify(name))
+            .map((k) => k.weight),
+        ),
+      );
+      const [link] = await tx
+        .select({ targetId: t.keywords.targetId, weight: t.keywords.weight })
+        .from(t.keywords)
+        .innerJoin(keywords, eq(keywords.id, t.keywords.targetId))
+        .where(
+          and(
+            eq(t.keywords.ownerId, id),
+            // By slug, as a save finds keywords: "still-life" is "still life".
+            eq(keywords.slug, slugify(name)),
+          ),
+        );
+      if (!link)
+        result.ignored.push(`removeKeywords ${name}: not on this item`);
+      else if (!weights.has(link.weight))
+        result.ignored.push(
+          `removeKeywords ${name}: a source gave it, it stays`,
+        );
+      else {
+        await tx
+          .delete(t.keywords)
+          .where(
+            and(
+              eq(t.keywords.ownerId, id),
+              eq(t.keywords.targetId, link.targetId),
+            ),
+          );
+        result.saved.push(`removed keyword ${name}`);
+      }
+    }
+  }
+
+  /** Keeps the save in `enrichments`, and gives the item a `claude` source. */
+  private async record(
+    tx: DbExecutor,
+    kind: EnrichmentKind,
+    id: string,
+    payload: object,
+  ): Promise<void> {
+    const t = textTables(kind);
+    await tx.insert(enrichments).values({
+      [OWNER_FIELD[kind]]: id,
+      agent: AGENT,
+      payload: payload as Record<string, unknown>,
+    } as typeof enrichments.$inferInsert);
+    await tx
+      .insert(t.sources)
+      .values({ ownerId: id, source: AGENT, externalId: id })
+      .onConflictDoUpdate({
+        target: [t.sources.source, t.sources.externalId],
+        set: { fetchedAt: sql`now()` },
+      });
+  }
+
   /** Marks an item Claude can't enrich: it isn't offered again until the reason is cleared. */
   async skip({ kind, id, reason }: SkipEnrichment): Promise<void> {
-    const table = kind === 'painter' ? artists : paintings;
+    const { table } = textTables(kind);
     const updated = await this.db
       .update(table)
       .set({ enrichSkippedReason: reason, enrichClaimedUntil: null })
@@ -585,7 +912,7 @@ export class EnrichmentService {
 
   /** Offers the skipped items of a kind again; returns how many. */
   async unskip(kind: EnrichmentKind): Promise<number> {
-    const table = kind === 'painter' ? artists : paintings;
+    const { table } = textTables(kind);
     const rows = await this.db
       .update(table)
       .set({ enrichSkippedReason: null })
@@ -609,13 +936,13 @@ export class EnrichmentService {
     locales: Set<string>,
     result: SaveResult,
   ): Promise<void> {
-    // The two tables differ only in the long text's column: biography or description.
-    const table = (
-      kind === 'painter' ? artistTranslations : paintingTranslations
-    ) as typeof artistTranslations;
-    const textColumn = kind === 'painter' ? 'biography' : 'description';
-    const textKey = kind === 'painter' ? 'biographies' : 'descriptions';
-    const nameKey = kind === 'painter' ? 'names' : 'titles';
+    const {
+      translations: table,
+      nameColumn,
+      textColumn,
+      nameKey,
+      textKey,
+    } = textTables(kind);
     const rows = await tx.select().from(table).where(eq(table.ownerId, id));
     const have = new Map(
       rows.map((r) => [
@@ -628,15 +955,17 @@ export class EnrichmentService {
     for (const [locale, name] of Object.entries(names ?? {})) {
       if (!name) continue;
       if (!locales.has(locale))
-        result.ignored.push(`${nameKey}.${locale}: not a catalog language`);
+        result.ignored.push(
+          `${nameKey}.${locale}: not a language enrichment writes in`,
+        );
       else if (have.has(locale))
         result.ignored.push(`${nameKey}.${locale}: the catalog has one`);
       else {
         await tx
           .insert(table)
-          .values({ ownerId: id, locale, name } as never)
+          .values({ ownerId: id, locale, [nameColumn]: name } as never)
           .onConflictDoNothing();
-        have.set(locale, { name, [textColumn]: null });
+        have.set(locale, { [nameColumn]: name, [textColumn]: null });
         result.saved.push(`${nameKey}.${locale}`);
       }
     }
@@ -644,7 +973,9 @@ export class EnrichmentService {
       if (!text) continue;
       const current = have.get(locale);
       if (!locales.has(locale))
-        result.ignored.push(`${textKey}.${locale}: not a catalog language`);
+        result.ignored.push(
+          `${textKey}.${locale}: not a language enrichment writes in`,
+        );
       else if (!current)
         result.ignored.push(
           `${textKey}.${locale}: no ${nameKey} in that language; send one too`,
@@ -674,12 +1005,10 @@ export class EnrichmentService {
     id: string,
     key: string,
   ): Promise<Set<string>> {
-    const owner =
-      kind === 'painter' ? enrichments.artistId : enrichments.paintingId;
     const rows = await tx
       .select({ texts: sql<Texts | null>`${enrichments.payload} -> ${key}` })
       .from(enrichments)
-      .where(eq(owner, id));
+      .where(eq(textTables(kind).enrichmentOwner, id));
     return new Set(
       rows.flatMap((r) =>
         Object.values(r.texts ?? {}).filter((t): t is string => !!t),
@@ -735,19 +1064,27 @@ export class EnrichmentService {
     lookup: typeof styles | typeof professions | typeof moods,
   ): Promise<Choice[]> {
     const rows = await this.db
-      .select({ slug: lookup.slug, names: lookup.names })
+      .select({ slug: lookup.slug })
       .from(lookup)
       .orderBy(asc(lookup.slug));
-    return rows.map((r) => ({ slug: r.slug, en: r.names.en }));
+    return rows.map((r) => r.slug);
   }
 }
 
 /** A plain link table (owner → lookup row), whatever its name. */
 type LinkTable = ReturnType<typeof link<string>>;
 
-/** Artists the enrichment is for: ranked painters, and anyone credited with a painting. */
-const isPainter = () => sql`(${artists.topRank} IS NOT NULL OR EXISTS (
-  SELECT 1 FROM ${paintingArtists} WHERE ${paintingArtists.artistId} = ${artists.id}))`;
+/**
+ * Artists the enrichment is for: ranked painters, composers and writers, and anyone credited
+ * with a painting, a piece of music, a novel or a poem.
+ */
+const isArtistToEnrich = (id: SQL) => sql`(
+  EXISTS (SELECT 1 FROM ${artists} r WHERE r.id = ${id}
+    AND (r.top_rank IS NOT NULL OR r.composer_rank IS NOT NULL OR r.writer_rank IS NOT NULL))
+  OR EXISTS (SELECT 1 FROM ${paintingArtists} c WHERE c.artist_id = ${id})
+  OR EXISTS (SELECT 1 FROM ${musicTrackArtists} c WHERE c.artist_id = ${id})
+  OR EXISTS (SELECT 1 FROM ${novelArtists} c WHERE c.artist_id = ${id})
+  OR EXISTS (SELECT 1 FROM ${poemArtists} c WHERE c.artist_id = ${id}))`;
 
 /** The painting's image is there to look at. */
 const imageReady = () =>

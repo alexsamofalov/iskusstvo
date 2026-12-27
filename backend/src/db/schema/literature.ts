@@ -9,6 +9,7 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core';
 import {
+  enrichmentColumns,
   id,
   link,
   sources,
@@ -48,6 +49,7 @@ function literaryWork<const T extends string>(table: T) {
       wikidataId: wikidataId(),
       /** A picture of the work: a first edition's title page, an illustration. */
       imageId: uuid('image_id').references(() => imageUploads.id),
+      ...enrichmentColumns(),
       ...timestamps(),
     },
     (t) => [

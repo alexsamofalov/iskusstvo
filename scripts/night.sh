@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
-# Enriches through the night: painters and paintings in turn, one item per Claude run, with a
-# pause between runs so usage limits aren't hit, until a time or until nothing is left.
-#   scripts/night.sh [until=07:00]
-# ENRICH_INTERVAL seconds between runs (20); ENRICH_BACKOFF seconds to wait after a usage limit
-# (1800, doubling up to 4 h); ENRICH_MODEL to pick a model. Log: logs/night-<date>.log.
+# Enriches through the night: every kind in turn (artists, paintings, novels, poems, music), one
+# item per Claude run, with a pause between runs so usage limits aren't hit, until a time or until
+# nothing is left.
+#   scripts/night.sh [until=07:00 | until=none]
+# ENRICH_KINDS the kinds to take in turn ("artist painting novel poem track"); ENRICH_INTERVAL
+# seconds between runs (20); ENRICH_BACKOFF seconds to wait after a usage limit (1800, doubling up
+# to 4 h); ENRICH_MODEL, or ENRICH_MODEL_<kind>, to pick a model. Log: logs/night-<date>.log.
 set -uo pipefail
 
 # Keep the Mac awake (not the display) while it runs.
@@ -17,33 +19,41 @@ until_time="${until_time#until=}"
 interval="${ENRICH_INTERVAL:-20}"
 backoff="${ENRICH_BACKOFF:-1800}"
 
-# The stop time: today at HH:MM, or tomorrow if that has passed.
+# The stop time: today at HH:MM, or tomorrow if that has passed; "none" runs until nothing is left.
 now=$(date +%s)
-end=$(date -j -f "%Y-%m-%d %H:%M" "$(date +%F) $until_time" +%s 2>/dev/null) || {
-  echo "Bad time \"$until_time\": use HH:MM" >&2
-  exit 2
-}
-[ "$end" -le "$now" ] && end=$((end + 86400))
+if [ "$until_time" = none ]; then
+  end=$((now + 100 * 365 * 86400))
+else
+  end=$(date -j -f "%Y-%m-%d %H:%M" "$(date +%F) $until_time" +%s 2>/dev/null) || {
+    echo "Bad time \"$until_time\": use HH:MM or none" >&2
+    exit 2
+  }
+  [ "$end" -le "$now" ] && end=$((end + 86400))
+fi
 
 mkdir -p "$ROOT/logs"
 log="$ROOT/logs/night-$(date +%F).log"
 say() { printf '%s %s\n' "$(date '+%H:%M:%S')" "$*" | tee -a "$log"; }
 
-# Bash 3.2 (macOS) has no maps: one variable per kind.
-prompt_painter="$(enrich_prompt painter)" &&
-  prompt_painting="$(enrich_prompt painting)" || {
-  say "Could not read the prompts: is the stack up?"
-  exit 1
-}
-kinds=(painter painting)
+# Bash 3.2 (macOS) has no maps: one variable per kind (prompt_artist…).
+kinds=(${ENRICH_KINDS:-$ENRICH_ALL_KINDS})
+for k in "${kinds[@]}"; do
+  case " $ENRICH_ALL_KINDS " in *" $k "*) ;; *) say "Unknown kind \"$k\""; exit 2 ;; esac
+  p="$(enrich_prompt "$k")" && [ -n "$p" ] || {
+    say "Could not read the prompts: is the stack up?"
+    exit 1
+  }
+  eval "prompt_$k=\$p"
+done
 wait_s=$backoff
-say "Enriching until $(date -r "$end" '+%a %H:%M'), a run every ${interval}s. Log: $log"
+if [ "$until_time" = none ]; then until_text="nothing is left"; else until_text="$(date -r "$end" '+%a %H:%M')"; fi
+say "Enriching ${kinds[*]} until $until_text, a run every ${interval}s. Log: $log"
 
 turn=0
 while [ "${#kinds[@]}" -gt 0 ] && [ "$(date +%s)" -lt "$end" ]; do
   kind="${kinds[$((turn % ${#kinds[@]}))]}"
-  if [ "$kind" = painter ]; then prompt="$prompt_painter"; else prompt="$prompt_painting"; fi
-  line="$(enrich_once "$prompt")"
+  eval "prompt=\$prompt_$kind"
+  line="$(enrich_once "$prompt" "$kind")"
   result=$?
   case $result in
   0) say "$kind: $line"; wait_s=$backoff; turn=$((turn + 1)) ;;

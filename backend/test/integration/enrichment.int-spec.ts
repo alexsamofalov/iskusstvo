@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { Storage } from '@nestjs/storage';
@@ -31,6 +32,11 @@ import { getDb, resetState } from '../helpers/services.js';
 
 const LONG = (what: string) => `${what} `.repeat(40).trim();
 
+// The tests write Russian and Dutch too; the default is English only.
+vi.hoisted(() => {
+  process.env.ENRICH_LOCALES = 'en,nl,ru';
+});
+
 describe('Enrichment (Postgres, S3, MCP)', () => {
   let app: INestApplication;
   let enrichment: EnrichmentService;
@@ -63,9 +69,9 @@ describe('Enrichment (Postgres, S3, MCP)', () => {
     await app?.close();
   });
 
-  it('counts what is left: painters with paintings, paintings by whether their image is ready', async () => {
+  it('counts what is left: artists with works, paintings by whether their image is ready', async () => {
     await expect(enrichment.status()).resolves.toEqual({
-      painters: { toDo: 2, enriched: 0, claimed: 0, skipped: 0 },
+      artists: { toDo: 2, enriched: 0, claimed: 0, skipped: 0 },
       paintings: {
         toDo: 4,
         enriched: 0,
@@ -73,48 +79,65 @@ describe('Enrichment (Postgres, S3, MCP)', () => {
         skipped: 0,
         waitingForImage: 3,
       },
+      novels: { toDo: 0, enriched: 0, claimed: 0, skipped: 0 },
+      poems: { toDo: 0, enriched: 0, claimed: 0, skipped: 0 },
+      tracks: { toDo: 0, enriched: 0, claimed: 0, skipped: 0 },
     });
   });
 
-  it('hands out each painter once while claimed, and again when the claim runs out', async () => {
-    const first = await enrichment.nextPainter();
+  it('hands out each artist once while claimed, and again when the claim runs out', async () => {
+    const first = await enrichment.nextArtist();
     expect(first).toMatchObject({
       slug: 'johannes-vermeer',
       names: { en: 'Johannes Vermeer', ru: 'Ян Вермеер' },
       biographies: { en: 'Painter from Delft.' },
       styles: ['baroque'],
       professions: ['painter'],
-      paintings: expect.arrayContaining([
-        'Girl with a Pearl Earring',
-        'The Milkmaid',
-      ]),
+      ranks: { composer: null, writer: null },
+      works: {
+        paintings: expect.arrayContaining([
+          'Girl with a Pearl Earring',
+          'The Milkmaid',
+        ]),
+        music: [],
+        novels: [],
+      },
       vocabulary: {
-        styles: [
-          { slug: 'baroque', en: 'Baroque' },
-          { slug: 'ukiyo-e', en: 'Ukiyo-e' },
-        ],
+        styles: ['baroque', 'ukiyo-e'],
       },
     });
     expect(first!.locales.sort()).toEqual(['en', 'nl', 'ru']);
-    await expect(enrichment.nextPainter()).resolves.toMatchObject({
+    await expect(enrichment.nextArtist()).resolves.toMatchObject({
       slug: 'katsushika-hokusai',
     });
-    // Tolstoy has no paintings: he is not a painter to enrich.
-    await expect(enrichment.nextPainter()).resolves.toBeUndefined();
-    expect((await enrichment.status()).painters.claimed).toBe(2);
+    // Tolstoy has no works and no rank yet: not an artist to enrich. Ranked as a writer, he is.
+    await expect(enrichment.nextArtist()).resolves.toBeUndefined();
+    await db()
+      .update(artists)
+      .set({ writerRank: 1 })
+      .where(eq(artists.id, data.artists.tolstoy.id));
+    await expect(enrichment.nextArtist()).resolves.toMatchObject({
+      slug: 'leo-tolstoy',
+      ranks: { writer: 1 },
+    });
+    await db()
+      .update(artists)
+      .set({ writerRank: null, enrichClaimedUntil: null })
+      .where(eq(artists.id, data.artists.tolstoy.id));
+    expect((await enrichment.status()).artists.claimed).toBe(2);
 
     await db()
       .update(artists)
       .set({ enrichClaimedUntil: sql`now() - interval '1 minute'` })
       .where(eq(artists.id, data.artists.hokusai.id));
-    await expect(enrichment.nextPainter()).resolves.toMatchObject({
+    await expect(enrichment.nextArtist()).resolves.toMatchObject({
       slug: 'katsushika-hokusai',
     });
   });
 
   it('saves a painter by adding, never over what a person or source wrote', async () => {
     const id = data.artists.vermeer.id;
-    const result = await enrichment.savePainter({
+    const result = await enrichment.saveArtist({
       id,
       names: { nl: 'Johannes Vermeer', en: 'Jan Vermeer' },
       biographies: {
@@ -143,7 +166,7 @@ describe('Enrichment (Postgres, S3, MCP)', () => {
     expect(result.ignored).toEqual(
       expect.arrayContaining([
         'names.en: the catalog has one',
-        'biographies.de: not a catalog language',
+        'biographies.de: not a language enrichment writes in',
         'birthYear: the catalog has one',
         'styles not in the vocabulary: made-up',
         'country XX: not a country code',
@@ -206,7 +229,7 @@ describe('Enrichment (Postgres, S3, MCP)', () => {
 
   it('rewrites an AI-written text on the next save, and refuses death before birth', async () => {
     const id = data.artists.vermeer.id;
-    const result = await enrichment.savePainter({
+    const result = await enrichment.saveArtist({
       id,
       biographies: { ru: LONG('Новая биография.') },
     });
@@ -226,7 +249,7 @@ describe('Enrichment (Postgres, S3, MCP)', () => {
       .update(artists)
       .set({ deathYear: null })
       .where(eq(artists.id, id));
-    const bad = await enrichment.savePainter({ id, deathYear: 1500 });
+    const bad = await enrichment.saveArtist({ id, deathYear: 1500 });
     expect(bad.ignored).toEqual(['years: death before birth']);
     const [row] = await db().select().from(artists).where(eq(artists.id, id));
     expect(row!.deathYear).toBeNull();
@@ -249,7 +272,7 @@ describe('Enrichment (Postgres, S3, MCP)', () => {
       keywords: [{ en: 'Portrait', weight: 1 }],
       credit: 'Mauritshuis',
       vocabulary: {
-        moods: expect.arrayContaining([{ slug: 'joyful', en: 'Joyful' }]),
+        moods: expect.arrayContaining(['joyful']),
       },
     });
     const meta = await sharp(next!.image!).metadata();
@@ -325,12 +348,12 @@ describe('Enrichment (Postgres, S3, MCP)', () => {
 
   it('skips an item for good, and fails on an unknown one', async () => {
     await enrichment.skip({
-      kind: 'painter',
+      kind: 'artist',
       id: data.artists.hokusai.id,
       reason: 'test',
     });
     const status = await enrichment.status();
-    expect(status.painters).toMatchObject({ toDo: 0, enriched: 1, skipped: 1 });
+    expect(status.artists).toMatchObject({ toDo: 0, enriched: 1, skipped: 1 });
     await expect(
       enrichment.skip({
         kind: 'painting',
@@ -339,8 +362,8 @@ describe('Enrichment (Postgres, S3, MCP)', () => {
       }),
     ).rejects.toThrow('No painting');
     await expect(
-      enrichment.savePainter({ id: data.paintings.icon.id }),
-    ).rejects.toThrow('No painter');
+      enrichment.saveArtist({ id: data.paintings.icon.id }),
+    ).rejects.toThrow('No artist');
   });
 
   describe('over MCP', () => {
@@ -352,10 +375,16 @@ describe('Enrichment (Postgres, S3, MCP)', () => {
           .sort();
         expect(tools).toEqual([
           'enrichment_status',
-          'next_painter_to_enrich',
+          'next_artist_to_enrich',
+          'next_novel_to_enrich',
           'next_painting_to_enrich',
-          'save_painter_enrichment',
+          'next_poem_to_enrich',
+          'next_track_to_enrich',
+          'save_artist_enrichment',
+          'save_novel_enrichment',
           'save_painting_enrichment',
+          'save_poem_enrichment',
+          'save_track_enrichment',
           'skip_enrichment',
         ]);
         const prompt = await client.getPrompt({ name: 'enrich-painting' });
@@ -365,7 +394,7 @@ describe('Enrichment (Postgres, S3, MCP)', () => {
 
         // Nothing is left: every painter is enriched or skipped.
         const none = await client.callTool({
-          name: 'next_painter_to_enrich',
+          name: 'next_artist_to_enrich',
           arguments: {},
         });
         expect(none.content).toEqual([{ type: 'text', text: NOTHING_LEFT }]);

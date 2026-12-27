@@ -69,6 +69,16 @@ describe('parseEnv', () => {
     expect(() => parseEnv({ ...validRawEnv(), [key]: value })).toThrow(key);
   });
 
+  it('enriches in English unless told more languages', () => {
+    expect(parseEnv(validRawEnv()).ENRICH_LOCALES).toEqual(['en']);
+    expect(
+      parseEnv({ ...validRawEnv(), ENRICH_LOCALES: 'en, ru' }).ENRICH_LOCALES,
+    ).toEqual(['en', 'ru']);
+    expect(() =>
+      parseEnv({ ...validRawEnv(), ENRICH_LOCALES: 'English' }),
+    ).toThrow('ENRICH_LOCALES');
+  });
+
   it('accepts postgres:// and rediss:// schemes', () => {
     expect(() =>
       parseEnv({

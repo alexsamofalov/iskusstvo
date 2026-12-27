@@ -183,6 +183,13 @@
       "when": 1797981199102,
       "tag": "0025_work_images",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1797991887717,
+      "tag": "0026_enrich_works",
+      "breakpoints": true
     }
   ]
 }
