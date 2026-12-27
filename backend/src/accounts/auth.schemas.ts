@@ -28,6 +28,8 @@ export const signInSchema = z.object({
   remember: z.boolean().default(true),
 });
 
+export const tokenSchema = z.object({ token: z.string().min(16).max(512) });
+
 /** A 400 the forms can show next to each field: `{ fields: { email: "…" } }`. */
 interface Issue {
   message: string;

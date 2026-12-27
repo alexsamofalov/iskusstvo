@@ -2,8 +2,10 @@ import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
+import { InMemoryMailTransport, MailTransport } from '@nestjs/mail';
 import { AppModule } from '../../src/app.module.js';
-import { getDb, resetState } from '../helpers/services.js';
+import { ConfirmEmailMail } from '../../src/accounts/mail/confirm-email.mail.js';
+import { getDb, resetState, waitFor } from '../helpers/services.js';
 import { users } from '../../src/db/schema/index.js';
 
 const ME = /* GraphQL */ `
@@ -28,11 +30,15 @@ function cookiesOf(res: request.Response): string {
 
 describe('Accounts (HTTP, real services)', () => {
   let app: INestApplication<App>;
+  const mailbox = new InMemoryMailTransport();
   const http = () => request(app.getHttpServer());
 
   beforeAll(async () => {
     app = (
-      await Test.createTestingModule({ imports: [AppModule] }).compile()
+      await Test.createTestingModule({ imports: [AppModule] })
+        .overrideProvider(MailTransport)
+        .useValue(mailbox)
+        .compile()
     ).createNestApplication();
     await app.init();
   });
@@ -43,6 +49,7 @@ describe('Accounts (HTTP, real services)', () => {
 
   beforeEach(async () => {
     await resetState(app);
+    mailbox.clear();
   });
 
   const me = (cookie = '') =>
@@ -183,5 +190,75 @@ describe('Accounts (HTTP, real services)', () => {
       .set('Sec-Fetch-Site', 'cross-site')
       .send({ email: 'a@example.com', password: 'password1' })
       .expect(403);
+  });
+
+  it('mails a link that confirms the address once', async () => {
+    const res = await signUp({
+      name: 'Anna',
+      email: 'anna@example.com',
+      password: 'password1',
+    }).expect(201);
+    const cookie = cookiesOf(res);
+    await waitFor(() => Promise.resolve(mailbox.mails.length === 1), {
+      what: 'the confirmation mail',
+    });
+    const mail = mailbox.assertSent({
+      to: 'anna@example.com',
+      mail: ConfirmEmailMail,
+    });
+    expect(mail.subject).toBe('Confirm your email for pagesiq');
+    expect(mail.html).toContain('Hello Anna');
+    const link = mail.link('/verify-email');
+    expect(link.origin).toBe(process.env.WEB_ORIGIN);
+    const token = link.searchParams.get('token')!;
+
+    const ok = await http()
+      .post('/auth/verify-email')
+      .send({ token })
+      .expect(200);
+    expect(ok.body).toEqual({ email: 'anna@example.com' });
+    expect(await me(cookie)).toMatchObject({ emailVerified: true });
+    const again = await http().post('/auth/verify-email').send({ token });
+    expect(again.status).toBe(400);
+    expect(again.body.message).toMatch(/expired or was already used/);
+    await http().post('/auth/verify-email').send({ token: 'x' }).expect(400);
+
+    // Verified: asking again sends nothing.
+    await http()
+      .post('/auth/verify-email/resend')
+      .set('Cookie', cookie)
+      .expect(204);
+    expect(mailbox.mails).toHaveLength(1);
+  });
+
+  it('mails a new link on request, to the signed-in only', async () => {
+    const res = await signUp({
+      name: 'A',
+      email: 'a@example.com',
+      password: 'password1',
+    }).expect(201);
+    await waitFor(() => Promise.resolve(mailbox.mails.length === 1), {
+      what: 'the first mail',
+    });
+    await http().post('/auth/verify-email/resend').expect(401);
+    await http()
+      .post('/auth/verify-email/resend')
+      .set('Cookie', cookiesOf(res))
+      .expect(204);
+    await waitFor(() => Promise.resolve(mailbox.mails.length === 2), {
+      what: 'the second mail',
+    });
+  });
+
+  it('still signs up when the mail fails', async () => {
+    mailbox.failNext(
+      Object.assign(new Error('mail server down'), { permanent: true }),
+    );
+    const res = await signUp({
+      name: 'A',
+      email: 'a@example.com',
+      password: 'password1',
+    });
+    expect(res.status).toBe(201);
   });
 });

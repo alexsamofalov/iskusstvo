@@ -1,4 +1,5 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
+import { EmailVerificationService } from '@nestjs/authentication';
 import type { User } from './user.js';
 import { UsersRepository } from './users.repository.js';
 
@@ -15,7 +16,12 @@ export interface AccountView {
 
 @Injectable()
 export class AccountService {
-  constructor(private readonly users: UsersRepository) {}
+  private readonly logger = new Logger(AccountService.name);
+
+  constructor(
+    private readonly users: UsersRepository,
+    private readonly verification: EmailVerificationService,
+  ) {}
 
   async view(user: User): Promise<AccountView> {
     return {
@@ -29,6 +35,18 @@ export class AccountService {
     };
   }
 
-  /** After an email sign-up. The confirmation mail comes with the mail module. */
-  async welcome(_user: User): Promise<void> {}
+  /**
+   * Mails the link that confirms the address, without waiting for it: the account works
+   * already, and a slow or failing mail server must not fail the sign-up.
+   */
+  sendConfirmation(user: Pick<User, 'id' | 'email'>): void {
+    this.verification
+      .send(user)
+      .catch((error: unknown) =>
+        this.logger.error(
+          `Could not mail the confirmation link to user ${user.id}`,
+          error instanceof Error ? error.stack : error,
+        ),
+      );
+  }
 }

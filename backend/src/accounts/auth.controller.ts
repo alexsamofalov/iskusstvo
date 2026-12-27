@@ -5,6 +5,7 @@ import {
   HttpCode,
   Post,
   Res,
+  BadRequestException,
   UnauthorizedException,
   UseGuards,
   UsePipes,
@@ -13,6 +14,8 @@ import {
 import {
   Authenticate,
   AuthenticationGuard,
+  CurrentUser,
+  EmailVerificationService,
   PasswordHasher,
   Public,
   SignInService,
@@ -21,9 +24,14 @@ import { Throttle } from '@nestjs/throttler';
 import type { Response } from 'express';
 import type { z } from 'zod';
 import { AccountService } from './account.service.js';
-import { fieldErrors, signInSchema, signUpSchema } from './auth.schemas.js';
+import {
+  fieldErrors,
+  signInSchema,
+  signUpSchema,
+  tokenSchema,
+} from './auth.schemas.js';
 import { AuthThrottlerGuard } from './auth.throttler.js';
-import { normalizeEmail } from './user.js';
+import { normalizeEmail, type User } from './user.js';
 import { EmailTakenError, UsersRepository } from './users.repository.js';
 
 /** At most this many tries a minute per IP and address. */
@@ -54,6 +62,7 @@ export class AuthController {
     private readonly hasher: PasswordHasher,
     private readonly signInService: SignInService,
     private readonly accounts: AccountService,
+    private readonly verification: EmailVerificationService,
   ) {}
 
   @Public()
@@ -82,7 +91,7 @@ export class AuthController {
       throw error;
     }
     await this.signInService.signIn(user.id, { method: 'password' });
-    await this.accounts.welcome(user);
+    this.accounts.sendConfirmation(user);
     return this.accounts.view(user);
   }
 
@@ -117,5 +126,29 @@ export class AuthController {
   @Post('sign-out')
   async signOut(): Promise<void> {
     await this.signInService.signOut();
+  }
+
+  /** The page of the mailed link posts its token here (a GET would be burnt by link scanners). */
+  @Public()
+  @Throttle(TRIES)
+  @HttpCode(200)
+  @Post('verify-email')
+  async verifyEmail(
+    @Body({ schema: tokenSchema }) { token }: z.output<typeof tokenSchema>,
+  ) {
+    const verified = await this.verification.verify(token);
+    if (!verified)
+      throw new BadRequestException(
+        'This link has expired or was already used. Ask for a new one.',
+      );
+    return { email: verified.email };
+  }
+
+  @Authenticate()
+  @Throttle({ default: { limit: 3, ttl: 60_000 } })
+  @HttpCode(204)
+  @Post('verify-email/resend')
+  resendConfirmation(@CurrentUser() user: User): void {
+    if (!user.emailVerified) this.accounts.sendConfirmation(user);
   }
 }
