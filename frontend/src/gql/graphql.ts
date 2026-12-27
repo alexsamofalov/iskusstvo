@@ -16,6 +16,13 @@ export type DocumentStatus =
   | 'PROCESSING'
   | 'READY';
 
+export type ArtistPageQueryVariables = Exact<{
+  slug: string;
+}>;
+
+
+export type ArtistPageQuery = { artist: { slug: string, name: string, birthYear: number | null, deathYear: number | null, biography: string | null, professions: Array<{ slug: string, name: string }>, images: Array<{ dominantColor: string | null, ratio: number | null, urls: { desktopThumb: string | null, image: string | null } }>, paintings: Array<{ slug: string, name: string, medium: string | null, year: { from: number, to: number, circa: boolean } | null, image: { dominantColor: string | null, ratio: number | null, urls: { desktopThumb: string | null, image: string | null } } | null }>, musicTracks: Array<{ slug: string, title: string, description: string | null, year: { from: number, to: number, circa: boolean } | null, artists: Array<{ slug: string, name: string }>, genres: Array<{ name: string }>, styles: Array<{ name: string }>, audio: { url: string | null, durationMs: number | null } | null }>, poems: Array<{ slug: string, title: string, year: { from: number, to: number, circa: boolean } | null, artists: Array<{ slug: string, name: string }>, texts: Array<{ text: string, language: { code: string } }> }>, novels: Array<{ slug: string, title: string, year: { from: number, to: number, circa: boolean } | null, books: Array<{ book: { slug: string, file: { format: DocumentFormat | null, status: DocumentStatus } | null } }> }> } | null };
+
 export type PaintingQueryVariables = Exact<{
   slug: string;
 }>;
@@ -28,7 +35,7 @@ export type PairingQueryVariables = Exact<{
 }>;
 
 
-export type PairingQuery = { pairsWith: { mood: { slug: string, name: string } | null, track: { slug: string, title: string, description: string | null, year: { from: number, to: number, circa: boolean } | null, artists: Array<{ name: string }>, genres: Array<{ name: string }>, styles: Array<{ name: string }>, audio: { url: string | null, durationMs: number | null } | null } | null, poem: { slug: string, title: string, artists: Array<{ name: string }> } | null } | null };
+export type PairingQuery = { pairsWith: { mood: { slug: string, name: string } | null, track: { slug: string, title: string, description: string | null, year: { from: number, to: number, circa: boolean } | null, artists: Array<{ slug: string, name: string }>, genres: Array<{ name: string }>, styles: Array<{ name: string }>, audio: { url: string | null, durationMs: number | null } | null } | null, poem: { slug: string, title: string, artists: Array<{ name: string }> } | null } | null };
 
 export type GalleryQueryVariables = Exact<{
   mood?: string | null | undefined;
@@ -38,7 +45,7 @@ export type GalleryQueryVariables = Exact<{
 }>;
 
 
-export type GalleryQuery = { gallery: { total: number, featured: Array<{ slug: string, name: string, medium: string | null, description: string | null, year: { from: number, to: number, circa: boolean } | null, artists: Array<{ name: string }>, image: { dominantColor: string | null, ratio: number | null, urls: { desktopThumb: string | null, image: string | null } } | null }>, paintings: Array<{ slug: string, name: string, medium: string | null, description: string | null, year: { from: number, to: number, circa: boolean } | null, artists: Array<{ name: string }>, image: { dominantColor: string | null, ratio: number | null, urls: { desktopThumb: string | null, image: string | null } } | null }>, moods: Array<{ works: number, term: { slug: string, name: string } }>, styles: Array<{ works: number, term: { slug: string, name: string } }> } };
+export type GalleryQuery = { gallery: { total: number, featured: Array<{ slug: string, name: string, medium: string | null, description: string | null, year: { from: number, to: number, circa: boolean } | null, artists: Array<{ slug: string, name: string }>, image: { dominantColor: string | null, ratio: number | null, urls: { desktopThumb: string | null, image: string | null } } | null }>, paintings: Array<{ slug: string, name: string, medium: string | null, description: string | null, year: { from: number, to: number, circa: boolean } | null, artists: Array<{ slug: string, name: string }>, image: { dominantColor: string | null, ratio: number | null, urls: { desktopThumb: string | null, image: string | null } } | null }>, moods: Array<{ works: number, term: { slug: string, name: string } }>, styles: Array<{ works: number, term: { slug: string, name: string } }> } };
 
 export type LibraryQueryVariables = Exact<{
   mood?: string | null | undefined;
@@ -46,7 +53,7 @@ export type LibraryQueryVariables = Exact<{
 }>;
 
 
-export type LibraryQuery = { library: { novelTotal: number, poemTotal: number, moods: Array<{ works: number, mood: { slug: string, name: string } }>, novels: Array<{ slug: string, title: string, year: { from: number, to: number, circa: boolean } | null, artists: Array<{ name: string }>, image: { dominantColor: string | null, ratio: number | null, urls: { desktopThumb: string | null } } | null, books: Array<{ book: { slug: string, file: { format: DocumentFormat | null, status: DocumentStatus } | null } }> }>, poems: Array<{ slug: string, title: string, year: { from: number, to: number, circa: boolean } | null, artists: Array<{ name: string }>, texts: Array<{ text: string, language: { code: string } }> }> } };
+export type LibraryQuery = { library: { novelTotal: number, poemTotal: number, moods: Array<{ works: number, mood: { slug: string, name: string } }>, novels: Array<{ slug: string, title: string, year: { from: number, to: number, circa: boolean } | null, artists: Array<{ name: string }>, image: { dominantColor: string | null, ratio: number | null, urls: { desktopThumb: string | null } } | null, books: Array<{ book: { slug: string, file: { format: DocumentFormat | null, status: DocumentStatus } | null } }> }>, poems: Array<{ slug: string, title: string, year: { from: number, to: number, circa: boolean } | null, artists: Array<{ slug: string, name: string }>, texts: Array<{ text: string, language: { code: string } }> }> } };
 
 export type ListeningQueryVariables = Exact<{
   mood?: string | null | undefined;
@@ -54,7 +61,7 @@ export type ListeningQueryVariables = Exact<{
 }>;
 
 
-export type ListeningQuery = { listening: { total: number, composers: Array<{ tracks: number, artist: { slug: string, name: string, images: Array<{ dominantColor: string | null, urls: { desktopThumb: string | null } }> } }>, moods: Array<{ tracks: number, mood: { slug: string, name: string } }>, tracks: Array<{ slug: string, title: string, description: string | null, year: { from: number, to: number, circa: boolean } | null, artists: Array<{ name: string }>, genres: Array<{ name: string }>, styles: Array<{ name: string }>, audio: { url: string | null, durationMs: number | null } | null }> } };
+export type ListeningQuery = { listening: { total: number, composers: Array<{ tracks: number, artist: { slug: string, name: string, images: Array<{ dominantColor: string | null, urls: { desktopThumb: string | null } }> } }>, moods: Array<{ tracks: number, mood: { slug: string, name: string } }>, tracks: Array<{ slug: string, title: string, description: string | null, year: { from: number, to: number, circa: boolean } | null, artists: Array<{ slug: string, name: string }>, genres: Array<{ name: string }>, styles: Array<{ name: string }>, audio: { url: string | null, durationMs: number | null } | null }> } };
 
 export type PaintingForQueryVariables = Exact<{
   track: string;
@@ -68,7 +75,7 @@ export type PoemPageQueryVariables = Exact<{
 }>;
 
 
-export type PoemPageQuery = { poem: { description: string | null, slug: string, title: string, moods: Array<{ slug: string, name: string }>, year: { from: number, to: number, circa: boolean } | null, artists: Array<{ name: string }>, texts: Array<{ text: string, language: { code: string } }> } | null };
+export type PoemPageQuery = { poem: { description: string | null, slug: string, title: string, moods: Array<{ slug: string, name: string }>, year: { from: number, to: number, circa: boolean } | null, artists: Array<{ slug: string, name: string }>, texts: Array<{ text: string, language: { code: string } }> } | null };
 
 export type ReaderBookQueryVariables = Exact<{
   slug: string;
@@ -82,13 +89,13 @@ export type SalonQueryVariables = Exact<{
 }>;
 
 
-export type SalonQuery = { salon: { date: string, mood: { slug: string, name: string } | null, painting: { slug: string, name: string, medium: string | null, description: string | null, year: { from: number, to: number, circa: boolean } | null, artists: Array<{ name: string }>, image: { dominantColor: string | null, ratio: number | null, urls: { desktopThumb: string | null, image: string | null } } | null } | null, track: { slug: string, title: string, description: string | null, year: { from: number, to: number, circa: boolean } | null, artists: Array<{ name: string }>, genres: Array<{ name: string }>, styles: Array<{ name: string }>, audio: { url: string | null, durationMs: number | null } | null } | null, poem: { slug: string, title: string, year: { from: number, to: number, circa: boolean } | null, artists: Array<{ name: string }>, texts: Array<{ text: string, language: { code: string } }> } | null, novel: { slug: string, title: string, description: string | null, year: { from: number, to: number, circa: boolean } | null, artists: Array<{ name: string }>, books: Array<{ book: { slug: string, file: { format: DocumentFormat | null, status: DocumentStatus } | null } }> } | null, dialogue: Array<{ slug: string, name: string, medium: string | null, description: string | null, year: { from: number, to: number, circa: boolean } | null, artists: Array<{ name: string }>, image: { dominantColor: string | null, ratio: number | null, urls: { desktopThumb: string | null, image: string | null } } | null }>, set: { painting: { slug: string, name: string, medium: string | null, description: string | null, year: { from: number, to: number, circa: boolean } | null, artists: Array<{ name: string }>, image: { dominantColor: string | null, ratio: number | null, urls: { desktopThumb: string | null, image: string | null } } | null } | null, track: { slug: string, title: string, description: string | null, year: { from: number, to: number, circa: boolean } | null, artists: Array<{ name: string }>, genres: Array<{ name: string }>, styles: Array<{ name: string }>, audio: { url: string | null, durationMs: number | null } | null } | null, poem: { slug: string, title: string, year: { from: number, to: number, circa: boolean } | null, artists: Array<{ name: string }>, texts: Array<{ text: string, language: { code: string } }> } | null } }, moods: Array<{ slug: string, name: string }> };
+export type SalonQuery = { salon: { date: string, mood: { slug: string, name: string } | null, painting: { slug: string, name: string, medium: string | null, description: string | null, year: { from: number, to: number, circa: boolean } | null, artists: Array<{ slug: string, name: string }>, image: { dominantColor: string | null, ratio: number | null, urls: { desktopThumb: string | null, image: string | null } } | null } | null, track: { slug: string, title: string, description: string | null, year: { from: number, to: number, circa: boolean } | null, artists: Array<{ slug: string, name: string }>, genres: Array<{ name: string }>, styles: Array<{ name: string }>, audio: { url: string | null, durationMs: number | null } | null } | null, poem: { slug: string, title: string, year: { from: number, to: number, circa: boolean } | null, artists: Array<{ slug: string, name: string }>, texts: Array<{ text: string, language: { code: string } }> } | null, novel: { slug: string, title: string, description: string | null, year: { from: number, to: number, circa: boolean } | null, artists: Array<{ slug: string, name: string }>, books: Array<{ book: { slug: string, file: { format: DocumentFormat | null, status: DocumentStatus } | null } }> } | null, dialogue: Array<{ slug: string, name: string, medium: string | null, description: string | null, year: { from: number, to: number, circa: boolean } | null, artists: Array<{ slug: string, name: string }>, image: { dominantColor: string | null, ratio: number | null, urls: { desktopThumb: string | null, image: string | null } } | null }>, set: { painting: { slug: string, name: string, medium: string | null, description: string | null, year: { from: number, to: number, circa: boolean } | null, artists: Array<{ slug: string, name: string }>, image: { dominantColor: string | null, ratio: number | null, urls: { desktopThumb: string | null, image: string | null } } | null } | null, track: { slug: string, title: string, description: string | null, year: { from: number, to: number, circa: boolean } | null, artists: Array<{ slug: string, name: string }>, genres: Array<{ name: string }>, styles: Array<{ name: string }>, audio: { url: string | null, durationMs: number | null } | null } | null, poem: { slug: string, title: string, year: { from: number, to: number, circa: boolean } | null, artists: Array<{ slug: string, name: string }>, texts: Array<{ text: string, language: { code: string } }> } | null } }, moods: Array<{ slug: string, name: string }> };
 
-export type SalonPaintingFragment = { slug: string, name: string, medium: string | null, description: string | null, year: { from: number, to: number, circa: boolean } | null, artists: Array<{ name: string }>, image: { dominantColor: string | null, ratio: number | null, urls: { desktopThumb: string | null, image: string | null } } | null };
+export type SalonPaintingFragment = { slug: string, name: string, medium: string | null, description: string | null, year: { from: number, to: number, circa: boolean } | null, artists: Array<{ slug: string, name: string }>, image: { dominantColor: string | null, ratio: number | null, urls: { desktopThumb: string | null, image: string | null } } | null };
 
-export type SalonTrackFragment = { slug: string, title: string, description: string | null, year: { from: number, to: number, circa: boolean } | null, artists: Array<{ name: string }>, genres: Array<{ name: string }>, styles: Array<{ name: string }>, audio: { url: string | null, durationMs: number | null } | null };
+export type SalonTrackFragment = { slug: string, title: string, description: string | null, year: { from: number, to: number, circa: boolean } | null, artists: Array<{ slug: string, name: string }>, genres: Array<{ name: string }>, styles: Array<{ name: string }>, audio: { url: string | null, durationMs: number | null } | null };
 
-export type SalonPoemFragment = { slug: string, title: string, year: { from: number, to: number, circa: boolean } | null, artists: Array<{ name: string }>, texts: Array<{ text: string, language: { code: string } }> };
+export type SalonPoemFragment = { slug: string, title: string, year: { from: number, to: number, circa: boolean } | null, artists: Array<{ slug: string, name: string }>, texts: Array<{ text: string, language: { code: string } }> };
 
 export class TypedDocumentString<TResult, TVariables>
   extends String
@@ -120,6 +127,7 @@ export const SalonPaintingFragmentDoc = new TypedDocumentString(`
     circa
   }
   artists {
+    slug
     name
   }
   image {
@@ -143,6 +151,7 @@ export const SalonTrackFragmentDoc = new TypedDocumentString(`
     circa
   }
   artists {
+    slug
     name
   }
   genres {
@@ -167,6 +176,7 @@ export const SalonPoemFragmentDoc = new TypedDocumentString(`
     circa
   }
   artists {
+    slug
     name
   }
   texts {
@@ -177,6 +187,113 @@ export const SalonPoemFragmentDoc = new TypedDocumentString(`
   }
 }
     `, {"fragmentName":"SalonPoem"}) as unknown as TypedDocumentString<SalonPoemFragment, unknown>;
+export const ArtistPageDocument = new TypedDocumentString(`
+    query ArtistPage($slug: String!) {
+  artist(slug: $slug) {
+    slug
+    name
+    birthYear
+    deathYear
+    biography
+    professions {
+      slug
+      name
+    }
+    images {
+      dominantColor
+      ratio
+      urls {
+        desktopThumb
+        image
+      }
+    }
+    paintings {
+      slug
+      name
+      medium
+      year {
+        from
+        to
+        circa
+      }
+      image {
+        dominantColor
+        ratio
+        urls {
+          desktopThumb
+          image
+        }
+      }
+    }
+    musicTracks {
+      ...SalonTrack
+    }
+    poems {
+      ...SalonPoem
+    }
+    novels {
+      slug
+      title
+      year {
+        from
+        to
+        circa
+      }
+      books(language: "en") {
+        book {
+          slug
+          file {
+            format
+            status
+          }
+        }
+      }
+    }
+  }
+}
+    fragment SalonTrack on MusicTrack {
+  slug
+  title
+  description
+  year {
+    from
+    to
+    circa
+  }
+  artists {
+    slug
+    name
+  }
+  genres {
+    name
+  }
+  styles {
+    name
+  }
+  audio {
+    url
+    durationMs
+  }
+}
+fragment SalonPoem on Poem {
+  slug
+  title
+  year {
+    from
+    to
+    circa
+  }
+  artists {
+    slug
+    name
+  }
+  texts {
+    text
+    language {
+      code
+    }
+  }
+}`) as unknown as TypedDocumentString<ArtistPageQuery, ArtistPageQueryVariables>;
 export const PaintingDocument = new TypedDocumentString(`
     query Painting($slug: String!) {
   painting(slug: $slug) {
@@ -215,6 +332,7 @@ export const PaintingDocument = new TypedDocumentString(`
     circa
   }
   artists {
+    slug
     name
   }
   image {
@@ -255,6 +373,7 @@ export const PairingDocument = new TypedDocumentString(`
     circa
   }
   artists {
+    slug
     name
   }
   genres {
@@ -305,6 +424,7 @@ export const GalleryDocument = new TypedDocumentString(`
     circa
   }
   artists {
+    slug
     name
   }
   image {
@@ -370,6 +490,7 @@ export const LibraryDocument = new TypedDocumentString(`
     circa
   }
   artists {
+    slug
     name
   }
   texts {
@@ -418,6 +539,7 @@ export const ListeningDocument = new TypedDocumentString(`
     circa
   }
   artists {
+    slug
     name
   }
   genres {
@@ -470,6 +592,7 @@ export const PoemPageDocument = new TypedDocumentString(`
     circa
   }
   artists {
+    slug
     name
   }
   texts {
@@ -543,6 +666,7 @@ export const SalonDocument = new TypedDocumentString(`
         circa
       }
       artists {
+        slug
         name
       }
       books(language: "en") {
@@ -586,6 +710,7 @@ export const SalonDocument = new TypedDocumentString(`
     circa
   }
   artists {
+    slug
     name
   }
   image {
@@ -607,6 +732,7 @@ fragment SalonTrack on MusicTrack {
     circa
   }
   artists {
+    slug
     name
   }
   genres {
@@ -629,6 +755,7 @@ fragment SalonPoem on Poem {
     circa
   }
   artists {
+    slug
     name
   }
   texts {

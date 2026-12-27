@@ -13,6 +13,7 @@ export const SalonPaintingFragment = graphql(`
       circa
     }
     artists {
+      slug
       name
     }
     image {
@@ -37,6 +38,7 @@ export const SalonTrackFragment = graphql(`
       circa
     }
     artists {
+      slug
       name
     }
     genres {
@@ -62,6 +64,7 @@ export const SalonPoemFragment = graphql(`
       circa
     }
     artists {
+      slug
       name
     }
     texts {

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ArtistByline } from "@/components/artist-link";
 import { FramedPicture } from "@/components/picture";
 import { SectionHeader } from "@/components/section-header";
 import { WorkActions } from "@/components/work-actions";
@@ -38,7 +39,7 @@ export async function PaintingCard({
               <Link href={path}>{painting.name}</Link>
             </h2>
             <p className="mt-2.5 text-[15px] text-muted">
-              {byline(painting.artists[0]?.name, formatYears(painting.year), painting.medium)}
+              <ArtistByline artist={painting.artists[0]} rest={[formatYears(painting.year), painting.medium]} />
             </p>
           </div>
           {painting.description && (

@@ -1,20 +1,17 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
+import { ArtistByline, ArtistLink } from "@/components/artist-link";
 import { notFound } from "next/navigation";
 import { AccountButton } from "@/components/accounts";
 import { BookmarkIcon, HeartIcon } from "@/components/icons";
 import { Picture } from "@/components/picture";
 import { ShareButton } from "@/components/share-button";
-import { byline, formatYears } from "@/lib/format";
+import { byline, formatYears, lifeYears } from "@/lib/format";
 import { getPainting } from "./artwork.data";
 import { PairsWellWith } from "./pairs-well-with";
 
 const PILL =
   "inline-flex h-11 items-center gap-2 rounded-full border border-line-strong bg-surface px-[18px] text-sm font-medium";
-
-function lifeYears(a: { birthYear?: number | null; deathYear?: number | null }) {
-  if (!a.birthYear && !a.deathYear) return undefined;
-  return `(${a.birthYear ?? "?"}–${a.deathYear ?? ""})`;
-}
 
 function size(d: { heightCm?: number | null; widthCm?: number | null } | null | undefined) {
   if (!d?.heightCm || !d.widthCm) return undefined;
@@ -28,8 +25,17 @@ export async function Artwork({ slug }: { slug: string }) {
   const artist = painting.artists[0];
   const mood = painting.moods[0];
   const path = `/paintings/${painting.slug}`;
-  const facts: [string, string | undefined][] = [
-    ["Artist", artist && byline(artist.name, lifeYears(artist)).replace(" · ", " ")],
+  const facts: [string, ReactNode][] = [
+    [
+      "Artist",
+      artist && (
+        <>
+          <ArtistLink artist={artist} className="text-accent" />
+          {lifeYears(artist.birthYear, artist.deathYear) &&
+            `, ${lifeYears(artist.birthYear, artist.deathYear)}`}
+        </>
+      ),
+    ],
     ["Movement", painting.styles.map((s) => s.name).join(", ") || undefined],
     ["Medium", painting.medium ?? undefined],
     ["Size", size(painting.dimensions)],
@@ -68,7 +74,7 @@ export async function Artwork({ slug }: { slug: string }) {
               {painting.name}
             </h1>
             <p className="mt-2 text-[17px] text-muted">
-              {byline(artist?.name, formatYears(painting.year), painting.medium)}
+              <ArtistByline artist={artist} rest={[formatYears(painting.year), painting.medium]} />
             </p>
           </div>
           {(painting.moods.length > 0 || painting.styles.length > 0) && (

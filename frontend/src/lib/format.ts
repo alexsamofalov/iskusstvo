@@ -29,3 +29,11 @@ export function formatDay(day: string): string {
     date.toLocaleDateString("en-GB", { ...options, timeZone: "UTC" });
   return `${part({ weekday: "long" })}, ${part({ day: "numeric", month: "long" })}`;
 }
+
+/** "1840–1926", "born 1951", "died 1606", or nothing. */
+export function lifeYears(birth?: number | null, death?: number | null): string | undefined {
+  if (birth && death) return `${birth}–${death}`;
+  if (birth) return `born ${birth}`;
+  if (death) return `died ${death}`;
+  return undefined;
+}

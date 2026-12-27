@@ -106,6 +106,11 @@ export async function Listen({ mood, composer }: { mood?: string; composer?: str
           <h2 id="works" className="font-display text-[34px] font-medium">
             {byline(moodName ?? (composerName ? undefined : "All music"), composerName, `${room.total} works`)}
           </h2>
+          {composer && composerName && (
+            <Link href={`/artists/${composer}`} className="-mt-2 text-sm font-medium text-accent">
+              About {composerName} and all their works →
+            </Link>
+          )}
           {tracks.length ? (
             <TrackList tracks={tracks} />
           ) : (
