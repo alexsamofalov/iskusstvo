@@ -30,6 +30,16 @@ export type PairingQueryVariables = Exact<{
 
 export type PairingQuery = { pairsWith: { mood: { slug: string, name: string } | null, track: { slug: string, title: string, description: string | null, year: { from: number, to: number, circa: boolean } | null, artists: Array<{ name: string }>, genres: Array<{ name: string }>, styles: Array<{ name: string }>, audio: { url: string | null, durationMs: number | null } | null } | null, poem: { slug: string, title: string, artists: Array<{ name: string }> } | null } | null };
 
+export type GalleryQueryVariables = Exact<{
+  mood?: string | null | undefined;
+  style?: string | null | undefined;
+  first: number;
+  offset: number;
+}>;
+
+
+export type GalleryQuery = { gallery: { total: number, featured: Array<{ slug: string, name: string, medium: string | null, description: string | null, year: { from: number, to: number, circa: boolean } | null, artists: Array<{ name: string }>, image: { dominantColor: string | null, ratio: number | null, urls: { desktopThumb: string | null, image: string | null } } | null }>, paintings: Array<{ slug: string, name: string, medium: string | null, description: string | null, year: { from: number, to: number, circa: boolean } | null, artists: Array<{ name: string }>, image: { dominantColor: string | null, ratio: number | null, urls: { desktopThumb: string | null, image: string | null } } | null }>, moods: Array<{ works: number, term: { slug: string, name: string } }>, styles: Array<{ works: number, term: { slug: string, name: string } }> } };
+
 export type LibraryQueryVariables = Exact<{
   mood?: string | null | undefined;
   first: number;
@@ -258,6 +268,54 @@ export const PairingDocument = new TypedDocumentString(`
     durationMs
   }
 }`) as unknown as TypedDocumentString<PairingQuery, PairingQueryVariables>;
+export const GalleryDocument = new TypedDocumentString(`
+    query Gallery($mood: String, $style: String, $first: Int!, $offset: Int!) {
+  gallery(mood: $mood, style: $style, first: $first, offset: $offset) {
+    total
+    featured {
+      ...SalonPainting
+    }
+    paintings {
+      ...SalonPainting
+    }
+    moods {
+      works
+      term {
+        slug
+        name
+      }
+    }
+    styles {
+      works
+      term {
+        slug
+        name
+      }
+    }
+  }
+}
+    fragment SalonPainting on Painting {
+  slug
+  name
+  medium
+  description
+  year {
+    from
+    to
+    circa
+  }
+  artists {
+    name
+  }
+  image {
+    dominantColor
+    ratio
+    urls {
+      desktopThumb
+      image
+    }
+  }
+}`) as unknown as TypedDocumentString<GalleryQuery, GalleryQueryVariables>;
 export const LibraryDocument = new TypedDocumentString(`
     query Library($mood: String, $first: Int!) {
   library(mood: $mood, first: $first) {

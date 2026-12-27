@@ -39,13 +39,13 @@ export async function Artwork({ slug }: { slug: string }) {
   return (
     <>
       <nav aria-label="Breadcrumb" className="text-sm text-muted">
-        <Link href="/" className="text-accent">
-          Discover
+        <Link href="/paintings" className="text-accent">
+          Gallery
         </Link>
         {mood && (
           <>
             {" / "}
-            <Link href={`/?mood=${mood.slug}`} className="text-accent">
+            <Link href={`/paintings?mood=${mood.slug}`} className="text-accent">
               {mood.name}
             </Link>
           </>
@@ -76,7 +76,7 @@ export async function Artwork({ slug }: { slug: string }) {
               {painting.moods.map((m) => (
                 <li key={m.slug}>
                   <Link
-                    href={`/?mood=${m.slug}`}
+                    href={`/paintings?mood=${m.slug}`}
                     className="inline-flex rounded-full bg-chip px-3 py-1.5 text-[13px] font-medium"
                   >
                     {m.name}
@@ -84,8 +84,13 @@ export async function Artwork({ slug }: { slug: string }) {
                 </li>
               ))}
               {painting.styles.map((s) => (
-                <li key={s.slug} className="rounded-full bg-chip px-3 py-1.5 text-[13px] font-medium">
-                  {s.name}
+                <li key={s.slug}>
+                  <Link
+                    href={`/paintings?style=${s.slug}`}
+                    className="inline-flex rounded-full bg-chip px-3 py-1.5 text-[13px] font-medium"
+                  >
+                    {s.name}
+                  </Link>
                 </li>
               ))}
             </ul>

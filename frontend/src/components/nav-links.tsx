@@ -5,7 +5,8 @@ import { usePathname } from "next/navigation";
 import { Suspense } from "react";
 
 const LINKS = [
-  { href: "/", label: "Discover", match: (p: string) => p === "/" || p.startsWith("/paintings") },
+  { href: "/", label: "Discover", match: (p: string) => p === "/" },
+  { href: "/paintings", label: "Gallery", match: (p: string) => p.startsWith("/paintings") },
   { href: "/music", label: "Music", match: (p: string) => p.startsWith("/music") },
   {
     href: "/library",
