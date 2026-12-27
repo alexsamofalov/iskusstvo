@@ -68,6 +68,9 @@ export function CountrySelect({
         Country <span className="font-normal text-muted">(optional)</span>
       </label>
       <select
+        // A form action resets the form to the defaults the select mounted with: a new default
+        // (the country just saved) needs a new select.
+        key={defaultValue ?? ""}
         id="country"
         name="country"
         defaultValue={defaultValue ?? ""}

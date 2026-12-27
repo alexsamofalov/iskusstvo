@@ -25,7 +25,7 @@ export async function resetPassword(_: FormState, form: FormData): Promise<FormS
   );
   if (!response.ok) return problem(response);
   revalidatePath("/", "layout");
-  redirect("/");
+  redirect("/account?reset=1");
 }
 
 /** The page of the mailed link calls this once it is open (mail scanners only fetch it). */
