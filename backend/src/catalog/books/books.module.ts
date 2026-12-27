@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { LiteratureModule } from '../literature/literature.module.js';
+import { SourcesModule } from '../sources/sources.module.js';
 import { LookupsModule } from '../lookups/lookups.module.js';
 import { MediaModule } from '../media/media.module.js';
 import { BooksLoaders } from './books.loaders.js';
@@ -13,7 +14,7 @@ import {
 
 /** Books: editions holding novels and poems, each in one language. */
 @Module({
-  imports: [LookupsModule, MediaModule, LiteratureModule],
+  imports: [LookupsModule, MediaModule, LiteratureModule, SourcesModule],
   providers: [
     BooksRepository,
     BooksLoaders,

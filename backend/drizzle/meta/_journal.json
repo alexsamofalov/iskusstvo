@@ -155,6 +155,27 @@
       "when": 1797888611830,
       "tag": "0021_music_albums",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1797927940001,
+      "tag": "0022_document_rights",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1797928132361,
+      "tag": "0023_literature_sources",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1797936224711,
+      "tag": "0024_language_locales",
+      "breakpoints": true
     }
   ]
 }

@@ -7,17 +7,33 @@ import {
   AUDIO_IMPORT_REQUESTED,
   audioDedupId,
 } from '../audio/audio.constants.js';
-import { documentImport } from '../documents/document.definition.js';
+import {
+  DOCUMENT_DEFINITION,
+  documentImport,
+} from '../documents/document.definition.js';
 import {
   DOCUMENT_IMPORT_REQUESTED,
   documentDedupId,
 } from '../documents/document.constants.js';
-import type { MediaImport, UploadRow } from './media-import.js';
+import {
+  createMediaImport,
+  type MediaImport,
+  type UploadRow,
+} from './media-import.js';
 import { StorageSource } from './storage-source.js';
 import { InvalidSourceUrlError } from './url-normalize.js';
 
 /** The pipelines differ only in their types (info, row); the tests treat them alike. */
 type AnyPipeline = MediaImport<object, UploadRow>;
+
+/** A kind of file whose table has no license columns: the book files' definition without them. */
+const NO_RIGHTS = createMediaImport({
+  ...DOCUMENT_DEFINITION,
+  name: 'NoRights',
+  queue: 'no-rights-import',
+  topic: 'no-rights.import.requested',
+  rights: false,
+});
 
 const TX = Symbol('tx');
 
@@ -70,14 +86,16 @@ describe.each(KINDS)('media import service: $name', (kind) => {
         },
       ),
     };
+    const disk = { delete: vi.fn() };
     type Args = ConstructorParameters<typeof kind.pipeline.Service>;
     const service = new kind.pipeline.Service(
       repo as unknown as Args[0],
       queue as unknown as Queue,
       outbox as unknown as Outbox,
       new StorageSource(configService()),
+      disk as unknown as Args[4],
     );
-    return { repo, outbox, queue, service };
+    return { repo, outbox, queue, service, disk };
   }
 
   it('inserts the row and its import request in one transaction', async () => {
@@ -178,6 +196,74 @@ describe.each(KINDS)('media import service: $name', (kind) => {
   });
 });
 
+describe('media import service: remove', () => {
+  it('deletes the rows and the stored files, carrying on past a file that fails', async () => {
+    const deleted = [
+      { file: 'audio/a/track.1.mp3', originalUrl: 'https://archive.org/a.mp3' },
+      { file: null, originalUrl: 'https://archive.org/b.mp3' },
+      { file: 'audio/c/track.3.mp3', originalUrl: 'https://archive.org/c.mp3' },
+    ];
+    const returning = vi.fn().mockResolvedValue(deleted);
+    const repo = {
+      db: { delete: () => ({ where: () => ({ returning }) }) },
+    };
+    const disk = {
+      delete: vi
+        .fn()
+        .mockResolvedValueOnce(undefined)
+        .mockRejectedValueOnce(new Error('gone')),
+    };
+    type Args = ConstructorParameters<typeof audioImport.Service>;
+    const service = new audioImport.Service(
+      repo as unknown as Args[0],
+      {} as Queue,
+      {} as Outbox,
+      new StorageSource(configService()),
+      disk as unknown as Args[4],
+    );
+    expect(await service.remove(['a', 'b', 'c'])).toBe(3);
+    expect(disk.delete.mock.calls).toEqual([
+      ['audio/a/track.1.mp3'],
+      ['audio/c/track.3.mp3'],
+    ]);
+    expect(await service.remove([])).toBe(0);
+  });
+
+  it('deletes many files ten at a time', async () => {
+    const deleted = Array.from({ length: 25 }, (_, i) => ({
+      file: `books/${i}/book.1.epub`,
+      originalUrl: `https://www.gutenberg.org/${i}.epub`,
+    }));
+    const repo = {
+      db: {
+        delete: () => ({
+          where: () => ({ returning: () => Promise.resolve(deleted) }),
+        }),
+      },
+    };
+    let running = 0;
+    let most = 0;
+    const disk = {
+      delete: vi.fn(async () => {
+        most = Math.max(most, ++running);
+        await new Promise((r) => setTimeout(r, 1));
+        running--;
+      }),
+    };
+    type Args = ConstructorParameters<typeof audioImport.Service>;
+    const service = new audioImport.Service(
+      repo as unknown as Args[0],
+      {} as Queue,
+      {} as Outbox,
+      new StorageSource(configService()),
+      disk as unknown as Args[4],
+    );
+    expect(await service.remove(deleted.map((_, i) => String(i)))).toBe(25);
+    expect(disk.delete).toHaveBeenCalledTimes(25);
+    expect(most).toBe(10);
+  });
+});
+
 describe('media import service: rights', () => {
   function setup(pipeline: AnyPipeline, row: UploadRow) {
     const repo = {
@@ -194,6 +280,7 @@ describe('media import service: rights', () => {
       { add: vi.fn() } as unknown as Queue,
       { add: vi.fn(), notify: vi.fn() } as unknown as Outbox,
       new StorageSource(configService()),
+      { delete: vi.fn() } as unknown as Args[4],
     );
     return { repo, service };
   }
@@ -227,9 +314,21 @@ describe('media import service: rights', () => {
     expect(item).toMatchObject({ license: 'cc0' });
   });
 
+  it('records a book file license too', async () => {
+    const { repo, service } = setup(
+      documentImport as unknown as AnyPipeline,
+      documentRow(),
+    );
+    await service.enqueueImport('https://example.com/a.epub', { rights });
+    expect(repo.setRightsIfMissing).toHaveBeenCalledWith(
+      documentRow().id,
+      rights,
+    );
+  });
+
   it('refuses rights for a kind of file without license columns', async () => {
     const { service } = setup(
-      documentImport as unknown as AnyPipeline,
+      NO_RIGHTS as unknown as AnyPipeline,
       documentRow(),
     );
     await expect(

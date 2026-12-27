@@ -19,11 +19,12 @@ import { slugify } from '../slug.js';
 import type { PainterDetails } from './painter-details.js';
 
 /** The lists people are ranked on, each with its own column of artists. */
-export const RANK_LISTS = ['painters', 'composers'] as const;
+export const RANK_LISTS = ['painters', 'composers', 'writers'] as const;
 export type RankList = (typeof RANK_LISTS)[number];
 export const RANK_COLUMNS = {
   painters: 'topRank',
   composers: 'composerRank',
+  writers: 'writerRank',
 } as const satisfies Record<RankList, keyof typeof artists.$inferSelect>;
 
 export interface PainterRank {
@@ -56,9 +57,12 @@ export class PainterIngestService {
     rank?: PainterRank,
   ): Promise<{ artistId: string; created: boolean }> {
     const locales = new Set(
-      (await this.db.select({ code: languages.code }).from(languages)).map(
-        (l) => l.code,
-      ),
+      (
+        await this.db
+          .select({ code: languages.code })
+          .from(languages)
+          .where(eq(languages.isLocale, true))
+      ).map((l) => l.code),
     );
     const result = await this.db.transaction(async (tx) => {
       const found = await this.findArtist(tx, details);

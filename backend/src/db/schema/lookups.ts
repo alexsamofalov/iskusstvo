@@ -11,6 +11,7 @@ import {
   uuid,
   type AnyPgColumn,
   type PgColumnBuilderBase,
+  boolean,
 } from 'drizzle-orm/pg-core';
 import {
   id,
@@ -22,12 +23,18 @@ import {
 
 /** Lookup tables, and the helpers that point at them (translations, keywords). */
 
-/** ISO 639-1 languages: what writers write in, and the locales of translations. */
+/**
+ * ISO 639 languages: what works are written in, and the locales of translations. Only a
+ * locale is asked of sources and offered for names and titles; the language of a Latin poem
+ * or a Persian ghazal is not one.
+ */
 export const languages = pgTable(
   'languages',
   {
     code: text('code').primaryKey(),
     names: names(),
+    /** The catalog has names and titles in it: what scrapers ask sources for. */
+    isLocale: boolean('is_locale').notNull().default(false),
   },
   (t) => [
     hasEnglishName('languages', t.names),

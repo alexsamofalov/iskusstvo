@@ -6,6 +6,13 @@ import { AppModule } from '../../src/app.module.js';
 import { seedCatalog } from '../helpers/catalog.js';
 import { seedBooks, seedLiterature } from '../helpers/literature.js';
 import { getDb, resetState } from '../helpers/services.js';
+import { eq } from 'drizzle-orm';
+import {
+  books,
+  bookSources,
+  novels,
+  novelSources,
+} from '../../src/db/schema/index.js';
 import { LookupsRepository } from '../../src/catalog/lookups/lookups.repository.js';
 
 interface GqlResponse<T> {
@@ -140,6 +147,48 @@ describe('Novels, poems and books GraphQL API (real Postgres)', () => {
       message: expect.stringMatching(message),
       extensions: { code: 'BAD_USER_INPUT' },
     });
+  });
+
+  it('tells where a novel and a book came from', async () => {
+    const db = getDb(app);
+    const [novel] = await db
+      .select({ id: novels.id })
+      .from(novels)
+      .where(eq(novels.slug, 'war-and-peace'));
+    const [book] = await db
+      .select({ id: books.id })
+      .from(books)
+      .where(eq(books.slug, 'tolstoy-and-friends'));
+    await db.insert(novelSources).values({
+      ownerId: novel.id,
+      source: 'wikidata',
+      externalId: 'Q161531',
+      url: 'https://www.wikidata.org/wiki/Q161531',
+    });
+    await db.insert(bookSources).values({
+      ownerId: book.id,
+      source: 'gutenberg',
+      externalId: '2600',
+      url: 'https://www.gutenberg.org/ebooks/2600',
+    });
+    const res = await gql<{
+      novel: { sources: unknown[] };
+      book: { sources: unknown[] };
+    }>(`{
+      novel(slug: "war-and-peace") { sources { source externalId url } }
+      book(slug: "tolstoy-and-friends") { sources { source externalId } }
+    }`);
+    expect(res.errors).toBeUndefined();
+    expect(res.data!.novel.sources).toEqual([
+      {
+        source: 'wikidata',
+        externalId: 'Q161531',
+        url: 'https://www.wikidata.org/wiki/Q161531',
+      },
+    ]);
+    expect(res.data!.book.sources).toEqual([
+      { source: 'gutenberg', externalId: '2600' },
+    ]);
   });
 
   it('answers null for an unknown novel or poem', async () => {

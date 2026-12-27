@@ -17,6 +17,7 @@ describe('artist mapper', () => {
       popularity: 117,
       topRank: 26,
       composerRank: null,
+      writerRank: null,
       enrichedAt: null,
       enrichClaimedUntil: null,
       enrichSkippedReason: null,

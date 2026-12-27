@@ -33,6 +33,20 @@ export interface ScrapedRecording {
   albumPosition?: number;
 }
 
+/** A composer another one could be taken for: same surname (the Bachs, the Strausses). */
+export interface Namesake {
+  artistId: string;
+  names: Localized;
+  /** Place on the composer list; the more famous wins a title that gives no first name. */
+  rank: number | null;
+}
+
+/** A composer as recording sources see them: their place on the list and their namesakes. */
+export interface ComposerRef extends PainterRef {
+  rank?: number | null;
+  namesakes?: Namesake[];
+}
+
 /** One page of a composer's recordings; `next` continues it (opaque to all but the source). */
 export interface RecordingPage {
   items: ScrapedRecording[];
@@ -47,7 +61,7 @@ export interface RecordingPage {
 export interface RecordingSource {
   /** Stable name, stored in music_track_sources.source: commons, archive. */
   readonly id: string;
-  recordingsBy(composer: PainterRef, cursor?: string): Promise<RecordingPage>;
+  recordingsBy(composer: ComposerRef, cursor?: string): Promise<RecordingPage>;
 }
 
 /** Multi-provider token: every registered recording source, in the order they are tried. */

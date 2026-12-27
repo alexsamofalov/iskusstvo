@@ -15,6 +15,7 @@ const LANGUAGES: [code: string, names: Names][] = [
   ['fr', { en: 'French', ru: 'Французский' }],
   ['de', { en: 'German', ru: 'Немецкий' }],
   ['it', { en: 'Italian', ru: 'Итальянский' }],
+  ['es', { en: 'Spanish', ru: 'Испанский' }],
 ];
 
 const COUNTRIES: [slug: string, iso: string | null, names: Names][] = [
@@ -29,6 +30,7 @@ const COUNTRIES: [slug: string, iso: string | null, names: Names][] = [
   ['france', 'FR', { en: 'France', ru: 'Франция' }],
   ['italy', 'IT', { en: 'Italy', ru: 'Италия' }],
   ['germany', 'DE', { en: 'Germany', ru: 'Германия' }],
+  ['spain', 'ES', { en: 'Spain', ru: 'Испания' }],
 ];
 
 const PROFESSIONS: Term[] = [
@@ -135,7 +137,7 @@ const KEYWORDS: Term[] = [
 async function seedReference(db: pg.ClientBase): Promise<void> {
   for (const [code, names] of LANGUAGES) {
     await db.query(
-      'INSERT INTO languages (code, names) VALUES ($1, $2) ON CONFLICT DO NOTHING',
+      'INSERT INTO languages (code, names, is_locale) VALUES ($1, $2, true) ON CONFLICT (code) DO UPDATE SET is_locale = true',
       [code, names],
     );
   }

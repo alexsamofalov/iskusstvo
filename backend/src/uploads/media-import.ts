@@ -16,7 +16,7 @@ import {
 import { InjectDisk, type StorageDisk } from '@nestjs/storage';
 import { context, propagation } from '@opentelemetry/api';
 import type { Job, Queue } from 'bullmq';
-import { and, eq, isNull } from 'drizzle-orm';
+import { and, eq, inArray, isNull } from 'drizzle-orm';
 import { createHash, randomUUID } from 'node:crypto';
 import type { Env } from '../config/env.js';
 import {
@@ -91,6 +91,9 @@ export interface MediaEnqueueOptions {
    */
   rights?: UploadRights;
 }
+
+/** Files `remove()` deletes at once. */
+const REMOVE_BATCH = 10;
 
 /** Job data and outbox payload: the row id under the definition's `idKey`. */
 export type MediaJobData = Record<string, unknown> & HostSlotData;
@@ -173,6 +176,7 @@ export interface MediaService<Row> {
   findById(id: string): Promise<Row | undefined>;
   requestImport(tx: Transaction, id: string): Promise<void>;
   queueImport(id: string): Promise<boolean>;
+  remove(ids: readonly string[]): Promise<number>;
 }
 
 export interface MediaRequestedHandler {
@@ -340,12 +344,45 @@ export function createMediaImport<Info extends object, Row extends UploadRow>(
 
   @Injectable()
   class Service {
+    private readonly logger = new Logger(`${def.name}Service`);
+
     constructor(
       readonly repo: Repository,
       @InjectQueue(def.queue) readonly queue: Queue<MediaJobData>,
       readonly outbox: Outbox<Transaction>,
       readonly storageSource: StorageSource,
+      @InjectDisk(PUBLIC_DISK) readonly publicDisk: StorageDisk,
     ) {}
+
+    /**
+     * Deletes files and their rows. Whatever links a row (a track's audio_id) must be gone
+     * first. A file someone put into raw/ stays there; a stored copy is deleted, best effort:
+     * a leftover costs storage, not correctness.
+     * @returns how many rows were deleted
+     */
+    async remove(ids: readonly string[]): Promise<number> {
+      if (!ids.length) return 0;
+      const rows = await this.repo.db
+        .delete(table)
+        .where(inArray(table.id, [...ids]))
+        .returning({ file: table.file, originalUrl: table.originalUrl });
+      const keys = rows
+        .filter((r) => r.file && !this.storageSource.rawKeyOf(r.originalUrl))
+        .map((r) => r.file!);
+      // A few at a time: hundreds of deletes at once make the store refuse some.
+      let failed = 0;
+      for (let i = 0; i < keys.length; i += REMOVE_BATCH) {
+        const results = await Promise.allSettled(
+          keys
+            .slice(i, i + REMOVE_BATCH)
+            .map((key) => this.publicDisk.delete(key)),
+        );
+        failed += results.filter((r) => r.status === 'rejected').length;
+      }
+      if (failed > 0)
+        this.logger.warn(`${failed} ${def.name} file(s) could not be deleted`);
+      return rows.length;
+    }
 
     /**
      * Registers a source URL and queues its import. Idempotent: the same (normalized) URL

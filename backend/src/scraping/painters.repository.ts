@@ -13,6 +13,7 @@ import {
 import { DRIZZLE, type Database } from '../db/db.module.js';
 import {
   artists,
+  artistLanguages,
   artistSources,
   artistTranslations,
 } from '../db/schema/index.js';
@@ -20,12 +21,21 @@ import {
   RANK_COLUMNS,
   type RankList,
 } from './painters/painter-ingest.service.js';
-import type { PainterRef } from './scraped.js';
+import type { Localized, PainterRef } from './scraped.js';
 
 /** Reads painters the way scrapers look them up. */
 @Injectable()
 export class PaintersRepository {
   constructor(@Inject(DRIZZLE) private readonly db: Database) {}
+
+  /** ISO codes of the languages a writer wrote in. */
+  async languagesOf(artistId: string): Promise<string[]> {
+    const rows = await this.db
+      .select({ code: artistLanguages.languageCode })
+      .from(artistLanguages)
+      .where(eq(artistLanguages.artistId, artistId));
+    return rows.map((r) => r.code);
+  }
 
   async painterRef(artistId: string): Promise<PainterRef | undefined> {
     const [artist] = await this.db
@@ -92,6 +102,42 @@ export class PaintersRepository {
    * The people to scrape, most popular first: these Wikidata ids, or the people on the list
    * (painters by default; step 1), or the first `top` of them.
    */
+  /** Everyone on a list with their names, by rank: to tell namesakes apart. */
+  async rankedPeople(
+    list: RankList,
+  ): Promise<
+    { artistId: string; slug: string; names: Localized; rank: number | null }[]
+  > {
+    const rank = artists[RANK_COLUMNS[list]];
+    const rows = await this.db
+      .select({
+        id: artists.id,
+        slug: artists.slug,
+        rank,
+        locale: artistTranslations.locale,
+        name: artistTranslations.name,
+      })
+      .from(artists)
+      .leftJoin(artistTranslations, eq(artistTranslations.ownerId, artists.id))
+      .where(isNotNull(rank))
+      .orderBy(asc(rank));
+    const people = new Map<
+      string,
+      { artistId: string; slug: string; names: Localized; rank: number | null }
+    >();
+    for (const r of rows) {
+      const person = people.get(r.id) ?? {
+        artistId: r.id,
+        slug: r.slug,
+        names: { en: r.slug.replace(/-/g, ' ') },
+        rank: r.rank,
+      };
+      if (r.locale && r.name) person.names[r.locale] = r.name;
+      people.set(r.id, person);
+    }
+    return [...people.values()];
+  }
+
   async painterIds(
     wikidataIds?: readonly string[],
     top?: number,

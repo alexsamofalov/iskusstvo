@@ -17,5 +17,8 @@ export function toDocumentModel(
     format: row.format,
     pageCount: row.pageCount,
     sizeBytes: row.sizeBytes,
+    license: row.license,
+    credit: row.credit,
+    sourcePageUrl: row.sourcePageUrl,
   };
 }

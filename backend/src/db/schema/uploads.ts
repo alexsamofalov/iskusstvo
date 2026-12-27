@@ -114,7 +114,7 @@ export const imageUploads = pgTable(
 );
 
 export const IMAGE_LICENSES = ['pd', 'cc0'] as const;
-/** pd: public domain; cc0: dedicated to the public domain (CC0 1.0). Images and audio alike. */
+/** pd: public domain; cc0: dedicated to the public domain (CC0 1.0). Images, audio and books alike. */
 export type ImageLicense = (typeof IMAGE_LICENSES)[number];
 
 export type ImageUpload = typeof imageUploads.$inferSelect;
@@ -175,9 +175,13 @@ export const documentUploads = pgTable(
     format: documentFormat('format'),
     /** PDF only: an epub reflows, so it has no fixed pages. */
     pageCount: integer('page_count'),
+    ...rightsColumns(),
     // file: `books/{id}/book.{version}.pdf|epub`.
   },
-  (t) => [uniqueIndex('document_uploads_original_url_key').on(t.originalUrl)],
+  (t) => [
+    check('document_uploads_license_check', sql`${t.license} IN ('pd', 'cc0')`),
+    uniqueIndex('document_uploads_original_url_key').on(t.originalUrl),
+  ],
 );
 
 export type DocumentUpload = typeof documentUploads.$inferSelect;

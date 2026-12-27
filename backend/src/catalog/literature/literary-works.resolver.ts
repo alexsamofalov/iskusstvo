@@ -12,6 +12,8 @@ import { toArtistModel } from '../artists/artist.mapper.js';
 import { ArtistModel } from '../artists/artist.model.js';
 import { ArtistsLoaders } from '../artists/artists.loaders.js';
 import { LookupsLoaders } from '../lookups/lookups.loaders.js';
+import { SourceModel } from '../sources/source.model.js';
+import { SourcesLoaders } from '../sources/sources.loaders.js';
 import { toStyleModel } from '../lookups/style.mapper.js';
 import { StyleModel } from '../lookups/style.model.js';
 import {
@@ -60,6 +62,7 @@ function LiteraryWorkResolver(
       readonly literature: LiteratureRepository,
       readonly lookups: LookupsLoaders,
       readonly artistLoaders: ArtistsLoaders,
+      readonly sourceLoaders: SourcesLoaders,
     ) {}
 
     @Query(() => model, { name: kind, nullable: true })
@@ -158,6 +161,16 @@ function LiteraryWorkResolver(
         .byWork(kind)
         .load(work.id);
       return rows.map((row) => toArtistModel(row, work.locale));
+    }
+
+    @ResolveField(() => [SourceModel], {
+      description: 'Where its data came from, by source',
+    })
+    async sources(
+      @Parent() work: LiteraryWorkModel,
+      @Context() ctx: object,
+    ): Promise<SourceModel[]> {
+      return this.sourceLoaders.for(ctx, work.locale).of(kind).load(work.id);
     }
   }
   return BaseLiteraryWorkResolver;

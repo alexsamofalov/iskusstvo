@@ -25,6 +25,7 @@ import { WikidataClient } from './wikidata/wikidata.client.js';
 import { CatalogLocales } from './catalog-locales.js';
 import { RecordingIngestService } from './recordings/recording-ingest.service.js';
 import { RecordingScrapeProcessor } from './recordings/recording-scrape.processor.js';
+import { RecordingRecheckService } from './recordings/recording-recheck.service.js';
 import { RecordingScrapingService } from './recordings/recording-scraping.service.js';
 import {
   RECORDING_SOURCES,
@@ -32,6 +33,22 @@ import {
 } from './recordings/recording-source.js';
 import { RECORDING_SCRAPE_QUEUE } from './recordings/recordings.constants.js';
 import { RECORDING_SOURCE_CLASSES } from './recordings/sources/index.js';
+import { LiteratureIngestService } from './literature/literature-ingest.service.js';
+import { LiteratureScrapeProcessor } from './literature/literature-scrape.processor.js';
+import { LiteratureScrapingService } from './literature/literature-scraping.service.js';
+import {
+  LITERATURE_SOURCES,
+  type LiteratureSource,
+} from './literature/literature-source.js';
+import { LITERATURE_SCRAPE_QUEUE } from './literature/literature.constants.js';
+import {
+  GutenbergIndexStore,
+  RedisGutenbergIndexStore,
+} from './literature/sources/gutenberg-index.js';
+import { LITERATURE_SOURCE_CLASSES } from './literature/sources/index.js';
+import { WikisourcePages } from './literature/sources/wikisource-pages.js';
+import { WriterWorks } from './literature/writer-works.js';
+import { DocumentModule } from '../documents/document.module.js';
 
 const DAY_S = 24 * 60 * 60;
 
@@ -39,6 +56,7 @@ const DAY_S = 24 * 60 * 60;
 @Module({
   imports: [
     UploadsWorkerModule,
+    AudioModule, // the recheck deletes mp3s
     BullModule.registerQueue({
       name: PAINTER_SCRAPE_QUEUE,
       defaultJobOptions: {
@@ -49,6 +67,15 @@ const DAY_S = 24 * 60 * 60;
     BullModule.registerFlowProducer({ name: PAINTER_FLOW }),
     BullModule.registerQueue({
       name: RECORDING_SCRAPE_QUEUE,
+      defaultJobOptions: {
+        attempts: 3,
+        backoff: { type: 'exponential', delay: 60_000 },
+        removeOnComplete: { age: 7 * DAY_S },
+        removeOnFail: { age: 30 * DAY_S },
+      },
+    }),
+    BullModule.registerQueue({
+      name: LITERATURE_SCRAPE_QUEUE,
       defaultJobOptions: {
         attempts: 3,
         backoff: { type: 'exponential', delay: 60_000 },
@@ -87,10 +114,25 @@ const DAY_S = 24 * 60 * 60;
       useFactory: (...sources: RecordingSource[]) => sources,
     },
     RecordingScrapingService,
+    RecordingRecheckService,
+    WriterWorks,
+    { provide: GutenbergIndexStore, useClass: RedisGutenbergIndexStore },
+    WikisourcePages,
+    ...LITERATURE_SOURCE_CLASSES,
+    {
+      provide: LITERATURE_SOURCES,
+      inject: LITERATURE_SOURCE_CLASSES,
+      useFactory: (...sources: LiteratureSource[]) => sources,
+    },
+    LiteratureScrapingService,
   ],
   exports: [
+    LiteratureScrapingService,
+    LITERATURE_SOURCES,
+    WriterWorks,
     ScrapingService,
     RecordingScrapingService,
+    RecordingRecheckService,
     RECORDING_SOURCES,
     PainterRanking,
     WikidataClient,
@@ -105,8 +147,10 @@ export class ScrapingModule {}
 
 /** Consumers: only loaded by the worker process. */
 @Module({
-  imports: [ScrapingModule, ImagesModule, AudioModule],
+  imports: [ScrapingModule, ImagesModule, AudioModule, DocumentModule],
   providers: [
+    LiteratureIngestService,
+    LiteratureScrapeProcessor,
     RecordingIngestService,
     RecordingScrapeProcessor,
     TermsWriter,

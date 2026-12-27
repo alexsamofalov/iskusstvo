@@ -44,6 +44,20 @@ export function selectComposers(
   limit: number,
   fixes: PainterFixes = {},
 ): RankedPainter[] {
+  return selectGlobal(all, curated, limit, fixes, MIN_COMPOSITIONS);
+}
+
+/**
+ * One global ranking, no regional places: the curated people, then the rest by Wikipedia
+ * coverage, among those with at least `minWorks` works. Composers and writers.
+ */
+export function selectGlobal(
+  all: readonly Candidate[],
+  curated: readonly CuratedPainter[],
+  limit: number,
+  fixes: PainterFixes,
+  minWorks: number,
+): RankedPainter[] {
   const candidates = withFixes(all, curated, fixes);
   const byQid = new Map(candidates.map((c) => [c.qid, c]));
   const chosen = new Map<string, Omit<RankedPainter, 'rank'>>();
@@ -63,7 +77,7 @@ export function selectComposers(
     });
   }
   const eligible = candidates
-    .filter((c) => c.works >= MIN_COMPOSITIONS)
+    .filter((c) => c.works >= minWorks)
     .toSorted(
       (a, b) => b.sitelinks - a.sitelinks || a.qid.localeCompare(b.qid),
     );

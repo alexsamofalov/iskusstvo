@@ -68,7 +68,11 @@ describe('catalog schema (Postgres)', () => {
   it('ships English as the fallback language', async () => {
     const rows = await db().select().from(languages);
     expect(rows).toEqual([
-      { code: 'en', names: { en: 'English', ru: 'Английский' } },
+      {
+        code: 'en',
+        names: { en: 'English', ru: 'Английский' },
+        isLocale: true,
+      },
     ]);
   });
 

@@ -4,7 +4,9 @@ import {
   documentUploadStatus,
   type DocumentFormat,
   type DocumentUpload,
+  type ImageLicense as LicenseValue,
 } from '../../db/schema/index.js';
+import { ImageLicense } from '../../images/graphql/image.model.js';
 
 type DocumentUploadStatus = DocumentUpload['status'];
 
@@ -60,6 +62,24 @@ export class DocumentModel {
 
   @Field(() => Int, { nullable: true })
   sizeBytes: number | null;
+
+  @Field(() => ImageLicense, {
+    nullable: true,
+    description: 'Null when not recorded (files added by hand)',
+  })
+  license: LicenseValue | null;
+
+  @Field(() => String, {
+    nullable: true,
+    description: 'Who to credit, e.g. "Project Gutenberg"',
+  })
+  credit: string | null;
+
+  @Field(() => String, {
+    nullable: true,
+    description: "The source's page for the book",
+  })
+  sourcePageUrl: string | null;
 }
 
 @ObjectType()
