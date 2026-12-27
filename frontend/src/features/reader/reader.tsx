@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { formatYears } from "@/lib/format";
 import { getBook, getChapter, getOutline } from "./reader.data";
+import { BookMark } from "./book-mark";
 import { ReaderShell } from "./reader-shell";
 
 /** A book's chapter in the reader; `chapter` undefined opens the first, or where the reader left off. */
@@ -24,6 +25,7 @@ export async function Reader({ slug, chapter }: { slug: string; chapter: number 
       chapter={index}
       explicit={chapter !== undefined}
     >
+      {index === 0 && <BookMark />}
       <div className="reader-text" dangerouslySetInnerHTML={{ __html: html }} />
     </ReaderShell>
   );

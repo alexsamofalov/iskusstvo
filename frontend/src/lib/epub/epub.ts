@@ -64,6 +64,38 @@ async function packagePath(zip: JSZip): Promise<string> {
   return path;
 }
 
+/** Project Gutenberg's header (licence, credits, "*** START ***") and footer (the full licence). */
+const BOILERPLATE = /^pg-(header|footer)$/;
+/** Older books' boilerplate lines in the text itself: "The Project Gutenberg EBook of …", "End of …". */
+const BOILERPLATE_LINE =
+  /^(\*+\s*)?((start|end) of (the |this )?project gutenberg|the project gutenberg e-?book\b|end of (the )?project gutenberg)/i;
+const LINE_TAGS = new Set(["p", "div", "pre", "span", "h1", "h2", "h3", "h4", "h5", "h6"]);
+
+/** A chapter's body without the publisher's boilerplate, which isn't the book. */
+export function withoutBoilerplate(body: string): string {
+  if (!/pg-(header|footer)|gutenberg/i.test(body)) return body;
+  // XHTML: a self-closed <pre/> is empty, not the start of a block holding the rest.
+  const doc = parseDocument(body, { recognizeSelfClosing: true });
+  const line = (el: Element) => {
+    if (!LINE_TAGS.has(el.name)) return false;
+    const text = DomUtils.textContent(el).replace(/\s+/g, " ").trim();
+    return text.length < 400 && BOILERPLATE_LINE.test(text);
+  };
+  const found = DomUtils.findAll((el) => BOILERPLATE.test(el.attribs.id ?? "") || line(el), doc.children);
+  for (const el of found) DomUtils.removeElement(el);
+  return DomUtils.getOuterHTML(doc);
+}
+
+/** A cover drawn as an SVG `<image>` (as Project Gutenberg's are), made a plain picture. */
+export function svgImagesAsPictures(body: string): string {
+  return body.replace(
+    /<svg\b[^>]*>[\s\S]*?<image\b[^>]*?\s(?:xlink:)?href="([^"]+)"[\s\S]*?<\/svg>/gi,
+    '<img src="$1" alt="" />',
+  );
+}
+
+const bodyOf = (source: string) => /<body[^>]*>([\s\S]*)<\/body>/i.exec(source)?.[1] ?? source;
+
 function wordCount(html: string): number {
   const body = html.replace(/<(script|style)[\s\S]*?<\/\1>/gi, " ").replace(/<[^>]+>/g, " ");
   return body.split(/\s+/).filter(Boolean).length;
@@ -83,11 +115,23 @@ export async function readOutline(zip: JSZip): Promise<Outline> {
         properties: item.attribs.properties ?? "",
       });
   }
-  const spine = findAll(opf.children, "itemref")
+  const allSpine = findAll(opf.children, "itemref")
     .filter((ref) => ref.attribs.linear !== "no")
     .map((ref) => manifest.get(ref.attribs.idref ?? ""))
     .filter((item): item is NonNullable<typeof item> => item !== undefined)
     .map((item) => item.path);
+  // A file left empty once the boilerplate is gone (one holding only the licence) is no chapter.
+  const bodies = new Map(
+    await Promise.all(
+      [...new Set(allSpine)].map(
+        async (path) => [path, withoutBoilerplate(bodyOf(await text(zip, path)))] as const,
+      ),
+    ),
+  );
+  const spine = allSpine.filter((path) => {
+    const body = bodies.get(path) ?? "";
+    return wordCount(body) > 0 || /<(img|image|svg)\b/i.test(body);
+  });
   const index = new Map(spine.map((path, i) => [path, i]));
 
   const toc: TocEntry[] = [];
@@ -95,7 +139,8 @@ export async function readOutline(zip: JSZip): Promise<Outline> {
     const [file, fragment] = href.split("#");
     const chapter = index.get(resolvePath(base, file ?? ""));
     const clean = label.replace(/\s+/g, " ").trim();
-    if (chapter !== undefined && clean) toc.push({ label: clean, chapter, fragment, depth });
+    if (chapter !== undefined && clean && !fragment?.startsWith("pg-"))
+      toc.push({ label: clean, chapter, fragment, depth });
   };
   const nav = [...manifest.values()].find((m) => m.properties.split(/\s+/).includes("nav"));
   const ncxId = findAll(opf.children, "spine")[0]?.attribs.toc;
@@ -136,13 +181,11 @@ export async function readOutline(zip: JSZip): Promise<Outline> {
     if (map) walk(map.children, 0);
   }
 
-  const chapters = await Promise.all(
-    spine.map(async (path, i) => ({
-      path,
-      title: toc.find((t) => t.chapter === i)?.label ?? `Part ${i + 1}`,
-      minutes: Math.max(1, Math.round(wordCount(await text(zip, path)) / WORDS_PER_MINUTE)),
-    })),
-  );
+  const chapters = spine.map((path, i) => ({
+    path,
+    title: toc.find((t) => t.chapter === i)?.label ?? `Part ${i + 1}`,
+    minutes: Math.max(1, Math.round(wordCount(bodies.get(path) ?? "") / WORDS_PER_MINUTE)),
+  }));
   return { chapters, toc };
 }
 
@@ -156,7 +199,7 @@ const TAGS = [
 const SPACERS = new Set(["p", "div", "span", "section"]);
 
 /**
- * A chapter's body as safe HTML: text, headings, emphasis, lists, tables and pictures, with no
+ * A chapter's body as safe HTML, without the publisher's boilerplate: text, headings, emphasis, lists, tables and pictures, with no
  * scripts, styles or classes. Pictures point at `asset(path)`, links inside the book at
  * `chapterHref(index, fragment)`.
  */
@@ -169,7 +212,7 @@ export async function readChapter(
   const chapter = chapters[index];
   if (!chapter) throw new Error(`No chapter ${index}`);
   const source = await text(zip, chapter.path);
-  const body = /<body[^>]*>([\s\S]*)<\/body>/i.exec(source)?.[1] ?? source;
+  const body = svgImagesAsPictures(withoutBoilerplate(bodyOf(source)));
   const byPath = new Map(chapters.map((c, i) => [c.path, i]));
   return sanitizeHtml(body, {
     allowedTags: TAGS,
