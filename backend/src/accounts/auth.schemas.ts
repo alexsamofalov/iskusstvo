@@ -28,7 +28,10 @@ export const signInSchema = z.object({
   remember: z.boolean().default(true),
 });
 
-export const tokenSchema = z.object({ token: z.string().min(16).max(512) });
+const token = z.string().min(16).max(512);
+export const tokenSchema = z.object({ token });
+export const forgotPasswordSchema = z.object({ email });
+export const resetPasswordSchema = z.object({ token, password });
 
 /** A 400 the forms can show next to each field: `{ fields: { email: "…" } }`. */
 interface Issue {

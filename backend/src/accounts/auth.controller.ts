@@ -16,6 +16,7 @@ import {
   AuthenticationGuard,
   CurrentUser,
   EmailVerificationService,
+  PasswordResetService,
   PasswordHasher,
   Public,
   SignInService,
@@ -26,6 +27,8 @@ import type { z } from 'zod';
 import { AccountService } from './account.service.js';
 import {
   fieldErrors,
+  forgotPasswordSchema,
+  resetPasswordSchema,
   signInSchema,
   signUpSchema,
   tokenSchema,
@@ -63,6 +66,7 @@ export class AuthController {
     private readonly signInService: SignInService,
     private readonly accounts: AccountService,
     private readonly verification: EmailVerificationService,
+    private readonly passwordReset: PasswordResetService,
   ) {}
 
   @Public()
@@ -150,5 +154,37 @@ export class AuthController {
   @Post('verify-email/resend')
   resendConfirmation(@CurrentUser() user: User): void {
     if (!user.emailVerified) this.accounts.sendConfirmation(user);
+  }
+
+  /** Always 204, at once: the answer never tells whether the address has an account. */
+  @Public()
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @HttpCode(204)
+  @Post('forgot-password')
+  forgotPassword(
+    @Body({ schema: forgotPasswordSchema })
+    body: z.output<typeof forgotPasswordSchema>,
+  ): void {
+    this.passwordReset.request(normalizeEmail(body.email));
+  }
+
+  /** Sets the new password, ends every other sign-in, and signs in on this browser. */
+  @Public()
+  @Throttle(TRIES)
+  @HttpCode(200)
+  @Post('reset-password')
+  async resetPassword(
+    @Body({ schema: resetPasswordSchema })
+    body: z.output<typeof resetPasswordSchema>,
+  ) {
+    const result = await this.passwordReset.reset(body.token, body.password, {
+      signIn: true,
+    });
+    if (!result)
+      throw new BadRequestException(
+        'This link has expired or was already used. Ask for a new one.',
+      );
+    const user = await this.users.findById(result.userId);
+    return this.accounts.view(user!);
   }
 }

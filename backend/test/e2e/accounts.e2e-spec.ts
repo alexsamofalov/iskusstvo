@@ -5,6 +5,7 @@ import type { App } from 'supertest/types.js';
 import { InMemoryMailTransport, MailTransport } from '@nestjs/mail';
 import { AppModule } from '../../src/app.module.js';
 import { ConfirmEmailMail } from '../../src/accounts/mail/confirm-email.mail.js';
+import { ResetPasswordMail } from '../../src/accounts/mail/reset-password.mail.js';
 import { getDb, resetState, waitFor } from '../helpers/services.js';
 import { users } from '../../src/db/schema/index.js';
 
@@ -260,5 +261,77 @@ describe('Accounts (HTTP, real services)', () => {
       password: 'password1',
     });
     expect(res.status).toBe(201);
+  });
+
+  it('resets a forgotten password once, signs in, and ends the other sessions', async () => {
+    const res = await signUp({
+      name: 'Anna',
+      email: 'anna@example.com',
+      password: 'password1',
+    }).expect(201);
+    const old = cookiesOf(res);
+    await waitFor(() => Promise.resolve(mailbox.mails.length === 1), {
+      what: 'the confirmation mail',
+    });
+
+    await http()
+      .post('/auth/forgot-password')
+      .send({ email: ' ANNA@example.com' })
+      .expect(204);
+    await http()
+      .post('/auth/forgot-password')
+      .send({ email: 'nobody@example.com' })
+      .expect(204);
+    await waitFor(
+      () =>
+        Promise.resolve(
+          mailbox.filter({ mail: ResetPasswordMail }).length === 1,
+        ),
+      {
+        what: 'the reset mail',
+      },
+    );
+    const mail = mailbox.assertSent({
+      to: 'anna@example.com',
+      mail: ResetPasswordMail,
+    });
+    expect(mailbox.filter({ to: 'nobody@example.com' })).toHaveLength(0);
+    const link = mail.link('/reset-password');
+    expect(link.origin).toBe(process.env.WEB_ORIGIN);
+    const token = link.searchParams.get('token')!;
+
+    const short = await http()
+      .post('/auth/reset-password')
+      .send({ token, password: 'short' });
+    expect(short.status).toBe(400);
+    expect(short.body.fields.password).toMatch(/at least 8/);
+
+    const done = await http()
+      .post('/auth/reset-password')
+      .send({ token, password: 'new password' })
+      .expect(200);
+    // The link went to the address: that proves it.
+    expect(done.body).toMatchObject({
+      email: 'anna@example.com',
+      emailVerified: true,
+    });
+    expect(await me(cookiesOf(done))).toMatchObject({
+      email: 'anna@example.com',
+    });
+    expect(await me(old)).toBeNull();
+
+    const again = await http()
+      .post('/auth/reset-password')
+      .send({ token, password: 'other password' });
+    expect(again.status).toBe(400);
+    expect(again.body.message).toMatch(/expired or was already used/);
+    await http()
+      .post('/auth/sign-in')
+      .send({ email: 'anna@example.com', password: 'password1' })
+      .expect(401);
+    await http()
+      .post('/auth/sign-in')
+      .send({ email: 'anna@example.com', password: 'new password' })
+      .expect(200);
   });
 });
