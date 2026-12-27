@@ -14,7 +14,8 @@ function toUser(row: Row): User {
     name: row.name,
     country: row.country,
     avatar: row.avatar,
-    hasPassword: row.passwordHash !== null,
+    // A password made up at a Google sign-up is one nobody knows.
+    hasPassword: row.passwordHash !== null && !row.passwordGenerated,
   };
 }
 
@@ -69,6 +70,7 @@ export class UsersRepository {
       country?: string | null;
       passwordHash: string | null;
       verified?: boolean;
+      passwordGenerated?: boolean;
     },
     db: DbExecutor = this.db,
   ): Promise<User> {
@@ -80,6 +82,7 @@ export class UsersRepository {
           name: input.name,
           country: input.country ?? null,
           passwordHash: input.passwordHash,
+          passwordGenerated: input.passwordGenerated ?? false,
           emailVerifiedAt: input.verified ? new Date() : null,
         })
         .returning();
@@ -108,7 +111,10 @@ export class UsersRepository {
     passwordHash: string | null,
     db: DbExecutor = this.db,
   ): Promise<void> {
-    await db.update(users).set({ passwordHash }).where(eq(users.id, id));
+    await db
+      .update(users)
+      .set({ passwordHash, passwordGenerated: false })
+      .where(eq(users.id, id));
   }
 
   /** Marks the address verified, only while it is still `email`; whether it is now. */
@@ -123,6 +129,24 @@ export class UsersRepository {
       .where(and(eq(users.id, id), eq(users.email, email)))
       .returning({ id: users.id });
     return rows.length > 0;
+  }
+
+  /**
+   * Google proved the address of an account nobody had confirmed: whoever set its password
+   * never proved they own it, so the password goes and the address counts as confirmed.
+   */
+  async claimByVerifiedEmail(
+    id: string,
+    db: DbExecutor = this.db,
+  ): Promise<void> {
+    await db
+      .update(users)
+      .set({
+        emailVerifiedAt: new Date(),
+        passwordHash: null,
+        passwordGenerated: false,
+      })
+      .where(eq(users.id, id));
   }
 
   async setAvatar(id: string, avatar: string | null): Promise<void> {

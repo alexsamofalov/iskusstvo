@@ -37,6 +37,16 @@ const envObject = z.object({
     .transform((v) => v || undefined),
   MAIL_FROM: z.string().min(3).default('pagesiq <hello@pagesiq.com>'),
 
+  /** A Google OAuth client (Web application). Without both, there is no Google sign-in. */
+  GOOGLE_CLIENT_ID: z
+    .string()
+    .optional()
+    .transform((v) => v || undefined),
+  GOOGLE_CLIENT_SECRET: z
+    .string()
+    .optional()
+    .transform((v) => v || undefined),
+
   /** Temporary protection for admin mutations until real auth exists. */
   ADMIN_API_KEY: z
     .string()

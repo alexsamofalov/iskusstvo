@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+  boolean,
   check,
   index,
   jsonb,
@@ -30,6 +31,8 @@ export const users = pgTable(
     country: text('country'),
     /** scrypt, from PasswordHasher; null for an account whose password was dropped. */
     passwordHash: text('password_hash'),
+    /** The password was made up at a Google sign-up: nobody knows it, so none is asked to change it. */
+    passwordGenerated: boolean('password_generated').notNull().default(false),
     /** Storage key of the avatar under public/, or null. */
     avatar: text('avatar'),
     ...timestamps(),

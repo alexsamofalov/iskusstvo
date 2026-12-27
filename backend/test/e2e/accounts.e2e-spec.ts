@@ -334,4 +334,11 @@ describe('Accounts (HTTP, real services)', () => {
       .send({ email: 'anna@example.com', password: 'new password' })
       .expect(200);
   });
+
+  it('has no Google sign-in without credentials', async () => {
+    expect((await http().get('/auth/providers').expect(200)).body).toEqual({
+      providers: [],
+    });
+    await http().get('/auth/oidc/google/login').expect(404);
+  });
 });
