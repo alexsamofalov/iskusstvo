@@ -94,6 +94,15 @@ enum AttachTarget {
   """An artist (a composer, a painter): one more image"""
   ARTIST
 
+  """A book (an edition): its cover"""
+  BOOK
+
+  """A novel (the work): its picture"""
+  NOVEL
+
+  """A poem: its picture"""
+  POEM
+
   """A music track: its cover"""
   TRACK
 }
@@ -570,7 +579,7 @@ input MusicTrackFilter {
 
 type Mutation {
   """
-  Import an image from its URL and attach it to an artist, a track or an album (admin only, x-admin-key header)
+  Import an image from its URL and attach it to an artist, a track, an album, a book, a novel or a poem (admin only, x-admin-key header)
   """
   attachImage(
     credit: String
@@ -615,6 +624,9 @@ type Novel {
   ): [BookEdition!]!
   description: String
   id: ID!
+
+  """A picture of the work: a first edition's title page, an illustration"""
+  image: Image
 
   """Heaviest first"""
   keywords: [Keyword!]!
@@ -742,6 +754,9 @@ type Poem {
   ): [BookEdition!]!
   description: String
   id: ID!
+
+  """A picture of the work: a first edition's title page, an illustration"""
+  image: Image
 
   """Heaviest first"""
   keywords: [Keyword!]!

@@ -16,10 +16,11 @@ export interface AttachCommandDeps {
   err?: (line: string) => void;
 }
 
-export const ATTACH_USAGE = `Usage: cli images:attach <artist|track|album> <slug> <url> [--license pd|cc0] [--credit text]
+export const ATTACH_USAGE = `Usage: cli images:attach <artist|track|album|book|novel|poem> <slug> <url> [--license pd|cc0] [--credit text]
 
-Imports an image and attaches it: to an artist (a composer's photo, after their other images),
-or as the cover of a music track or album (replacing the one it had).
+Imports an image and attaches it: to an artist (a composer's or painter's portrait, after their
+other images), or as the one picture of a music track or album, a book (its cover), a novel or
+a poem (replacing the one it had).
   --license   pd or cc0, for an image from a free source
   --credit    who to credit (with --license)
   --help, -h  show this help`;

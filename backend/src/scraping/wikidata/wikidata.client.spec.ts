@@ -1,5 +1,6 @@
 import type { SourceHttp } from '../source-http.js';
 import {
+  freeImage,
   freeLicense,
   itemIds,
   stringValue,
@@ -223,7 +224,7 @@ describe('WikidataClient', () => {
     expect(query).not.toContain('genid');
   });
 
-  it('downloads a big Commons file as a 3840 px thumbnail', async () => {
+  it('downloads a big Commons file, or a scanned book, as a thumbnail', async () => {
     const { client, json } = setup({
       query: {
         pages: {
@@ -238,6 +239,19 @@ describe('WikidataClient', () => {
                 thumbwidth: 3840,
                 descriptionurl: 'd',
                 extmetadata: { License: { value: 'cc0' } },
+              },
+            ],
+          },
+          '3': {
+            title: 'File:Treasure Seekers.djvu',
+            imageinfo: [
+              {
+                url: 'https://upload.wikimedia.org/seekers.djvu',
+                width: 1500,
+                thumburl:
+                  'https://upload.wikimedia.org/thumb/seekers.djvu/page1-1500px-seekers.djvu.jpg',
+                thumbwidth: 1500,
+                descriptionurl: 'd',
               },
             ],
           },
@@ -256,7 +270,14 @@ describe('WikidataClient', () => {
         },
       },
     });
-    const files = await client.commonsFiles(['Big.jpg', 'Small.jpg']);
+    const files = await client.commonsFiles([
+      'Big.jpg',
+      'Small.jpg',
+      'Treasure Seekers.djvu',
+    ]);
+    expect(files.get('Treasure Seekers.djvu')?.url).toBe(
+      'https://upload.wikimedia.org/thumb/seekers.djvu/page1-1500px-seekers.djvu.jpg',
+    );
     expect(files.get('Big.jpg')?.url).toBe(
       'https://thumb.wikimedia.org/3840px-big.jpg',
     );
@@ -345,5 +366,23 @@ describe('claim helpers', () => {
     expect(freeLicense('public domain')).toBe('pd');
     expect(freeLicense('cc-by-sa-4.0')).toBeUndefined();
     expect(freeLicense(undefined)).toBeUndefined();
+  });
+
+  it('makes a free Commons file an image to import, crediting its author', () => {
+    const file = {
+      title: 'File:Title page.jpg',
+      url: 'https://upload.wikimedia.org/a.jpg',
+      pageUrl: 'https://commons.wikimedia.org/wiki/File:Title_page.jpg',
+      credit: 'Scan',
+      artist: 'Unknown printer',
+    };
+    expect(freeImage({ ...file, license: 'pd' })).toEqual({
+      url: file.url,
+      license: 'pd',
+      credit: 'Unknown printer',
+      pageUrl: file.pageUrl,
+    });
+    expect(freeImage({ ...file, license: 'cc-by-4.0' })).toBeUndefined();
+    expect(freeImage(undefined)).toBeUndefined();
   });
 });

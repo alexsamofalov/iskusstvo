@@ -36,8 +36,10 @@ catalog/            the read-only catalog, one folder per feature:
   artists/  paintings/  music/  literature/  books/
 scraping/           painters, paintings, composers and recordings from open sources: the
                     ranking (painters/, composers/), one file per painting source (sources/),
-                    the recording sources (recordings/), merging into the catalog (ingest/)
-attachments/        attaching an image by hand to an artist, a track or an album
+                    the recording sources (recordings/), merging into the catalog (ingest/),
+                    pictures of works and artists from Wikimedia (pictures/)
+attachments/        attaching an image by hand to an artist, a track, an album, a book, a
+                    novel or a poem
 enrichment/         AI enrichment: claims, saves that only add, the MCP tools and prompts
 mcp/                the MCP server (only with MCP_ENABLED=true)
 cli.ts              `cli images:import | images:attach | audio:import | documents:import |
@@ -150,16 +152,17 @@ make import-audio url="https://s3.iskusstvo.test/media/raw/uploads/song.mp3"
 
 ## Attaching an image by hand
 
-A composer's photo, or the cover of a track or an album, can be added from any URL. The image is imported like any other (deduplicated, processed by the worker), then linked: an artist gains it after their other images, a track or an album gets it as its cover.
+A composer's or painter's portrait, or the one picture of a track, an album, a book (its cover), a novel or a poem, can be added from any URL. The image is imported like any other (deduplicated, processed by the worker), then linked: an artist gains it after their other images; anything else gets it as its picture, replacing the one it had.
 
 ```bash
 make attach-image target=artist slug=pyotr-ilyich-tchaikovsky url="https://…/photo.jpg"
 make attach-image target=album slug=les-genies-du-classique-volume-iii-no-6-tchaikovsky \
   url="https://…/cover.jpg" license=pd credit="Library of Congress"
+make attach-image target=novel slug=war-and-peace-leo-tolstoy url="https://…/title-page.jpg" license=pd
 ```
 
 - `license` (pd or cc0) and `credit` are only for images from free sources; an image you may use yourself needs neither.
-- GraphQL: `attachImage(target: ARTIST | TRACK | ALBUM, slug, url, license, credit)` (admin key).
+- GraphQL: `attachImage(target: ARTIST | TRACK | ALBUM | BOOK | NOVEL | POEM, slug, url, license, credit)` (admin key).
 
 ## Book file import (pdf, epub)
 
@@ -285,6 +288,21 @@ make scrape-literature writer=Q7243 per-writer=5      # one writer (Wikidata id)
 - **Order:** works with a Wikidata item first, the most linked first, then the catalog's other novels and poems. One edition per work and translators: other volumes or illustrated copies are left out. Only new books count towards `per-writer`.
 - **Merging** (`LiteratureIngestService`): the work is found by Wikidata id, source record, or the writer's work of the same title, so two translations of a novel are two books of one novel. A new work gets its English title, the writer as its only credit, its original language and its year. A language the catalog lacks (Latin, Persian) is added with `is_locale = false`, so scrapers don't start asking for names in it. Books keep no credits: the translator is only checked, not stored.
 - **Queue:** `literature-scrape`, the shared works queue (`src/scraping/works/`). Gutenberg epubs download at one every two seconds and ws-export ones at one every three (`IMAGE_HOST_RATES`). The writer's languages are saved (`artist_languages`) the first time they are looked up, for the catalog's writer-by-language filter.
+
+## Pictures of works and artists (Wikimedia)
+
+Novels, poems, books and artists (writers, composers, painters) that have no picture get one from Wikimedia:
+
+1. the work's or person's own Wikidata image (P18);
+2. for a work, else an image of one of its editions (P629, often a first edition's title page);
+3. else the main image of its English Wikipedia article.
+
+Only Commons files that are public domain or CC0 are taken (Wikipedia's non-free covers aren't on Commons), with their credit and source page. A book with no cover takes the picture of a work it holds. Images are imported like any other (deduplicated, processed by the worker). Running it again only fills what is still missing; a picture attached by hand is never replaced.
+
+```bash
+make scrape-pictures                       # everything
+make scrape-pictures kind=novel limit=20   # a trial run
+```
 
 ## Images on an external drive
 

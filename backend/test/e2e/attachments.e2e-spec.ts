@@ -7,11 +7,15 @@ import { AppModule } from '../../src/app.module.js';
 import { ADMIN_KEY_HEADER } from '../../src/common/admin-key.guard.js';
 import {
   artistImages,
+  books,
   imageUploads,
   musicAlbums,
   musicTracks,
+  novels,
+  poems,
 } from '../../src/db/schema/index.js';
 import { seedCatalog } from '../helpers/catalog.js';
+import { seedBooks, seedLiterature } from '../helpers/literature.js';
 import { seedMusic } from '../helpers/music.js';
 import { getDb, resetState } from '../helpers/services.js';
 
@@ -66,6 +70,11 @@ describe('attachImage (real Postgres)', () => {
     await resetState(app);
     catalog = await seedCatalog(getDb(app));
     music = await seedMusic(getDb(app), catalog);
+    await seedBooks(
+      getDb(app),
+      catalog,
+      await seedLiterature(getDb(app), catalog),
+    );
   });
 
   afterAll(async () => {
@@ -119,6 +128,33 @@ describe('attachImage (real Postgres)', () => {
       .from(musicTracks)
       .where(eq(musicTracks.id, music.tracks.waltz.id));
     expect(waltz.imageId).toBe(album.imageId);
+  });
+
+  it('sets the picture of a book, a novel and a poem', async () => {
+    const db = getDb(app);
+    const targets = [
+      ['BOOK', 'voyna-i-mir-1869', books],
+      ['NOVEL', 'war-and-peace', novels],
+      ['POEM', 'the-wave', poems],
+    ] as const;
+    for (const [target, slug, table] of targets) {
+      const url = `https://example.com/${slug}.jpg`;
+      const res = await attach({ target, slug, url, license: 'PD' });
+      expect(res.errors).toBeUndefined();
+      const [row] = await db
+        .select({ imageId: table.imageId })
+        .from(table)
+        .where(eq(table.slug, slug));
+      expect(row!.imageId).toBe(res.data!.attachImage.image.id);
+    }
+    const unknown = await attach({
+      target: 'POEM',
+      slug: 'no-such-poem',
+      url: 'https://example.com/x.jpg',
+    });
+    expect(unknown.errors?.[0]?.message).toBe(
+      'No poem with the slug "no-such-poem"',
+    );
   });
 
   it('adds an image to an artist after their others, once', async () => {

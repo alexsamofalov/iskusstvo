@@ -66,6 +66,9 @@ import { PaintersRepository } from './scraping/painters.repository.js';
 import { ScrapingModule } from './scraping/scraping.module.js';
 import { RecordingRecheckService } from './scraping/recordings/recording-recheck.service.js';
 import { RECHECK_USAGE, runRecheckCommand } from './cli/recheck-command.js';
+import { PICTURES_USAGE, runPicturesCommand } from './cli/pictures-command.js';
+import { PicturesModule } from './scraping/pictures/pictures.module.js';
+import { PicturesService } from './scraping/pictures/pictures.service.js';
 import { ScrapingService } from './scraping/scraping.service.js';
 import { RecordingScrapingService } from './scraping/recordings/recording-scraping.service.js';
 import { LiteratureScrapingService } from './scraping/literature/literature-scraping.service.js';
@@ -79,6 +82,7 @@ import { LiteratureScrapingService } from './scraping/literature/literature-scra
     ScrapingModule,
     EnrichmentModule,
     AttachmentsModule,
+    PicturesModule,
   ],
 })
 class CliModule {}
@@ -258,6 +262,13 @@ const TASKS: Record<
         queueLiterature: (o) => literature.queueLiterature(o),
         waitForIdle: (p) => literature.waitForIdle(p),
       });
+    },
+  },
+  'scrape:pictures': {
+    usage: PICTURES_USAGE,
+    run: (app, args) => {
+      const pictures = app.get(PicturesService);
+      return runPicturesCommand(args, { fill: (o) => pictures.fill(o) });
     },
   },
   'recordings:recheck': {
