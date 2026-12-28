@@ -52,8 +52,15 @@ export function SlideshowButton<T, C>({
   className,
   children,
   label = "Slideshow",
+  title,
   ...source
-}: Source<T, C> & { className?: string; children: ReactNode; label?: string }) {
+}: Source<T, C> & {
+  className?: string;
+  children: ReactNode;
+  label?: string;
+  /** The button's name and tooltip, for a face with no words. */
+  title?: string;
+}) {
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   const close = useCallback(() => {
@@ -67,6 +74,8 @@ export function SlideshowButton<T, C>({
         ref={button}
         type="button"
         className={className}
+        aria-label={title}
+        title={title}
         onClick={() => {
           // Asked for in the click itself: browsers grant the whole screen only then.
           void document.documentElement.requestFullscreen?.().catch(() => {});

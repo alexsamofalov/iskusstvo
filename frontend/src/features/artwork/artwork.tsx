@@ -14,6 +14,10 @@ import { PairsWellWith } from "./pairs-well-with";
 import { PaintingSlideshow } from "./painting-slideshow";
 import { RelatedWall } from "./related-wall";
 
+/** Controls on the picture's corner: faint until pointed at. */
+const ON_PICTURE =
+  "flex size-10 items-center justify-center rounded-full bg-black/35 text-white opacity-60 backdrop-blur transition-opacity hover:opacity-100 focus-visible:opacity-100";
+
 /** Quiet controls under the picture: text until hovered, never a block of colour. */
 const QUIET =
   "inline-flex h-10 items-center gap-1.5 rounded-full px-3 text-sm text-muted hover:bg-chip hover:text-ink aria-pressed:text-accent";
@@ -63,11 +67,14 @@ export async function Artwork({ slug }: { slug: string }) {
           style={{ "--ratio": ratio } as CSSProperties}
         >
           <Picture image={painting.image} alt={painting.name} large priority label="Painting" />
-          <FullscreenButton
-            selector="#painting img"
-            label="See it on the whole screen"
-            className="absolute right-2 bottom-2 flex size-10 items-center justify-center rounded-full bg-black/35 text-white opacity-60 backdrop-blur transition-opacity hover:opacity-100 focus-visible:opacity-100"
-          />
+          <div className="absolute right-2 bottom-2 flex gap-2">
+            <PaintingSlideshow painting={painting} title="Slideshow: this painting and paintings like it" className={ON_PICTURE}>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M8 5.5v13l10.5-6.5z" />
+              </svg>
+            </PaintingSlideshow>
+            <FullscreenButton selector="#painting img" label="See it on the whole screen" className={ON_PICTURE} />
+          </div>
         </div>
       </section>
       <div className="mx-auto flex w-full max-w-[1280px] flex-wrap items-center justify-between gap-x-6 gap-y-2 px-5 pt-4 sm:px-8">
