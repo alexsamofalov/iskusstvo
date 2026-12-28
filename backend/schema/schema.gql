@@ -310,13 +310,17 @@ type Collection {
   id: ID!
   itemCount: Int!
 
-  """Its works in order; of one kind, and only the first ones, if asked"""
+  """
+  Its works in order: of one kind (`kind`) or several (`kinds`), and a page of them (`first` after skipping `offset`), if asked
+  """
   items(
     first: Int
     kind: WorkKind
+    kinds: [WorkKind!]
 
     """ISO 639-1 code for names and texts; English is the fallback"""
     locale: String! = "en"
+    offset: Int
   ): [CollectionItem!]!
 
   """How many works of each kind it holds"""

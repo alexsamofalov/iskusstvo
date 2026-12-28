@@ -421,6 +421,33 @@ describe('Members (GraphQL, real services)', () => {
         { __typename: 'Poem' },
       ]);
 
+      // A page at a time, and of the kinds asked.
+      const PAGE = /* GraphQL */ `
+        query ($id: ID!, $kinds: [WorkKind!], $first: Int, $offset: Int) {
+          collection(id: $id) {
+            items(kinds: $kinds, first: $first, offset: $offset) {
+              kind
+              position
+            }
+          }
+        }
+      `;
+      const page = async (vars: object) =>
+        gql<{ collection: { items: { kind: string; position: number }[] } }>(
+          PAGE,
+          { id: gallery.id, ...vars },
+          anna,
+        );
+      expect(
+        (await page({ first: 1, offset: 1 })).data!.collection.items,
+      ).toEqual([{ kind: 'TRACK', position: 1 }]);
+      expect(
+        (await page({ kinds: ['TRACK', 'POEM'], offset: 1 })).data!.collection
+          .items,
+      ).toEqual([{ kind: 'POEM', position: 2 }]);
+      for (const vars of [{ first: 0 }, { first: 501 }, { offset: -1 }])
+        expect((await page(vars)).errors?.[0]?.message).toMatch(/from/);
+
       const guest = await gql<{ collection: C }>(GET, { id: gallery.id });
       expect(guest.data!.collection).toMatchObject({
         mine: false,
