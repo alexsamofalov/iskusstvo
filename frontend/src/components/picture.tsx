@@ -20,6 +20,7 @@ export function Picture({
   fit = "contain",
   className = "",
   label,
+  priority = false,
 }: {
   image: PictureImage | null | undefined;
   alt: string;
@@ -30,6 +31,8 @@ export function Picture({
   className?: string;
   /** Shown in an empty slot when there's no image. */
   label?: string;
+  /** The page's main picture: fetched at once, first, rather than when scrolled to. */
+  priority?: boolean;
 }) {
   const src = large
     ? (image?.urls.image ?? image?.urls.desktopThumb)
@@ -48,7 +51,8 @@ export function Picture({
         <img
           src={src}
           alt={alt}
-          loading="lazy"
+          loading={priority ? "eager" : "lazy"}
+          fetchPriority={priority ? "high" : undefined}
           decoding="async"
           className={`absolute inset-0 h-full w-full ${fit === "cover" ? "object-cover" : "object-contain"}`}
         />

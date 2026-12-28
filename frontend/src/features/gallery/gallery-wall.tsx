@@ -12,7 +12,28 @@ import { href, type Choice } from "./links";
 
 const slugOf = (p: SalonPaintingFragment) => p.slug;
 /** A picture's height in a column one unit wide (4:5 when unknown), and its two-line caption. */
-const tall = (p: SalonPaintingFragment) => 1 / (p.image?.ratio || 0.8) + 0.25;
+export const paintingHeight = (p: SalonPaintingFragment) => 1 / (p.image?.ratio || 0.8) + 0.25;
+
+/** A painting in a masonry column: the picture, its name, painter and years. */
+export function PaintingTile({ painting: p }: { painting: SalonPaintingFragment }) {
+  return (
+    <li>
+      <Link href={`/paintings/${p.slug}`} className="group block">
+        <Picture
+          image={p.image}
+          alt={p.name}
+          className="rounded-sm transition-shadow group-hover:shadow-frame"
+        />
+        <span className="mt-3 block">
+          <span className="block font-display text-xl leading-tight font-semibold">{p.name}</span>
+          <span className="mt-0.5 block text-[13px] text-muted">
+            {byline(p.artists[0]?.name, formatYears(p.year))}
+          </span>
+        </span>
+      </Link>
+    </li>
+  );
+}
 
 /**
  * The paintings in even masonry columns, and more as the reader scrolls: each new one goes to
@@ -38,27 +59,9 @@ export function GalleryWall({
       <Masonry
         label="Paintings"
         items={wall.items}
-        height={tall}
+        height={paintingHeight}
         itemKey={slugOf}
-        render={(p) => (
-          <li>
-            <Link href={`/paintings/${p.slug}`} className="group block">
-              <Picture
-                image={p.image}
-                alt={p.name}
-                className="rounded-sm transition-shadow group-hover:shadow-frame"
-              />
-              <span className="mt-3 block">
-                <span className="block font-display text-xl leading-tight font-semibold">
-                  {p.name}
-                </span>
-                <span className="mt-0.5 block text-[13px] text-muted">
-                  {byline(p.artists[0]?.name, formatYears(p.year))}
-                </span>
-              </span>
-            </Link>
-          </li>
-        )}
+        render={(p) => <PaintingTile painting={p} />}
       />
       <InfiniteEnd
         end={wall.end}
