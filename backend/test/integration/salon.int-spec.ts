@@ -351,6 +351,73 @@ describe('Salon (Postgres)', () => {
     }
   });
 
+  it('suggests artists first, then works, as one types', async () => {
+    const suggest = (kind: WorkKind, q: string, first = 10) =>
+      salon.suggest(kind, q, first, 'en');
+    expect(await suggest(WorkKind.PAINTING, 'ver')).toMatchObject([
+      {
+        type: 'ARTIST',
+        slug: 'johannes-vermeer',
+        name: 'Johannes Vermeer',
+        works: 1,
+      },
+    ]);
+    expect(await suggest(WorkKind.PAINTING, 'pear')).toMatchObject([
+      {
+        type: 'WORK',
+        slug: 'girl-with-a-pearl-earring',
+        name: 'Girl with a Pearl Earring',
+        artistName: 'Johannes Vermeer',
+      },
+    ]);
+    // Accents and case aside; any language of an artist's name; a near spelling.
+    for (const q of ['VÉRMEER', 'Вер', 'vermer'])
+      expect((await suggest(WorkKind.PAINTING, q))[0]?.slug).toBe(
+        'johannes-vermeer',
+      );
+    // Only works ready to show: the milkmaid has no image.
+    expect(await suggest(WorkKind.PAINTING, 'milk')).toEqual([]);
+    // Text is text, not a pattern; nothing typed suggests nothing.
+    expect(await suggest(WorkKind.PAINTING, 'a.(b')).toEqual([]);
+    expect(await suggest(WorkKind.PAINTING, '  ')).toEqual([]);
+    expect(await suggest(WorkKind.PAINTING, 'e', 1)).toHaveLength(1);
+    await expect(suggest(WorkKind.ARTIST, 'ver')).rejects.toThrow('paintings');
+    await expect(suggest(WorkKind.PAINTING, 'ver', 21)).rejects.toThrow(
+      'first',
+    );
+  });
+
+  it("chooses works by one artist, or by words of their or their artist's name", async () => {
+    const hang = (artist: string | null, q: string | null) =>
+      salon.gallery(null, null, 30, 0, 'en', null, null, artist, q);
+    expect(await hang('johannes-vermeer', null)).toMatchObject({
+      total: 1,
+      artist: { name: 'Johannes Vermeer' },
+      countries: [{ works: 1 }],
+    });
+    expect((await hang('leo-tolstoy', null)).total).toBe(0);
+    for (const q of ['pearl', 'girl with', 'vermeer', 'вермеер'])
+      expect((await hang(null, q)).total).toBe(1);
+    expect(await hang(null, 'earl')).toMatchObject({ total: 0, artist: null });
+    await expect(hang('Vermeer!', null)).rejects.toThrow('artist');
+    expect(
+      (
+        await salon.shelf(
+          WorkKind.POEM,
+          null,
+          24,
+          0,
+          'en',
+          null,
+          null,
+          null,
+          null,
+          'wave',
+        )
+      ).total,
+    ).toBe(1);
+  });
+
   it('hangs the paintings ready to show, a page at a time', async () => {
     const all = await salon.gallery(null, null, 30, 0, 'en');
     // The pearl is the only painting with an image.

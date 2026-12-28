@@ -21,9 +21,17 @@ import {
   PairingModel,
   SalonModel,
   ShelfModel,
+  SuggestionModel,
+  SuggestionType,
 } from './salon.model.js';
 import { WorkKind } from '../works/works.model.js';
-import { ReadingLength, workFilter, type Facets } from './browse.js';
+import {
+  MAX_TEXT,
+  ReadingLength,
+  searchFilter,
+  workFilter,
+  type Facets,
+} from './browse.js';
 import type { Term } from '../shared/catalog.types.js';
 import type { NovelModel, PoemModel } from '../literature/literature.model.js';
 import type { MusicTrackModel } from '../music/music-track.model.js';
@@ -40,6 +48,25 @@ const CENTURY_ARG = {
   type: () => Int,
   nullable: true,
   description: '19 for the 19th century, -5 for the 5th BCE',
+} as const;
+
+const ARTIST_ARG = {
+  type: () => String,
+  nullable: true,
+  description: 'Artist slug: works they are credited on',
+} as const;
+const TEXT_ARG = {
+  type: () => String,
+  nullable: true,
+  description: `Words a work's name or an artist's name starts a word with, accents aside (at most ${MAX_TEXT} characters)`,
+} as const;
+
+/** What `suggest` searches: a kind of work, as the API names it. */
+const SUGGEST_KINDS = {
+  [WorkKind.PAINTING]: 'painting',
+  [WorkKind.TRACK]: 'track',
+  [WorkKind.POEM]: 'poem',
+  [WorkKind.NOVEL]: 'novel',
 } as const;
 
 const LENGTH_ARG = {
@@ -153,12 +180,14 @@ export class SalonResolver {
     @Args('locale', LOCALE_ARG) locale: string,
     @Args('country', COUNTRY_ARG) country?: string | null,
     @Args('century', CENTURY_ARG) century?: number | null,
+    @Args('q', TEXT_ARG) q?: string | null,
   ): Promise<ListeningModel> {
     checkLocale(locale);
     if (first < 1 || first > 100) badInput('first must be between 1 and 100');
     const room = await this.picks.listening(
       {
         ...workFilter(country, century),
+        ...searchFilter(null, q),
         mood: mood ?? undefined,
         composer: composer ?? undefined,
       },
@@ -175,6 +204,7 @@ export class SalonResolver {
     );
     return {
       ...toFacets(room, locale),
+      artist: composer ? await this.artist(composer, locale) : null,
       composers: composers.filter(
         (c): c is { artist: ArtistModel; tracks: number } => c.artist !== null,
       ),
@@ -214,6 +244,8 @@ export class SalonResolver {
     @Args('locale', LOCALE_ARG) locale: string,
     @Args('country', COUNTRY_ARG) country?: string | null,
     @Args('century', CENTURY_ARG) century?: number | null,
+    @Args('artist', ARTIST_ARG) artist?: string | null,
+    @Args('q', TEXT_ARG) q?: string | null,
   ): Promise<GalleryModel> {
     checkLocale(locale);
     if (first < 1 || first > 100) badInput('first must be between 1 and 100');
@@ -223,6 +255,7 @@ export class SalonResolver {
     const room = await this.picks.gallery(
       {
         ...workFilter(country, century),
+        ...searchFilter(artist, q),
         mood: mood ?? undefined,
         style: style ?? undefined,
       },
@@ -238,12 +271,55 @@ export class SalonResolver {
       rows.map((r) => ({ term: toTermModel(r, locale), works: r.works }));
     return {
       ...toFacets(room, locale),
+      artist: artist ? await this.artist(artist, locale) : null,
       featured: await paintings(room.featured),
       paintings: await paintings(room.paintings),
       total: room.total,
       moods: terms(room.moods),
       styles: terms(room.styles),
     };
+  }
+
+  @Query(() => [SuggestionModel], {
+    description:
+      'What a search box suggests as one types: artists of the kind first (best known first), then works, `first` in all',
+  })
+  async suggest(
+    @Args('kind', { type: () => WorkKind }) kind: WorkKind,
+    @Args('q', { type: () => String }) q: string,
+    @Args('first', { type: () => Int, defaultValue: 10 }) first: number,
+    @Args('locale', LOCALE_ARG) locale: string,
+  ): Promise<SuggestionModel[]> {
+    checkLocale(locale);
+    const of = SUGGEST_KINDS[kind as keyof typeof SUGGEST_KINDS];
+    if (!of) badInput('Suggestions are of paintings, tracks, poems or novels');
+    if (first < 1 || first > 20) badInput('first must be between 1 and 20');
+    const { text } = searchFilter(null, q);
+    if (!text) return [];
+    const found = await this.picks.suggest(of, text, first, locale);
+    return found.map((s) =>
+      s.type === 'artist'
+        ? {
+            type: SuggestionType.ARTIST,
+            slug: s.slug,
+            name: s.name,
+            birthYear: s.birthYear,
+            deathYear: s.deathYear,
+            works: s.works,
+            artistName: null,
+            year: null,
+          }
+        : {
+            type: SuggestionType.WORK,
+            slug: s.slug,
+            name: s.name,
+            birthYear: null,
+            deathYear: null,
+            works: null,
+            artistName: s.artistName,
+            year: s.year,
+          },
+    );
   }
 
   @Query(() => ShelfModel, {
@@ -268,6 +344,8 @@ export class SalonResolver {
     @Args('country', COUNTRY_ARG) country: string | null,
     @Args('century', CENTURY_ARG) century: number | null,
     @Args('length', LENGTH_ARG) length?: ReadingLength | null,
+    @Args('artist', ARTIST_ARG) artist?: string | null,
+    @Args('q', TEXT_ARG) q?: string | null,
   ): Promise<ShelfModel> {
     checkLocale(locale);
     if (kind !== WorkKind.NOVEL && kind !== WorkKind.POEM)
@@ -275,7 +353,10 @@ export class SalonResolver {
     if (first < 1 || first > 100) badInput('first must be between 1 and 100');
     if (offset < 0 || offset > 100_000)
       badInput('offset must be between 0 and 100000');
-    const filter = workFilter(country, century, length);
+    const filter = {
+      ...workFilter(country, century, length),
+      ...searchFilter(artist, q),
+    };
     const shelf = await this.picks.shelf(
       kind === WorkKind.NOVEL ? 'novel' : 'poem',
       { ...filter, mood: mood ?? undefined },
@@ -290,6 +371,7 @@ export class SalonResolver {
     const found = works.filter((w): w is NovelModel | PoemModel => w !== null);
     return {
       ...toFacets(shelf, locale),
+      artist: artist ? await this.artist(artist, locale) : null,
       moods: shelf.moods.map((m) => ({
         term: toTermModel(m, locale),
         works: m.works,

@@ -475,6 +475,9 @@ type ForYouPage {
 Paintings ready to show (a ready image, a text about them), the best-known painters first
 """
 type Gallery {
+  """The artist chosen, when the works are one artist’s"""
+  artist: Artist
+
   """Centuries, earliest first, within the chosen country"""
   centuries: [CenturyCount!]!
 
@@ -656,6 +659,9 @@ type LengthCount {
 Music ready to play (audio, a real title, a text about it), and the composers and moods to choose it by
 """
 type Listening {
+  """The artist chosen, when the works are one artist’s"""
+  artist: Artist
+
   """Centuries, earliest first, within the chosen country"""
   centuries: [CenturyCount!]!
 
@@ -1168,6 +1174,9 @@ type Query {
   Paintings to browse, by mood, style, country and century, a page at a time
   """
   gallery(
+    """Artist slug: works they are credited on"""
+    artist: String
+
     """19 for the 19th century, -5 for the 5th BCE"""
     century: Int
 
@@ -1183,6 +1192,11 @@ type Query {
 
     """How many to skip: (page - 1) × first"""
     offset: Int! = 0
+
+    """
+    Words a work's name or an artist's name starts a word with, accents aside (at most 80 characters)
+    """
+    q: String
 
     """Style slug"""
     style: String
@@ -1207,6 +1221,11 @@ type Query {
 
     """Mood slug"""
     mood: String
+
+    """
+    Words a work's name or an artist's name starts a word with, accents aside (at most 80 characters)
+    """
+    q: String
   ): Listening!
 
   """Who is signed in on this browser; null for a guest"""
@@ -1356,6 +1375,9 @@ type Query {
   Novels to read or poems, by mood, country and century, a page at a time
   """
   shelf(
+    """Artist slug: works they are credited on"""
+    artist: String
+
     """19 for the 19th century, -5 for the 5th BCE"""
     century: Int
 
@@ -1375,6 +1397,11 @@ type Query {
     """Mood slug"""
     mood: String
     offset: Int! = 0
+
+    """
+    Words a work's name or an artist's name starts a word with, accents aside (at most 80 characters)
+    """
+    q: String
   ): Shelf!
 
   """
@@ -1386,6 +1413,18 @@ type Query {
     """ISO 639-1 code for names and texts; English is the fallback"""
     locale: String! = "en"
   ): [Style!]!
+
+  """
+  What a search box suggests as one types: artists of the kind first (best known first), then works, `first` in all
+  """
+  suggest(
+    first: Int! = 10
+    kind: WorkKind!
+
+    """ISO 639-1 code for names and texts; English is the fallback"""
+    locale: String! = "en"
+    q: String!
+  ): [Suggestion!]!
 
   """
   Likes of each item, and whether the visitor liked and saved it (at most 200 items)
@@ -1494,6 +1533,9 @@ type SavedWorkEdge {
 Novels with an epub to read, or poems with a text, alphabetically, and the moods, countries and centuries to choose them by
 """
 type Shelf {
+  """The artist chosen, when the works are one artist’s"""
+  artist: Artist
+
   """Centuries, earliest first, within the chosen country"""
   centuries: [CenturyCount!]!
 
@@ -1540,6 +1582,35 @@ type Style {
   """In the requested locale, else English"""
   name: String!
   slug: String!
+}
+
+"""An artist or a work a search box suggests: artists first, then works"""
+type Suggestion {
+  """A work: its first credited artist"""
+  artistName: String
+
+  """An artist: born"""
+  birthYear: Int
+
+  """An artist: died"""
+  deathYear: Int
+
+  """The artist's or the work's name"""
+  name: String!
+  slug: String!
+  type: SuggestionType!
+
+  """An artist: how many works of the kind there are to show"""
+  works: Int
+
+  """A work: its year"""
+  year: Int
+}
+
+"""What a search suggests: an artist, or a work"""
+enum SuggestionType {
+  ARTIST
+  WORK
 }
 
 """
