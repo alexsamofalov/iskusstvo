@@ -1,13 +1,15 @@
 import type { INestApplicationContext } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import { eq, sql } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import { centuryOf } from '../../src/catalog/salon/browse.js';
 import { WorkKind } from '../../src/catalog/works/works.model.js';
 import { CatalogModule } from '../../src/catalog/catalog.module.js';
 import { SalonResolver } from '../../src/catalog/salon/salon.resolver.js';
 import { CoreModule } from '../../src/core.module.js';
 import {
+  artists,
   audioUploads,
+  musicTrackArtists,
   musicTrackTranslations,
   musicTracks,
   novels,
@@ -182,6 +184,33 @@ describe('Salon (Postgres)', () => {
       .where(eq(musicTracks.slug, 'waltz-in-f'));
     const russian = await salon.listening(null, null, 30, 'en', 'russia', 19);
     expect(russian.total).toBe(1);
+    // A few works credit two artists first: either one dates and places it.
+    const [waltz] = await db
+      .select()
+      .from(musicTracks)
+      .where(eq(musicTracks.slug, 'waltz-in-f'));
+    const [hokusai] = await db
+      .select()
+      .from(artists)
+      .where(eq(artists.slug, 'katsushika-hokusai'));
+    await db
+      .insert(musicTrackArtists)
+      .values({ workId: waltz!.id, artistId: hokusai!.id, position: 0 });
+    // Counted once, in one century.
+    const both = await salon.listening(null, null, 30, 'en');
+    expect(both.total).toBe(2);
+    expect(both.centuries.reduce((n, c) => n + c.works, 0)).toBe(2);
+    const japan = await salon.listening(null, null, 30, 'en', 'japan');
+    expect(japan.total).toBe(2);
+    expect(japan.countries.find((c) => c.term.slug === 'japan')?.works).toBe(2);
+    await db
+      .delete(musicTrackArtists)
+      .where(
+        and(
+          eq(musicTrackArtists.workId, waltz!.id),
+          eq(musicTrackArtists.artistId, hokusai!.id),
+        ),
+      );
     await db
       .update(musicTracks)
       .set({ yearFrom: 1849, yearTo: 1849 })

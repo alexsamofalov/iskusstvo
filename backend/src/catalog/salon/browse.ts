@@ -38,10 +38,11 @@ export function workFilter(
   return { country: country ?? undefined, century: century ?? undefined };
 }
 
-/** The work's (as `w`) lead artist: credited first, at position 0. */
+/** The work's (as `w`) lead artist: credited first, at position 0 (a few have two there). */
 function lead(kind: SalonKind): SQL {
   const k = SHOWN[kind];
-  return sql`(SELECT c.artist_id FROM ${k.credits} c WHERE c.${k.owner} = w.id AND c.position = 0)`;
+  return sql`(SELECT c.artist_id FROM ${k.credits} c WHERE c.${k.owner} = w.id AND c.position = 0
+    ORDER BY c.artist_id LIMIT 1)`;
 }
 
 /**
@@ -104,7 +105,7 @@ export async function facets(
   const k = SHOWN[kind];
   const [countries, centuries] = await Promise.all([
     db.execute<Term & { works: number } & Record<string, unknown>>(sql`
-      SELECT k.slug, k.names, count(*)::int AS works FROM ${k.table} w
+      SELECT k.slug, k.names, count(DISTINCT w.id)::int AS works FROM ${k.table} w
       JOIN ${k.credits} c ON c.${k.owner} = w.id AND c.position = 0
       JOIN artist_countries ac ON ac.artist_id = c.artist_id
       JOIN countries k ON k.id = ac.country_id
