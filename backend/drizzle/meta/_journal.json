@@ -253,6 +253,13 @@
       "when": 1798489689160,
       "tag": "0035_delete_novels_without_full_text",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1798490040615,
+      "tag": "0036_delete_stub_editions",
+      "breakpoints": true
     }
   ]
 }
