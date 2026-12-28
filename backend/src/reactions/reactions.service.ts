@@ -5,7 +5,11 @@ import {
   MAX_PAGE_SIZE,
 } from '../catalog/shared/graphql/catalog.args.js';
 import { WorksService } from '../catalog/works/works.service.js';
-import { WorkKind, type WorkRef } from '../catalog/works/works.model.js';
+import {
+  isUuid,
+  WorkKind,
+  type WorkRef,
+} from '../catalog/works/works.model.js';
 import {
   ReactionsRepository,
   refKey,
@@ -74,6 +78,7 @@ export class ReactionsService {
   ): Promise<WorkStateModel[]> {
     if (refs.length > MAX_STATES)
       badInput(`At most ${MAX_STATES} items at a time`);
+    if (!refs.every((r) => isUuid(r.id))) badInput('Not an item id');
     const unique = [...new Map(refs.map((r) => [refKey(r), r])).values()];
     const [counts, liked, favorited] = await Promise.all([
       this.repo.counts('likes', unique),

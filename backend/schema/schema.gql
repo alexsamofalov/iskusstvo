@@ -7,6 +7,9 @@ type Account {
   """Public URL of the 512 px avatar"""
   avatar: String
 
+  """Your galleries or playlists, last changed first"""
+  collections(type: CollectionType!): [Collection!]!
+
   """ISO 3166-1 alpha-2"""
   country: String
   email: String!
@@ -288,6 +291,81 @@ input BookFilter {
   poem: String
 }
 
+"""A member's gallery or playlist"""
+type Collection {
+  createdAt: DateTime!
+  description: String
+
+  """Whether it holds this work (for "Save to gallery")"""
+  has(item: WorkRefInput!): Boolean!
+  id: ID!
+  itemCount: Int!
+
+  """Its works in order; of one kind, and only the first ones, if asked"""
+  items(
+    first: Int
+    kind: WorkKind
+
+    """ISO 639-1 code for names and texts; English is the fallback"""
+    locale: String! = "en"
+  ): [CollectionItem!]!
+
+  """How many works of each kind it holds"""
+  kindCounts: [KindCount!]!
+
+  """The visitor likes it"""
+  liked: Boolean!
+
+  """How many members like it"""
+  likes: Int!
+
+  """The visitor owns it"""
+  mine: Boolean!
+  name: String!
+  owner: CollectionOwner!
+  type: CollectionType!
+
+  """Its name, description, visibility or works last changed"""
+  updatedAt: DateTime!
+  visibility: Visibility!
+}
+
+"""A work in a gallery or playlist"""
+type CollectionItem {
+  addedAt: DateTime!
+  id: ID!
+  item: WorkItem!
+  kind: WorkKind!
+
+  """From 0, in order"""
+  position: Int!
+}
+
+type CollectionOwner {
+  """Avatar URL"""
+  avatar: String
+  name: String!
+}
+
+"""A gallery holds paintings, music, poems and novels; a playlist, tracks"""
+enum CollectionType {
+  GALLERY
+  PLAYLIST
+}
+
+input CreateCollectionInput {
+  """Up to 1000 characters"""
+  description: String
+
+  """Works to start with, in order"""
+  items: [WorkRefInput!]
+
+  """1 to 80 characters"""
+  name: String!
+  type: CollectionType!
+  visibility: Visibility! = PRIVATE
+}
+
 """
 A date-time string at UTC, such as 2019-12-03T09:54:33Z, compliant with the date-time format.
 """
@@ -492,6 +570,11 @@ type Keyword {
 
   """How much the keyword says about this painting, 1 (ordinary) to 10"""
   weight: Int!
+}
+
+type KindCount {
+  count: Int!
+  kind: WorkKind!
 }
 
 type Language {
@@ -701,6 +784,9 @@ input MusicTrackFilter {
 }
 
 type Mutation {
+  """Add a work at the end; nothing if it is there already"""
+  addToCollection(id: ID!, item: WorkRefInput!): Collection!
+
   """
   Import an image from its URL and attach it to an artist, a track, an album, a book, a novel or a poem (admin only, x-admin-key header)
   """
@@ -713,6 +799,8 @@ type Mutation {
     target: AttachTarget!
     url: String!
   ): ImportImageResult!
+  createCollection(input: CreateCollectionInput!): Collection!
+  deleteCollection(id: ID!): Boolean!
 
   """Save an item to your favorites (signed in)"""
   favorite(item: WorkRefInput!): WorkState!
@@ -734,6 +822,11 @@ type Mutation {
 
   """Like an item (signed in)"""
   like(item: WorkRefInput!): WorkState!
+  likeCollection(id: ID!): Collection!
+
+  """Move a work to a position from 0; the others close up"""
+  moveInCollection(id: ID!, item: WorkRefInput!, position: Int!): Collection!
+  removeFromCollection(id: ID!, item: WorkRefInput!): Collection!
 
   """
   Re-run the pipeline for a ready image (admin only). Current URLs keep working until the new files are stored; new files get new URLs. Returns null if the image is not ready.
@@ -745,6 +838,8 @@ type Mutation {
 
   """Take a like back (signed in)"""
   unlike(item: WorkRefInput!): WorkState!
+  unlikeCollection(id: ID!): Collection!
+  updateCollection(id: ID!, input: UpdateCollectionInput!): Collection!
 }
 
 """A novel (the work, not an edition)"""
@@ -989,6 +1084,9 @@ type Query {
     """ISO 639-1 code for names and texts; English is the fallback"""
     locale: String! = "en"
   ): BookConnection!
+
+  """A gallery or playlist: public, or your own; NOT_FOUND otherwise"""
+  collection(id: ID!): Collection!
   document(id: ID!): Document
 
   """Paintings to browse, by mood and style, a page at a time"""
@@ -1247,6 +1345,19 @@ type Term {
   """In the requested locale, else English"""
   name: String!
   slug: String!
+}
+
+input UpdateCollectionInput {
+  """An empty one takes the description away"""
+  description: String
+  name: String
+  visibility: Visibility
+}
+
+"""Public: anyone can open it. Private: only its owner"""
+enum Visibility {
+  PRIVATE
+  PUBLIC
 }
 
 """A catalog item a member liked, saved or collected"""

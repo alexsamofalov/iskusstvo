@@ -40,6 +40,11 @@ export class WorkRefInput implements WorkRef {
   id: string;
 }
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** An id the database can look up: anything else names no item. */
+export const isUuid = (id: string) => UUID.test(id);
+
 /** Tags a model with its kind, for the union to tell the types apart. */
 export const KIND = Symbol('kind');
 

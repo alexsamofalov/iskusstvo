@@ -2,13 +2,16 @@ import { sql } from 'drizzle-orm';
 import {
   check,
   index,
+  integer,
   pgEnum,
   pgTable,
   primaryKey,
+  text,
   timestamp,
   uuid,
 } from 'drizzle-orm/pg-core';
 import { users } from './accounts.js';
+import { id } from './columns.js';
 
 // Milliseconds, as a JS Date holds them: a page cursor made from one is exact.
 const at = (name: string) =>
@@ -81,3 +84,70 @@ export const likes = marks('likes');
 export const favorites = marks('favorites', FAVORITE_KINDS);
 
 export type Mark = typeof likes.$inferSelect;
+
+export const collectionType = pgEnum('collection_type', [
+  'gallery',
+  'playlist',
+]);
+export const collectionVisibility = pgEnum('collection_visibility', [
+  'public',
+  'private',
+]);
+
+/**
+ * A member's galleries (paintings, music, poems and novels together) and playlists (tracks,
+ * in order). A public one has a page anyone can open; a private one is its owner's alone.
+ */
+export const collections = pgTable(
+  'collections',
+  {
+    id: id(),
+    ownerId: uuid('owner_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    type: collectionType('type').notNull(),
+    name: text('name').notNull(),
+    description: text('description'),
+    visibility: collectionVisibility('visibility').notNull().default('private'),
+    createdAt: at('created_at'),
+    /** Its name, description, visibility or works last changed. */
+    updatedAt: at('updated_at'),
+  },
+  (t) => [
+    index('collections_owner_idx').on(t.ownerId, t.type, t.updatedAt),
+    check('collections_name_check', sql`length(${t.name}) BETWEEN 1 AND 80`),
+    check(
+      'collections_description_check',
+      sql`length(${t.description}) BETWEEN 1 AND 1000`,
+    ),
+  ],
+);
+
+/**
+ * The works of a collection, in order (positions 0, 1, 2… with no gaps). A work is in a
+ * collection once; which kinds go in which type of collection, the service decides.
+ */
+export const collectionItems = pgTable(
+  'collection_items',
+  {
+    collectionId: uuid('collection_id')
+      .notNull()
+      .references(() => collections.id, { onDelete: 'cascade' }),
+    kind: workKind('kind').notNull(),
+    itemId: uuid('item_id').notNull(),
+    position: integer('position').notNull(),
+    addedAt: at('added_at'),
+  },
+  (t) => [
+    primaryKey({ columns: [t.collectionId, t.kind, t.itemId] }),
+    index('collection_items_order_idx').on(t.collectionId, t.position),
+    check(
+      'collection_items_kind_check',
+      sql`${t.kind} IN ('painting', 'track', 'poem', 'novel')`,
+    ),
+    check('collection_items_position_check', sql`${t.position} >= 0`),
+  ],
+);
+
+export type Collection = typeof collections.$inferSelect;
+export type CollectionItem = typeof collectionItems.$inferSelect;

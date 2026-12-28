@@ -5,7 +5,7 @@ import { eq } from 'drizzle-orm';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { AppModule } from '../../src/app.module.js';
-import { likes, users } from '../../src/db/schema/index.js';
+import { collections, likes, users } from '../../src/db/schema/index.js';
 import { seedCatalog } from '../helpers/catalog.js';
 import { seedLiterature } from '../helpers/literature.js';
 import { seedMusic } from '../helpers/music.js';
@@ -265,6 +265,376 @@ describe('Members (GraphQL, real services)', () => {
       // Boris's stay.
       expect(await getDb(app).select().from(likes)).toHaveLength(2);
       anna = await signUp('anna');
+    });
+  });
+
+  describe('galleries and playlists', () => {
+    const COLLECTION = /* GraphQL */ `
+      fragment C on Collection {
+        id
+        type
+        name
+        description
+        visibility
+        mine
+        owner {
+          name
+          avatar
+        }
+        itemCount
+        kindCounts {
+          kind
+          count
+        }
+        likes
+        liked
+        items {
+          kind
+          id
+          position
+          item {
+            __typename
+          }
+        }
+      }
+    `;
+    const CREATE = /* GraphQL */ `
+      ${COLLECTION}
+      mutation ($input: CreateCollectionInput!) {
+        createCollection(input: $input) {
+          ...C
+        }
+      }
+    `;
+    const GET = /* GraphQL */ `
+      ${COLLECTION}
+      query ($id: ID!) {
+        collection(id: $id) {
+          ...C
+        }
+      }
+    `;
+    const change = (name: string, args: string, vars: string) => /* GraphQL */ `
+      ${COLLECTION}
+      mutation ($id: ID!${vars}) { ${name}(id: $id${args}) { ...C } }
+    `;
+    const ADD = change(
+      'addToCollection',
+      ', item: $item',
+      ', $item: WorkRefInput!',
+    );
+    const REMOVE = change(
+      'removeFromCollection',
+      ', item: $item',
+      ', $item: WorkRefInput!',
+    );
+    const MOVE = change(
+      'moveInCollection',
+      ', item: $item, position: $position',
+      ', $item: WorkRefInput!, $position: Int!',
+    );
+    const UPDATE = change(
+      'updateCollection',
+      ', input: $input',
+      ', $input: UpdateCollectionInput!',
+    );
+    const LIKE = change('likeCollection', '', '');
+    const UNLIKE = change('unlikeCollection', '', '');
+    const DELETE = /* GraphQL */ `
+      mutation ($id: ID!) {
+        deleteCollection(id: $id)
+      }
+    `;
+    const MINE = /* GraphQL */ `
+      query ($type: CollectionType!, $item: WorkRefInput!) {
+        me {
+          collections(type: $type) {
+            name
+            has(item: $item)
+          }
+        }
+      }
+    `;
+
+    type C = {
+      id: string;
+      name: string;
+      description: string | null;
+      visibility: string;
+      mine: boolean;
+      likes: number;
+      liked: boolean;
+      itemCount: number;
+      items: {
+        kind: string;
+        id: string;
+        position: number;
+        item: { __typename: string };
+      }[];
+    };
+    const track = () => ({ kind: 'TRACK', id: music.tracks.waltz.id });
+    const song = () => ({ kind: 'TRACK', id: music.tracks.song.id });
+    const poem = () => ({ kind: 'POEM', id: literature.poems.wavePoem.id });
+    const order = (c: C) => c.items.map((i) => [i.id, i.position]);
+
+    it('makes a public gallery of mixed works that anyone can open', async () => {
+      const made = await gql<{ createCollection: C }>(
+        CREATE,
+        {
+          input: {
+            type: 'GALLERY',
+            name: '  Quiet   Northern Light ',
+            description: '  ',
+            visibility: 'PUBLIC',
+            items: [pearl(), track(), poem()],
+          },
+        },
+        anna,
+      );
+      const gallery = made.data!.createCollection;
+      expect(gallery).toMatchObject({
+        type: 'GALLERY',
+        name: 'Quiet Northern Light',
+        description: null,
+        visibility: 'PUBLIC',
+        mine: true,
+        owner: { name: 'anna', avatar: null },
+        itemCount: 3,
+        kindCounts: [
+          { kind: 'PAINTING', count: 1 },
+          { kind: 'TRACK', count: 1 },
+          { kind: 'POEM', count: 1 },
+        ],
+        likes: 0,
+      });
+      expect(gallery.items.map((i) => i.item)).toEqual([
+        { __typename: 'Painting' },
+        { __typename: 'MusicTrack' },
+        { __typename: 'Poem' },
+      ]);
+
+      const guest = await gql<{ collection: C }>(GET, { id: gallery.id });
+      expect(guest.data!.collection).toMatchObject({
+        mine: false,
+        itemCount: 3,
+      });
+
+      const liked = await gql<{ likeCollection: C }>(
+        LIKE,
+        { id: gallery.id },
+        boris,
+      );
+      expect(liked.data!.likeCollection).toMatchObject({
+        likes: 1,
+        liked: true,
+      });
+      const unliked = await gql<{ unlikeCollection: C }>(
+        UNLIKE,
+        { id: gallery.id },
+        boris,
+      );
+      expect(unliked.data!.unlikeCollection).toMatchObject({
+        likes: 0,
+        liked: false,
+      });
+      await gql(LIKE, { id: gallery.id }, boris);
+
+      // Private: gone for everyone but its owner, whatever they try.
+      await gql(
+        UPDATE,
+        { id: gallery.id, input: { visibility: 'PRIVATE' } },
+        anna,
+      );
+      for (const cookie of ['', boris]) {
+        const res = await gql(GET, { id: gallery.id }, cookie);
+        expect(res.errors?.[0]?.extensions?.code).toBe('NOT_FOUND');
+      }
+      for (const [query, vars] of [
+        [LIKE, {}],
+        [ADD, { item: wave() }],
+        [UPDATE, { input: { name: 'Mine now' } }],
+        [DELETE, {}],
+      ] as const) {
+        const res = await gql(query, { id: gallery.id, ...vars }, boris);
+        expect(res.errors?.[0]?.extensions?.code).toBe('NOT_FOUND');
+      }
+      expect(
+        (await gql<{ collection: C }>(GET, { id: gallery.id }, anna)).data!
+          .collection.likes,
+      ).toBe(1);
+
+      // Deleting it takes its works and likes with it.
+      expect(
+        (
+          await gql<{ deleteCollection: boolean }>(
+            DELETE,
+            { id: gallery.id },
+            anna,
+          )
+        ).data,
+      ).toEqual({
+        deleteCollection: true,
+      });
+      expect(
+        (await gql(GET, { id: gallery.id }, anna)).errors?.[0]?.extensions
+          ?.code,
+      ).toBe('NOT_FOUND');
+      expect(
+        await getDb(app)
+          .select()
+          .from(likes)
+          .where(eq(likes.itemId, gallery.id)),
+      ).toEqual([]);
+      expect(
+        (await gql(GET, { id: 'not-an-id' })).errors?.[0]?.extensions?.code,
+      ).toBe('NOT_FOUND');
+    });
+
+    it('keeps a playlist to music, in an order the owner sets', async () => {
+      const made = await gql<{ createCollection: C }>(
+        CREATE,
+        { input: { type: 'PLAYLIST', name: 'Rain', items: [track()] } },
+        anna,
+      );
+      const list = made.data!.createCollection;
+      expect(list.visibility).toBe('PRIVATE');
+
+      const painting = await gql(ADD, { id: list.id, item: pearl() }, anna);
+      expect(painting.errors?.[0]?.message).toBe('A playlist holds only music');
+      const missing = await gql(
+        ADD,
+        {
+          id: list.id,
+          item: { kind: 'TRACK', id: catalog.paintings.pearl.id },
+        },
+        anna,
+      );
+      expect(missing.errors?.[0]?.extensions?.code).toBe('NOT_FOUND');
+
+      await gql(ADD, { id: list.id, item: song() }, anna);
+      const third = { kind: 'TRACK', id: music.tracks.waveTrack.id };
+      let res = await gql<{ addToCollection: C }>(
+        ADD,
+        { id: list.id, item: third },
+        anna,
+      );
+      // Twice is once.
+      res = await gql<{ addToCollection: C }>(
+        ADD,
+        { id: list.id, item: third },
+        anna,
+      );
+      expect(order(res.data!.addToCollection)).toEqual([
+        [track().id, 0],
+        [song().id, 1],
+        [third.id, 2],
+      ]);
+
+      const moved = await gql<{ moveInCollection: C }>(
+        MOVE,
+        { id: list.id, item: third, position: 0 },
+        anna,
+      );
+      expect(order(moved.data!.moveInCollection)).toEqual([
+        [third.id, 0],
+        [track().id, 1],
+        [song().id, 2],
+      ]);
+      const end = await gql<{ moveInCollection: C }>(
+        MOVE,
+        { id: list.id, item: third, position: 99 },
+        anna,
+      );
+      expect(order(end.data!.moveInCollection).map(([id]) => id)).toEqual([
+        track().id,
+        song().id,
+        third.id,
+      ]);
+      const notIn = await gql(
+        MOVE,
+        { id: list.id, item: poem(), position: 0 },
+        anna,
+      );
+      expect(notIn.errors?.[0]?.extensions?.code).toBe('NOT_FOUND');
+
+      const removed = await gql<{ removeFromCollection: C }>(
+        REMOVE,
+        { id: list.id, item: track() },
+        anna,
+      );
+      expect(order(removed.data!.removeFromCollection)).toEqual([
+        [song().id, 0],
+        [third.id, 1],
+      ]);
+
+      const mine = await gql<{ me: { collections: unknown[] } }>(
+        MINE,
+        { type: 'PLAYLIST', item: song() },
+        anna,
+      );
+      expect(mine.data!.me.collections).toEqual([{ name: 'Rain', has: true }]);
+      const none = await gql<{ me: { collections: unknown[] } }>(
+        MINE,
+        { type: 'PLAYLIST', item: song() },
+        boris,
+      );
+      expect(none.data!.me.collections).toEqual([]);
+    });
+
+    it('checks names, kinds and limits', async () => {
+      const make = (input: Record<string, unknown>) =>
+        gql<{ createCollection: C }>(
+          CREATE,
+          { input: { type: 'GALLERY', name: 'G', ...input } },
+          boris,
+        );
+      expect((await make({ name: '   ' })).errors?.[0]?.message).toBe(
+        'The name must be 1 to 80 characters',
+      );
+      expect(
+        (await make({ name: 'x'.repeat(81) })).errors?.[0]?.message,
+      ).toMatch(/1 to 80/);
+      expect(
+        (await make({ description: 'x'.repeat(1001) })).errors?.[0]?.message,
+      ).toMatch(/1000/);
+      expect((await make({ items: [vermeer()] })).errors?.[0]?.message).toBe(
+        "A gallery can't hold artists",
+      );
+      expect(
+        (await make({ items: Array.from({ length: 501 }, () => pearl()) }))
+          .errors?.[0]?.message,
+      ).toBe('A collection holds at most 500 works');
+
+      const made = await make({ description: 'Seas' });
+      const renamed = await gql<{ updateCollection: C }>(
+        UPDATE,
+        {
+          id: made.data!.createCollection.id,
+          input: { name: ' Waves ', description: '' },
+        },
+        boris,
+      );
+      expect(renamed.data!.updateCollection).toMatchObject({
+        name: 'Waves',
+        description: null,
+      });
+
+      const [owner] = await getDb(app)
+        .select({ id: users.id })
+        .from(users)
+        .where(eq(users.email, 'boris@example.com'));
+      await getDb(app)
+        .insert(collections)
+        .values(
+          Array.from({ length: 199 }, (_, i) => ({
+            ownerId: owner!.id,
+            type: 'playlist' as const,
+            name: `P${i}`,
+          })),
+        );
+      expect((await make({})).errors?.[0]?.message).toBe(
+        'You can have at most 200 galleries and playlists',
+      );
     });
   });
 });

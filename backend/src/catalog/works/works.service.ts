@@ -18,6 +18,7 @@ import { MusicLoaders } from '../music/music.loaders.js';
 import { toPaintingModel } from '../paintings/painting.mapper.js';
 import { PaintingsLoaders } from '../paintings/paintings.loaders.js';
 import {
+  isUuid,
   KIND,
   WorkKind,
   type WorkItemValue,
@@ -55,7 +56,10 @@ export class WorksService {
     await Promise.all(
       kinds.map(async (kind) => {
         const table = TABLES[kind];
-        const ids = refs.filter((r) => r.kind === kind).map((r) => r.id);
+        const ids = refs
+          .filter((r) => r.kind === kind && isUuid(r.id))
+          .map((r) => r.id);
+        if (!ids.length) return;
         const rows = await this.db
           .select({ id: table.id })
           .from(table)
