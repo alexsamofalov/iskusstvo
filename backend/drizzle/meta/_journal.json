@@ -239,6 +239,13 @@
       "when": 1798488786142,
       "tag": "0033_books_withdrawn",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1798489022799,
+      "tag": "0034_withdraw_incomplete_books",
+      "breakpoints": true
     }
   ]
 }
