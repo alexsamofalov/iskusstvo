@@ -1,13 +1,13 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { FilterChips } from "@/components/filter-chips";
+import { FilterBar } from "@/components/filter-bar";
+import { FilterMenu } from "@/components/filter-menu";
 import { Picture } from "@/components/picture";
 import type { SalonPaintingFragment } from "@/gql/graphql";
-import { centuryTerms, formatCentury, parseCentury } from "@/lib/filters";
+import { centuryTerms, formatCentury, menuOptions, parseCentury } from "@/lib/filters";
 import { byline } from "@/lib/format";
 import { getGallery, PAGE_SIZE } from "./gallery.data";
 import { SearchBox } from "@/features/search/search-box";
-import { SearchChips } from "@/features/search/search-chips";
 import { GallerySlideshow } from "./gallery-slideshow";
 import { GalleryWall } from "./gallery-wall";
 import { filterOf, href, paramsOf, type Choice } from "./links";
@@ -58,7 +58,7 @@ export async function Gallery(choice: Choice) {
   return (
     <div className="flex flex-col gap-10">
       {!filtered && choice.page === 1 && <Mosaic paintings={gallery.featured} />}
-      <header className="flex flex-col gap-6">
+      <header>
         <div>
           <p className="text-[13px] font-medium tracking-[0.12em] text-subtle uppercase">Gallery</p>
           <h1 className="mt-2 font-display text-[clamp(44px,5vw,64px)] leading-none font-medium">
@@ -97,7 +97,10 @@ export async function Gallery(choice: Choice) {
             />
           )}
         </div>
-        <div className="flex flex-col gap-3">
+      </header>
+      <FilterBar
+        sticky
+        search={
           <SearchBox
             kind="PAINTING"
             params={paramsOf(choice)}
@@ -106,30 +109,42 @@ export async function Gallery(choice: Choice) {
             noun={["painting", "paintings"]}
             placeholder="Search painters and paintings"
           />
-          <SearchChips
-            chips={[
-              ...(choice.artist
-                ? [{ label: artistName ?? choice.artist, clear: href(choice, { artist: undefined }) }]
-                : []),
-              ...(searched ? [{ label: searched, clear: href(choice, { q: undefined }) }] : []),
-            ]}
-          />
-          <FilterChips label="Mood" terms={gallery.moods} current={choice.mood} link={(mood) => href(choice, { mood })} />
-          <FilterChips label="Style" terms={gallery.styles} current={choice.style} link={(style) => href(choice, { style })} />
-          <FilterChips
-            label="Country"
-            terms={gallery.countries}
-            current={choice.country}
-            link={(country) => href(choice, { country })}
-          />
-          <FilterChips
-            label="Century"
-            terms={centuryTerms(gallery.centuries)}
-            current={choice.century === undefined ? undefined : String(choice.century)}
-            link={(c) => href(choice, { century: parseCentury(c) })}
-          />
-        </div>
-      </header>
+        }
+        active={[
+          ...(choice.artist ? [{ label: artistName ?? choice.artist, clear: href(choice, { artist: undefined }) }] : []),
+          ...(searched ? [{ label: searched, clear: href(choice, { q: undefined }) }] : []),
+          ...(moodName ? [{ label: moodName, clear: href(choice, { mood: undefined }) }] : []),
+          ...(styleName ? [{ label: styleName, clear: href(choice, { style: undefined }) }] : []),
+          ...(countryName ? [{ label: countryName, clear: href(choice, { country: undefined }) }] : []),
+          ...(centuryName ? [{ label: centuryName, clear: href(choice, { century: undefined }) }] : []),
+        ]}
+        clearAll="/paintings"
+      >
+        <FilterMenu
+          label="Mood"
+          options={menuOptions(gallery.moods, choice.mood, (mood) => href(choice, { mood }))}
+          clear={href(choice, { mood: undefined })}
+        />
+        <FilterMenu
+          label="Style"
+          options={menuOptions(gallery.styles, choice.style, (style) => href(choice, { style }))}
+          clear={href(choice, { style: undefined })}
+        />
+        <FilterMenu
+          label="Country"
+          options={menuOptions(gallery.countries, choice.country, (country) => href(choice, { country }))}
+          clear={href(choice, { country: undefined })}
+        />
+        <FilterMenu
+          label="Century"
+          options={menuOptions(
+            centuryTerms(gallery.centuries),
+            choice.century === undefined ? undefined : String(choice.century),
+            (c) => href(choice, { century: parseCentury(c) }),
+          )}
+          clear={href(choice, { century: undefined })}
+        />
+      </FilterBar>
       {gallery.paintings.length ? (
         <GalleryWall
           key={href(choice, {})}

@@ -1,11 +1,11 @@
 import Link from "next/link";
-import { FilterChips } from "@/components/filter-chips";
+import { FilterBar } from "@/components/filter-bar";
+import { FilterMenu } from "@/components/filter-menu";
 import type { SalonTrackFragment } from "@/gql/graphql";
 import { playerTrack } from "@/features/salon/tracks";
-import { centuryTerms, formatCentury, parseCentury } from "@/lib/filters";
+import { centuryTerms, formatCentury, menuOptions, parseCentury } from "@/lib/filters";
 import { byline, formatYears } from "@/lib/format";
 import { SearchBox } from "@/features/search/search-box";
-import { SearchChips } from "@/features/search/search-chips";
 import { getListening, type MusicChoice } from "./music.data";
 import { NowPlaying } from "./now-playing";
 import { TrackList, type ListedTrack } from "./track-list";
@@ -56,7 +56,9 @@ export async function Listen(current: MusicChoice) {
           <p className="mt-3 text-[17px] text-muted">
             Classical works, gathered by mood and by composer.
           </p>
-          <div className="mt-6 flex flex-col gap-3">
+        </header>
+        <FilterBar
+          search={
             <SearchBox
               kind="TRACK"
               params={Object.fromEntries(paramsOf(current))}
@@ -65,14 +67,40 @@ export async function Listen(current: MusicChoice) {
               noun={["piece", "pieces"]}
               placeholder="Search composers and pieces"
             />
-            <SearchChips
-              chips={[
-                ...(composer ? [{ label: composerName ?? composer, clear: href(current, "composer", composer) }] : []),
-                ...(searched ? [{ label: searched, clear: href(current, "q", q) }] : []),
-              ]}
-            />
-          </div>
-        </header>
+          }
+          active={[
+            ...(composer ? [{ label: composerName ?? composer, clear: href(current, "composer", composer) }] : []),
+            ...(searched ? [{ label: searched, clear: href(current, "q", q) }] : []),
+            ...(moodName ? [{ label: moodName, clear: href(current, "mood", mood) }] : []),
+            ...(countryName ? [{ label: countryName, clear: href(current, "country", country) }] : []),
+            ...(when ? [{ label: when, clear: href(current, "century", century) }] : []),
+          ]}
+          clearAll="/music"
+        >
+          <FilterMenu
+            label="Mood"
+            options={menuOptions(
+              room.moods.map((m) => ({ works: m.tracks, term: m.mood })),
+              mood,
+              (m) => href(current, "mood", m ?? mood),
+            )}
+            clear={href(current, "mood", mood)}
+          />
+          <FilterMenu
+            label="Country"
+            options={menuOptions(room.countries, country, (c) => href(current, "country", c ?? country))}
+            clear={href(current, "country", country)}
+          />
+          <FilterMenu
+            label="Century"
+            options={menuOptions(
+              centuryTerms(room.centuries),
+              century === undefined ? undefined : String(century),
+              (c) => href(current, "century", c === undefined ? century : parseCentury(c)),
+            )}
+            clear={href(current, "century", century)}
+          />
+        </FilterBar>
         <section aria-labelledby="composers" className="flex flex-col gap-4">
           <h2 id="composers" className="text-[13px] font-medium tracking-[0.1em] text-subtle uppercase">
             Composers
@@ -114,37 +142,6 @@ export async function Listen(current: MusicChoice) {
             })}
           </ul>
         </section>
-        <div className="flex flex-col gap-3">
-          <FilterChips
-            label="Country"
-            terms={room.countries}
-            current={country}
-            link={(c) => href(current, "country", c ?? country)}
-          />
-          <FilterChips
-            label="Century"
-            terms={centuryTerms(room.centuries)}
-            current={century === undefined ? undefined : String(century)}
-            link={(c) => href(current, "century", c === undefined ? century : parseCentury(c))}
-          />
-        </div>
-        <nav aria-label="Moods" className="flex flex-wrap gap-2">
-          {room.moods.map(({ mood: m, tracks: count }) => {
-            const on = m.slug === mood;
-            return (
-              <Link
-                key={m.slug}
-                href={href(current, "mood", m.slug)}
-                scroll={false}
-                aria-current={on ? "true" : undefined}
-                className={`inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-medium ${on ? "bg-ink text-surface" : "bg-chip"}`}
-              >
-                {m.name}
-                <span className="opacity-60">{count}</span>
-              </Link>
-            );
-          })}
-        </nav>
         <section aria-labelledby="works" className="flex flex-col gap-4">
           <h2 id="works" className="font-display text-[34px] font-medium">
             {byline(

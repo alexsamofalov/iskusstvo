@@ -32,3 +32,24 @@ export function centuryTerms(centuries: { century: number; works: number }[]) {
     term: { slug: String(century), name: formatCentury(century, true) },
   }));
 }
+
+/** One choice of a filter menu: where it leads (chosen already, it clears) and its count. */
+export interface MenuOption {
+  slug: string;
+  name: string;
+  works?: number;
+  href: string;
+  on: boolean;
+}
+
+/** A filter's terms as menu options, each linking to the page with it chosen, or cleared. */
+export function menuOptions(
+  terms: { works?: number; term: { slug: string; name: string } }[],
+  current: string | undefined,
+  link: (slug: string | undefined) => string,
+): MenuOption[] {
+  return terms.map(({ works, term }) => {
+    const on = term.slug === current;
+    return { slug: term.slug, name: term.name, works, on, href: link(on ? undefined : term.slug) };
+  });
+}

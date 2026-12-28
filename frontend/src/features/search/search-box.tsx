@@ -102,7 +102,7 @@ export function SearchBox({
       role="search"
       action={path}
       method="get"
-      className="relative w-full max-w-[520px]"
+      className="relative w-full"
       onSubmit={(e) => {
         e.preventDefault();
         const chosen = shown && active >= 0 ? found[active] : undefined;
@@ -157,7 +157,7 @@ export function SearchBox({
             setOpen(false);
           }
         }}
-        className="h-12 w-full rounded-full border border-line-strong bg-surface pr-4 pl-11 text-[15px] text-ink placeholder:text-subtle focus:border-ink focus:outline-none [&::-webkit-search-cancel-button]:cursor-pointer"
+        className="h-11 w-full rounded-full border border-line-strong bg-surface pr-4 pl-11 text-[15px] text-ink placeholder:text-subtle focus:border-ink focus:outline-none [&::-webkit-search-cancel-button]:cursor-pointer"
       />
       <ul
         id={`${id}-list`}
