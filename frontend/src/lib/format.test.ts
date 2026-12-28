@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { byline, formatDay, formatDuration, formatYears, lifeYears } from "./format";
+import { byline, formatDay, formatDuration, formatYears, lifeYears, timeAgo } from "./format";
 
 describe("format", () => {
   it("writes years as a painting's label does", () => {
@@ -30,5 +30,21 @@ describe("format", () => {
     expect(lifeYears(1951, null)).toBe("born 1951");
     expect(lifeYears(null, 1606)).toBe("died 1606");
     expect(lifeYears()).toBeUndefined();
+  });
+});
+
+describe("timeAgo", () => {
+  const now = new Date("2026-12-27T12:00:00Z");
+  it("says how long ago, in the largest whole unit", () => {
+    expect(timeAgo("2026-12-27T11:59:30Z", now)).toBe("just now");
+    expect(timeAgo("2026-12-27T11:55:00Z", now)).toBe("5 minutes ago");
+    expect(timeAgo("2026-12-27T09:00:00Z", now)).toBe("3 hours ago");
+    expect(timeAgo("2026-12-26T11:00:00Z", now)).toBe("yesterday");
+    expect(timeAgo("2026-12-25T12:00:00Z", now)).toBe("2 days ago");
+    expect(timeAgo("2026-12-13T12:00:00Z", now)).toBe("2 weeks ago");
+    expect(timeAgo("2025-11-01T12:00:00Z", now)).toBe("last year");
+  });
+  it("treats a time ahead (a clock off) as now", () => {
+    expect(timeAgo("2026-12-27T12:05:00Z", now)).toBe("just now");
   });
 });

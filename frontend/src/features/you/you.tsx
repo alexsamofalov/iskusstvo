@@ -5,12 +5,15 @@ import { LikeButton, SaveButton } from "@/components/work-state";
 import type { WorkKind } from "@/gql/graphql";
 import { Avatar } from "@/features/accounts/avatar";
 import { getAccount } from "@/features/accounts/account.data";
+import { CollectionCards } from "@/features/collections/collection-cards";
+import { getMyCollections } from "@/features/collections/collections.data";
 import { tileQueue, WorkTile } from "@/features/collections/work-tile";
 import { getSaved } from "./you.data";
 
 export const YOU_TABS = [
   { slug: "favorites", label: "Favorites" },
   { slug: "liked", label: "Liked" },
+  { slug: "galleries", label: "Galleries" },
 ] as const;
 export type YouTab = (typeof YOU_TABS)[number]["slug"];
 
@@ -72,7 +75,7 @@ export async function You({ params }: { params: YouParams }) {
         <div>
           <h1 className="font-display text-[52px] leading-none font-medium">{account.name}</h1>
           <p className="mt-2 text-[15px] text-muted">
-            Your favorites and likes.{" "}
+            Your favorites, likes and galleries.{" "}
             <Link href="/account" className="font-medium text-accent hover:underline">
               Account settings
             </Link>
@@ -91,7 +94,7 @@ export async function You({ params }: { params: YouParams }) {
           </Link>
         ))}
       </nav>
-      <SavedList params={params} />
+      {params.tab === "galleries" ? <Collections type="GALLERY" /> : <SavedList params={params} />}
     </>
   );
 }
@@ -150,6 +153,12 @@ async function SavedList({ params }: { params: YouParams }) {
       )}
     </section>
   );
+}
+
+async function Collections({ type }: { type: "GALLERY" | "PLAYLIST" }) {
+  const collections = await getMyCollections(type);
+  if (!collections) return null;
+  return <CollectionCards type={type} collections={collections} />;
 }
 
 function KindChip({ on, href, children }: { on: boolean; href: string; children: ReactNode }) {

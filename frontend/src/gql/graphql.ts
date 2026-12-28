@@ -4,6 +4,22 @@ import type { DocumentTypeDecoration } from '@graphql-typed-document-node/core';
 type Exact<T extends { [key: string]: unknown }> = { [K in keyof T]: T[K] };
 /** Internal type. DO NOT USE DIRECTLY. */
 export type Incremental<T> = T | { [P in keyof T]?: P extends ' $fragmentName' | '__typename' ? T[P] : never };
+/** A gallery holds paintings, music, poems and novels; a playlist, tracks */
+export type CollectionType =
+  | 'GALLERY'
+  | 'PLAYLIST';
+
+export type CreateCollectionInput = {
+  /** Up to 1000 characters */
+  description?: string | null | undefined;
+  /** Works to start with, in order */
+  items?: Array<WorkRefInput> | null | undefined;
+  /** 1 to 80 characters */
+  name: string;
+  type: CollectionType;
+  visibility?: Visibility;
+};
+
 /** File format of a book, detected from its bytes */
 export type DocumentFormat =
   | 'EPUB'
@@ -15,6 +31,18 @@ export type DocumentStatus =
   | 'PENDING'
   | 'PROCESSING'
   | 'READY';
+
+export type UpdateCollectionInput = {
+  /** An empty one takes the description away */
+  description?: string | null | undefined;
+  name?: string | null | undefined;
+  visibility?: Visibility | null | undefined;
+};
+
+/** Public: anyone can open it. Private: only its owner */
+export type Visibility =
+  | 'PRIVATE'
+  | 'PUBLIC';
 
 /** A kind of catalog item: a painting, a track, a poem, a novel or an artist */
 export type WorkKind =
@@ -54,6 +82,124 @@ export type PairingQueryVariables = Exact<{
 
 
 export type PairingQuery = { pairsWith: { mood: { slug: string, name: string } | null, track: { id: string, slug: string, title: string, description: string | null, year: { from: number, to: number, circa: boolean } | null, artists: Array<{ slug: string, name: string }>, genres: Array<{ name: string }>, styles: Array<{ name: string }>, audio: { url: string | null, durationMs: number | null } | null } | null, poem: { slug: string, title: string, artists: Array<{ name: string }> } | null } | null };
+
+export type CollectionPickerQueryVariables = Exact<{
+  type: CollectionType;
+  item: WorkRefInput;
+}>;
+
+
+export type CollectionPickerQuery = { me: { id: string, collections: Array<{ id: string, name: string, visibility: Visibility, itemCount: number, has: boolean }> } | null };
+
+export type LikedToStartWithQueryVariables = Exact<{
+  kind?: WorkKind | null | undefined;
+}>;
+
+
+export type LikedToStartWithQuery = { me: { likes: { edges: Array<{ node: { kind: WorkKind, id: string, item:
+            | { __typename: 'Artist' }
+            | { __typename: 'MusicTrack', title: string }
+            | { __typename: 'Novel', title: string }
+            | { __typename: 'Painting', name: string, image: { dominantColor: string | null, ratio: number | null, urls: { desktopThumb: string | null, image: string | null } } | null }
+            | { __typename: 'Poem', title: string }
+           } }> } } | null };
+
+export type CreateCollectionMutationVariables = Exact<{
+  input: CreateCollectionInput;
+}>;
+
+
+export type CreateCollectionMutation = { createCollection: { id: string, name: string } };
+
+export type UpdateCollectionMutationVariables = Exact<{
+  id: string | number;
+  input: UpdateCollectionInput;
+}>;
+
+
+export type UpdateCollectionMutation = { updateCollection: { id: string } };
+
+export type DeleteCollectionMutationVariables = Exact<{
+  id: string | number;
+}>;
+
+
+export type DeleteCollectionMutation = { deleteCollection: boolean };
+
+export type AddToCollectionMutationVariables = Exact<{
+  id: string | number;
+  item: WorkRefInput;
+}>;
+
+
+export type AddToCollectionMutation = { addToCollection: { id: string } };
+
+export type RemoveFromCollectionMutationVariables = Exact<{
+  id: string | number;
+  item: WorkRefInput;
+}>;
+
+
+export type RemoveFromCollectionMutation = { removeFromCollection: { id: string } };
+
+export type CollectionHasQueryVariables = Exact<{
+  id: string | number;
+  item: WorkRefInput;
+}>;
+
+
+export type CollectionHasQuery = { collection: { has: boolean } };
+
+export type MoveInCollectionMutationVariables = Exact<{
+  id: string | number;
+  item: WorkRefInput;
+  position: number;
+}>;
+
+
+export type MoveInCollectionMutation = { moveInCollection: { id: string } };
+
+export type LikeCollectionMutationVariables = Exact<{
+  id: string | number;
+}>;
+
+
+export type LikeCollectionMutation = { likeCollection: { likes: number, liked: boolean } };
+
+export type UnlikeCollectionMutationVariables = Exact<{
+  id: string | number;
+}>;
+
+
+export type UnlikeCollectionMutation = { unlikeCollection: { likes: number, liked: boolean } };
+
+export type CollectionPageQueryVariables = Exact<{
+  id: string | number;
+}>;
+
+
+export type CollectionPageQuery = { collection: { id: string, type: CollectionType, name: string, description: string | null, visibility: Visibility, mine: boolean, likes: number, liked: boolean, itemCount: number, updatedAt: unknown, owner: { name: string, avatar: string | null }, items: Array<{ kind: WorkKind, id: string, position: number, item:
+        | { __typename: 'Artist', id: string, slug: string, name: string, birthYear: number | null, deathYear: number | null, images: Array<{ dominantColor: string | null, ratio: number | null, urls: { desktopThumb: string | null, image: string | null } }> }
+        | { __typename: 'MusicTrack', id: string, slug: string, title: string, description: string | null, year: { from: number, to: number, circa: boolean } | null, artists: Array<{ slug: string, name: string }>, genres: Array<{ name: string }>, styles: Array<{ name: string }>, audio: { url: string | null, durationMs: number | null } | null }
+        | { __typename: 'Novel', id: string, slug: string, title: string, description: string | null, image: { dominantColor: string | null, ratio: number | null, urls: { desktopThumb: string | null, image: string | null } } | null, year: { from: number, to: number, circa: boolean } | null, artists: Array<{ slug: string, name: string }>, books: Array<{ book: { slug: string, file: { format: DocumentFormat | null, status: DocumentStatus } | null } }> }
+        | { __typename: 'Painting', id: string, slug: string, name: string, medium: string | null, description: string | null, year: { from: number, to: number, circa: boolean } | null, artists: Array<{ slug: string, name: string }>, image: { dominantColor: string | null, ratio: number | null, urls: { desktopThumb: string | null, image: string | null } } | null }
+        | { __typename: 'Poem', id: string, slug: string, title: string, year: { from: number, to: number, circa: boolean } | null, artists: Array<{ slug: string, name: string }>, texts: Array<{ text: string, language: { code: string } }> }
+       }> } };
+
+export type MyCollectionsQueryVariables = Exact<{
+  type: CollectionType;
+}>;
+
+
+export type MyCollectionsQuery = { me: { id: string, collections: Array<{ id: string, type: CollectionType, name: string, visibility: Visibility, itemCount: number, likes: number, updatedAt: unknown, items: Array<{ kind: WorkKind, id: string, item:
+          | { name: string, image: { dominantColor: string | null, ratio: number | null, urls: { desktopThumb: string | null, image: string | null } } | null }
+          | Record<PropertyKey, never>
+         }> }> } | null };
+
+export type CollectionCardFragment = { id: string, type: CollectionType, name: string, visibility: Visibility, itemCount: number, likes: number, updatedAt: unknown, items: Array<{ kind: WorkKind, id: string, item:
+      | { name: string, image: { dominantColor: string | null, ratio: number | null, urls: { desktopThumb: string | null, image: string | null } } | null }
+      | Record<PropertyKey, never>
+     }> };
 
 export type GalleryQueryVariables = Exact<{
   mood?: string | null | undefined;
@@ -217,6 +363,34 @@ export class TypedDocumentString<TResult, TVariables>
     return this.value;
   }
 }
+export const CollectionCardFragmentDoc = new TypedDocumentString(`
+    fragment CollectionCard on Collection {
+  id
+  type
+  name
+  visibility
+  itemCount
+  likes
+  updatedAt
+  items(first: 4, kind: PAINTING) {
+    kind
+    id
+    item {
+      ... on Painting {
+        name
+        image {
+          dominantColor
+          ratio
+          urls {
+            desktopThumb
+            image
+          }
+        }
+      }
+    }
+  }
+}
+    `, {"fragmentName":"CollectionCard"}) as unknown as TypedDocumentString<CollectionCardFragment, unknown>;
 export const SalonPaintingFragmentDoc = new TypedDocumentString(`
     fragment SalonPainting on Painting {
   id
@@ -815,6 +989,314 @@ export const PairingDocument = new TypedDocumentString(`
     durationMs
   }
 }`) as unknown as TypedDocumentString<PairingQuery, PairingQueryVariables>;
+export const CollectionPickerDocument = new TypedDocumentString(`
+    query CollectionPicker($type: CollectionType!, $item: WorkRefInput!) {
+  me {
+    id
+    collections(type: $type) {
+      id
+      name
+      visibility
+      itemCount
+      has(item: $item)
+    }
+  }
+}
+    `) as unknown as TypedDocumentString<CollectionPickerQuery, CollectionPickerQueryVariables>;
+export const LikedToStartWithDocument = new TypedDocumentString(`
+    query LikedToStartWith($kind: WorkKind) {
+  me {
+    likes(kind: $kind, first: 40) {
+      edges {
+        node {
+          kind
+          id
+          item {
+            __typename
+            ... on Painting {
+              name
+              image {
+                dominantColor
+                ratio
+                urls {
+                  desktopThumb
+                  image
+                }
+              }
+            }
+            ... on MusicTrack {
+              title
+            }
+            ... on Poem {
+              title
+            }
+            ... on Novel {
+              title
+            }
+          }
+        }
+      }
+    }
+  }
+}
+    `) as unknown as TypedDocumentString<LikedToStartWithQuery, LikedToStartWithQueryVariables>;
+export const CreateCollectionDocument = new TypedDocumentString(`
+    mutation CreateCollection($input: CreateCollectionInput!) {
+  createCollection(input: $input) {
+    id
+    name
+  }
+}
+    `) as unknown as TypedDocumentString<CreateCollectionMutation, CreateCollectionMutationVariables>;
+export const UpdateCollectionDocument = new TypedDocumentString(`
+    mutation UpdateCollection($id: ID!, $input: UpdateCollectionInput!) {
+  updateCollection(id: $id, input: $input) {
+    id
+  }
+}
+    `) as unknown as TypedDocumentString<UpdateCollectionMutation, UpdateCollectionMutationVariables>;
+export const DeleteCollectionDocument = new TypedDocumentString(`
+    mutation DeleteCollection($id: ID!) {
+  deleteCollection(id: $id)
+}
+    `) as unknown as TypedDocumentString<DeleteCollectionMutation, DeleteCollectionMutationVariables>;
+export const AddToCollectionDocument = new TypedDocumentString(`
+    mutation AddToCollection($id: ID!, $item: WorkRefInput!) {
+  addToCollection(id: $id, item: $item) {
+    id
+  }
+}
+    `) as unknown as TypedDocumentString<AddToCollectionMutation, AddToCollectionMutationVariables>;
+export const RemoveFromCollectionDocument = new TypedDocumentString(`
+    mutation RemoveFromCollection($id: ID!, $item: WorkRefInput!) {
+  removeFromCollection(id: $id, item: $item) {
+    id
+  }
+}
+    `) as unknown as TypedDocumentString<RemoveFromCollectionMutation, RemoveFromCollectionMutationVariables>;
+export const CollectionHasDocument = new TypedDocumentString(`
+    query CollectionHas($id: ID!, $item: WorkRefInput!) {
+  collection(id: $id) {
+    has(item: $item)
+  }
+}
+    `) as unknown as TypedDocumentString<CollectionHasQuery, CollectionHasQueryVariables>;
+export const MoveInCollectionDocument = new TypedDocumentString(`
+    mutation MoveInCollection($id: ID!, $item: WorkRefInput!, $position: Int!) {
+  moveInCollection(id: $id, item: $item, position: $position) {
+    id
+  }
+}
+    `) as unknown as TypedDocumentString<MoveInCollectionMutation, MoveInCollectionMutationVariables>;
+export const LikeCollectionDocument = new TypedDocumentString(`
+    mutation LikeCollection($id: ID!) {
+  likeCollection(id: $id) {
+    likes
+    liked
+  }
+}
+    `) as unknown as TypedDocumentString<LikeCollectionMutation, LikeCollectionMutationVariables>;
+export const UnlikeCollectionDocument = new TypedDocumentString(`
+    mutation UnlikeCollection($id: ID!) {
+  unlikeCollection(id: $id) {
+    likes
+    liked
+  }
+}
+    `) as unknown as TypedDocumentString<UnlikeCollectionMutation, UnlikeCollectionMutationVariables>;
+export const CollectionPageDocument = new TypedDocumentString(`
+    query CollectionPage($id: ID!) {
+  collection(id: $id) {
+    id
+    type
+    name
+    description
+    visibility
+    mine
+    likes
+    liked
+    itemCount
+    updatedAt
+    owner {
+      name
+      avatar
+    }
+    items(first: 500) {
+      kind
+      id
+      position
+      item {
+        ...WorkTile
+      }
+    }
+  }
+}
+    fragment SalonPainting on Painting {
+  id
+  slug
+  name
+  medium
+  description
+  year {
+    from
+    to
+    circa
+  }
+  artists {
+    slug
+    name
+  }
+  image {
+    dominantColor
+    ratio
+    urls {
+      desktopThumb
+      image
+    }
+  }
+}
+fragment SalonTrack on MusicTrack {
+  id
+  slug
+  title
+  description
+  year {
+    from
+    to
+    circa
+  }
+  artists {
+    slug
+    name
+  }
+  genres {
+    name
+  }
+  styles {
+    name
+  }
+  audio {
+    url
+    durationMs
+  }
+}
+fragment SalonPoem on Poem {
+  id
+  slug
+  title
+  year {
+    from
+    to
+    circa
+  }
+  artists {
+    slug
+    name
+  }
+  texts {
+    text
+    language {
+      code
+    }
+  }
+}
+fragment SalonNovel on Novel {
+  id
+  slug
+  title
+  description
+  year {
+    from
+    to
+    circa
+  }
+  artists {
+    slug
+    name
+  }
+  books(language: "en") {
+    book {
+      slug
+      file {
+        format
+        status
+      }
+    }
+  }
+}
+fragment WorkTile on WorkItem {
+  __typename
+  ... on Painting {
+    ...SalonPainting
+  }
+  ... on MusicTrack {
+    ...SalonTrack
+  }
+  ... on Poem {
+    ...SalonPoem
+  }
+  ... on Novel {
+    ...SalonNovel
+    image {
+      dominantColor
+      ratio
+      urls {
+        desktopThumb
+        image
+      }
+    }
+  }
+  ... on Artist {
+    id
+    slug
+    name
+    birthYear
+    deathYear
+    images {
+      dominantColor
+      ratio
+      urls {
+        desktopThumb
+        image
+      }
+    }
+  }
+}`) as unknown as TypedDocumentString<CollectionPageQuery, CollectionPageQueryVariables>;
+export const MyCollectionsDocument = new TypedDocumentString(`
+    query MyCollections($type: CollectionType!) {
+  me {
+    id
+    collections(type: $type) {
+      ...CollectionCard
+    }
+  }
+}
+    fragment CollectionCard on Collection {
+  id
+  type
+  name
+  visibility
+  itemCount
+  likes
+  updatedAt
+  items(first: 4, kind: PAINTING) {
+    kind
+    id
+    item {
+      ... on Painting {
+        name
+        image {
+          dominantColor
+          ratio
+          urls {
+            desktopThumb
+            image
+          }
+        }
+      }
+    }
+  }
+}`) as unknown as TypedDocumentString<MyCollectionsQuery, MyCollectionsQueryVariables>;
 export const GalleryDocument = new TypedDocumentString(`
     query Gallery($mood: String, $style: String, $first: Int!, $offset: Int!) {
   gallery(mood: $mood, style: $style, first: $first, offset: $offset) {

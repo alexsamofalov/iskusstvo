@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { AccountButton } from "@/components/accounts";
 import { NextIcon, PauseIcon, PlayIcon, PrevIcon } from "@/components/icons";
 import { Picture } from "@/components/picture";
 import { LikeButton } from "@/components/work-state";
+import { SaveToCollectionButton } from "@/features/collections/collections-dialog";
 import { usePlayer, type PlayerTrack } from "@/features/player/player";
 import { formatDuration } from "@/lib/format";
 import { paintingFor } from "./painting-for";
@@ -108,12 +108,13 @@ export function NowPlaying({ first, queue }: { first: PlayerTrack | undefined; q
           iconSize={16}
           className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-full border border-line-strong text-sm font-medium aria-pressed:text-accent"
         />
-        <AccountButton
-          title="Add this piece to a gallery?"
+        <SaveToCollectionButton
+          works={[{ kind: "TRACK", id: track.id }]}
+          noun="piece"
           className="inline-flex h-11 flex-1 items-center justify-center rounded-full border border-line-strong text-sm font-medium"
         >
           Add to gallery
-        </AccountButton>
+        </SaveToCollectionButton>
       </div>
       {shown && (
         <p className="text-sm text-muted">

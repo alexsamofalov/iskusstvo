@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { AccountsProvider } from "@/components/accounts";
 import { WorkStateProvider } from "@/components/work-state";
 import { getAccount } from "@/features/accounts/account.data";
+import { CollectionsDialogProvider } from "@/features/collections/collections-dialog";
 import { PlayerProvider } from "@/features/player/player";
 import { fontVariables } from "@/lib/fonts";
 import { THEME_SCRIPT } from "@/lib/theme";
@@ -26,7 +27,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-screen bg-page font-sans text-ink antialiased">
         <AccountsProvider signedIn={signedIn}>
           <WorkStateProvider viewer={viewer}>
-            <PlayerProvider>{children}</PlayerProvider>
+            <CollectionsDialogProvider signedIn={signedIn}>
+              <PlayerProvider>{children}</PlayerProvider>
+            </CollectionsDialogProvider>
           </WorkStateProvider>
         </AccountsProvider>
       </body>

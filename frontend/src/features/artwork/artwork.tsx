@@ -2,11 +2,11 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { ArtistByline, ArtistLink } from "@/components/artist-link";
 import { notFound } from "next/navigation";
-import { AccountButton } from "@/components/accounts";
 import { BookmarkIcon } from "@/components/icons";
 import { Picture } from "@/components/picture";
 import { ShareButton } from "@/components/share-button";
 import { LikeButton, SaveButton } from "@/components/work-state";
+import { SaveToCollectionButton } from "@/features/collections/collections-dialog";
 import { byline, formatYears, lifeYears } from "@/lib/format";
 import { getPainting } from "./artwork.data";
 import { PairsWellWith } from "./pairs-well-with";
@@ -108,13 +108,14 @@ export async function Artwork({ slug }: { slug: string }) {
               noun="painting"
               className={`${PILL} aria-pressed:text-accent`}
             />
-            <AccountButton
-              title="Save this painting to a gallery?"
+            <SaveToCollectionButton
+              works={[{ kind: "PAINTING", id: painting.id }]}
+              noun="painting"
               className="inline-flex h-11 items-center gap-2 rounded-full bg-ink px-[18px] text-sm font-semibold text-surface"
             >
               <BookmarkIcon size={16} />
               Save to gallery
-            </AccountButton>
+            </SaveToCollectionButton>
             <ShareButton title={painting.name} path={path} className={PILL} />
             <SaveButton
               work={{ kind: "PAINTING", id: painting.id }}
