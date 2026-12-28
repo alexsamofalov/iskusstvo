@@ -14,7 +14,8 @@ import {
 
 /**
  * Likes, saves and galleries need an account. Every control that needs one asks here: a guest
- * is asked to sign in or join, and someone signed in is told the feature is coming soon.
+ * is asked to sign in or join, and someone signed in is told the feature is coming soon
+ * (nothing asks that of a member today).
  */
 const AccountsContext = createContext<(title: string) => void>(() => {});
 
