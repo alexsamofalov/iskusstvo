@@ -14,6 +14,10 @@ function createMusicLoaders(repo: MusicRepository, locale: string) {
       (ids) => repo.tracksByArtist(ids, locale),
       [],
     ),
+    byId: batch<LocalizedTrack | null>(
+      (ids) => repo.tracksById(ids, locale),
+      null,
+    ),
     /** Keyed by album id. */
     byAlbum: batch<LocalizedTrack[]>(
       (ids) => repo.tracksByAlbum(ids, locale),

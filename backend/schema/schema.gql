@@ -14,11 +14,31 @@ type Account {
   """Whether the owner proved the address"""
   emailVerified: Boolean!
 
+  """What you saved, newest first"""
+  favorites(
+    after: String
+    first: Int! = 24
+    kind: WorkKind
+
+    """ISO 639-1 code for names and texts; English is the fallback"""
+    locale: String! = "en"
+  ): SavedWorkConnection!
+
   """
   Whether the owner has a password they know: false after signing up with Google, until one is set
   """
   hasPassword: Boolean!
   id: ID!
+
+  """What you liked, newest first"""
+  likes(
+    after: String
+    first: Int! = 24
+    kind: WorkKind
+
+    """ISO 639-1 code for names and texts; English is the fallback"""
+    locale: String! = "en"
+  ): SavedWorkConnection!
   name: String!
 
   """
@@ -694,6 +714,9 @@ type Mutation {
     url: String!
   ): ImportImageResult!
 
+  """Save an item to your favorites (signed in)"""
+  favorite(item: WorkRefInput!): WorkState!
+
   """
   Queue an mp3 for import from its URL, or from the bucket’s raw/ area (admin only, x-admin-key header)
   """
@@ -709,10 +732,19 @@ type Mutation {
   """
   importImage(retryFailed: Boolean = false, url: String!): ImportImageResult!
 
+  """Like an item (signed in)"""
+  like(item: WorkRefInput!): WorkState!
+
   """
   Re-run the pipeline for a ready image (admin only). Current URLs keep working until the new files are stored; new files get new URLs. Returns null if the image is not ready.
   """
   reprocessImage(id: ID!): Image
+
+  """Take an item out of your favorites (signed in)"""
+  unfavorite(item: WorkRefInput!): WorkState!
+
+  """Take a like back (signed in)"""
+  unlike(item: WorkRefInput!): WorkState!
 }
 
 """A novel (the work, not an edition)"""
@@ -1131,6 +1163,11 @@ type Query {
     """ISO 639-1 code for names and texts; English is the fallback"""
     locale: String! = "en"
   ): [Style!]!
+
+  """
+  Likes of each item, and whether the visitor liked and saved it (at most 200 items)
+  """
+  workStates(items: [WorkRefInput!]!): [WorkState!]!
 }
 
 """
@@ -1157,6 +1194,26 @@ type SalonSet {
   painting: Painting
   poem: Poem
   track: MusicTrack
+}
+
+"""An item a member liked or saved"""
+type SavedWork {
+  """When they liked or saved it"""
+  at: DateTime!
+  id: ID!
+  item: WorkItem!
+  kind: WorkKind!
+}
+
+"""Newest first, cursor-based (Relay connection)"""
+type SavedWorkConnection {
+  edges: [SavedWorkEdge!]!
+  pageInfo: PageInfo!
+}
+
+type SavedWorkEdge {
+  cursor: String!
+  node: SavedWork!
 }
 
 """
@@ -1190,6 +1247,41 @@ type Term {
   """In the requested locale, else English"""
   name: String!
   slug: String!
+}
+
+"""A catalog item a member liked, saved or collected"""
+union WorkItem = Artist | MusicTrack | Novel | Painting | Poem
+
+"""
+A kind of catalog item: a painting, a track, a poem, a novel or an artist
+"""
+enum WorkKind {
+  ARTIST
+  NOVEL
+  PAINTING
+  POEM
+  TRACK
+}
+
+input WorkRefInput {
+  id: ID!
+  kind: WorkKind!
+}
+
+"""
+An item as the visitor sees it: its likes, and whether they liked and saved it
+"""
+type WorkState {
+  """The visitor saved it to their favorites; false for a guest"""
+  favorited: Boolean!
+  id: ID!
+  kind: WorkKind!
+
+  """The visitor likes it; false for a guest"""
+  liked: Boolean!
+
+  """How many members like it"""
+  likes: Int!
 }
 
 """A year or a range: 1665 has from = to = 1665. Negative years are BCE."""

@@ -86,6 +86,16 @@ export class ArtistsRepository {
     return row;
   }
 
+  async artistsById(
+    ids: readonly string[],
+    locale: string,
+  ): Promise<Map<string, LocalizedArtist>> {
+    const rows = await this.selectArtists(locale).where(
+      inArray(artists.id, [...ids]),
+    );
+    return new Map(rows.map((row) => [row.id, row]));
+  }
+
   async listArtists({
     first,
     after,

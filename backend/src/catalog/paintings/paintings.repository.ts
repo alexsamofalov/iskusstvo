@@ -75,6 +75,16 @@ export class PaintingsRepository {
     return row;
   }
 
+  async paintingsById(
+    ids: readonly string[],
+    locale: string,
+  ): Promise<Map<string, LocalizedPainting>> {
+    const rows = await this.selectPaintings(locale).where(
+      inArray(paintings.id, [...ids]),
+    );
+    return new Map(rows.map((row) => [row.id, row]));
+  }
+
   async listPaintings({
     first,
     after,

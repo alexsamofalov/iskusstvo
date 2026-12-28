@@ -12,6 +12,10 @@ function createPaintingsLoaders(repo: PaintingsRepository, locale: string) {
       (ids) => repo.paintingsByArtist(ids, locale),
       [],
     ),
+    byId: batch<LocalizedPainting | null>(
+      (ids) => repo.paintingsById(ids, locale),
+      null,
+    ),
   };
 }
 

@@ -19,6 +19,6 @@ import { MusicRepository } from './music.repository.js';
     MusicAlbumsResolver,
     ArtistMusicTracksResolver,
   ],
-  exports: [MusicRepository],
+  exports: [MusicRepository, MusicLoaders],
 })
 export class MusicModule {}
