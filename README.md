@@ -457,6 +457,7 @@ What a member does with the catalog, all in GraphQL (guests get 401 on a write):
 | Galleries and playlists | `createCollection`, `updateCollection`, `deleteCollection`, `addToCollection`, `removeFromCollection`, `moveInCollection`, `collection(id)`, `me.collections(type)` | a gallery mixes paintings, music, poems and novels; a playlist holds music, in order. Public (anyone with the link) or private (others get "not found"). 200 per member, 500 works each |
 | Reading | `saveReadingPlace`, `markBookRead` / `markBookUnread`, `readingProgress(bookId)`, `me.reading(status)` | the place read last wins, by when it was read; 98% through marks a book read |
 | Feed for you | `forYou(after)` | pages of 12 (8 paintings, 2 pieces, a poem, a novel), up to 200 pages; see below |
+| Related works | `related(item, kind, first, offset)` | ranked like the feed, from one work (or artist) instead of a member's likes; only works that share something, up to 480; the painting page's "More like this" |
 
 **The feed for you** ranks each kind on its own by what a work shares with the member's likes:
 artists ×4 (liking an artist counts as liking their work), styles ×2, moods ×1, and keywords by
