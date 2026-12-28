@@ -246,6 +246,13 @@
       "when": 1798489022799,
       "tag": "0034_withdraw_incomplete_books",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1798489689160,
+      "tag": "0035_delete_novels_without_full_text",
+      "breakpoints": true
     }
   ]
 }
