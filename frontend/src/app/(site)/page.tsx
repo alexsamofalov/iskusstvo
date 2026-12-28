@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { ForYou, ForYouFallback } from "@/features/for-you/for-you";
 import { parseKind } from "@/features/salon/kinds";
 import { Salon, SalonFallback } from "@/features/salon/salon";
 import { Welcome, WelcomeBanner } from "@/features/salon/welcome";
@@ -11,6 +12,9 @@ export default function DiscoverPage({ searchParams }: PageProps<"/">) {
       </Suspense>
       <Suspense fallback={<SalonFallback />}>
         <SalonFromParams searchParams={searchParams} />
+      </Suspense>
+      <Suspense fallback={<ForYouFallback />}>
+        <ForYou />
       </Suspense>
     </main>
   );

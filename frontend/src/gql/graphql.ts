@@ -215,6 +215,19 @@ export type CollectionCardFragment = { id: string, type: CollectionType, name: s
       | Record<PropertyKey, never>
      }> };
 
+export type ForYouQueryVariables = Exact<{
+  after?: string | null | undefined;
+}>;
+
+
+export type ForYouQuery = { forYou: { personal: boolean, next: string | null, items: Array<{ kind: WorkKind, id: string, related: boolean, item:
+        | { __typename: 'Artist', id: string, slug: string, name: string, birthYear: number | null, deathYear: number | null, images: Array<{ dominantColor: string | null, ratio: number | null, urls: { desktopThumb: string | null, image: string | null } }> }
+        | { __typename: 'MusicTrack', id: string, slug: string, title: string, description: string | null, year: { from: number, to: number, circa: boolean } | null, artists: Array<{ slug: string, name: string }>, genres: Array<{ name: string }>, styles: Array<{ name: string }>, audio: { url: string | null, durationMs: number | null } | null }
+        | { __typename: 'Novel', id: string, slug: string, title: string, description: string | null, image: { dominantColor: string | null, ratio: number | null, urls: { desktopThumb: string | null, image: string | null } } | null, year: { from: number, to: number, circa: boolean } | null, artists: Array<{ slug: string, name: string }>, books: Array<{ book: { slug: string, file: { format: DocumentFormat | null, status: DocumentStatus } | null } }> }
+        | { __typename: 'Painting', id: string, slug: string, name: string, medium: string | null, description: string | null, year: { from: number, to: number, circa: boolean } | null, artists: Array<{ slug: string, name: string }>, image: { dominantColor: string | null, ratio: number | null, urls: { desktopThumb: string | null, image: string | null } } | null }
+        | { __typename: 'Poem', id: string, slug: string, title: string, year: { from: number, to: number, circa: boolean } | null, artists: Array<{ slug: string, name: string }>, texts: Array<{ text: string, language: { code: string } }> }
+       }> } };
+
 export type GalleryQueryVariables = Exact<{
   mood?: string | null | undefined;
   style?: string | null | undefined;
@@ -1347,6 +1360,152 @@ export const MyCollectionsDocument = new TypedDocumentString(`
     }
   }
 }`) as unknown as TypedDocumentString<MyCollectionsQuery, MyCollectionsQueryVariables>;
+export const ForYouDocument = new TypedDocumentString(`
+    query ForYou($after: String) {
+  forYou(after: $after) {
+    personal
+    next
+    items {
+      kind
+      id
+      related
+      item {
+        ...WorkTile
+      }
+    }
+  }
+}
+    fragment SalonPainting on Painting {
+  id
+  slug
+  name
+  medium
+  description
+  year {
+    from
+    to
+    circa
+  }
+  artists {
+    slug
+    name
+  }
+  image {
+    dominantColor
+    ratio
+    urls {
+      desktopThumb
+      image
+    }
+  }
+}
+fragment SalonTrack on MusicTrack {
+  id
+  slug
+  title
+  description
+  year {
+    from
+    to
+    circa
+  }
+  artists {
+    slug
+    name
+  }
+  genres {
+    name
+  }
+  styles {
+    name
+  }
+  audio {
+    url
+    durationMs
+  }
+}
+fragment SalonPoem on Poem {
+  id
+  slug
+  title
+  year {
+    from
+    to
+    circa
+  }
+  artists {
+    slug
+    name
+  }
+  texts {
+    text
+    language {
+      code
+    }
+  }
+}
+fragment SalonNovel on Novel {
+  id
+  slug
+  title
+  description
+  year {
+    from
+    to
+    circa
+  }
+  artists {
+    slug
+    name
+  }
+  books(language: "en") {
+    book {
+      slug
+      file {
+        format
+        status
+      }
+    }
+  }
+}
+fragment WorkTile on WorkItem {
+  __typename
+  ... on Painting {
+    ...SalonPainting
+  }
+  ... on MusicTrack {
+    ...SalonTrack
+  }
+  ... on Poem {
+    ...SalonPoem
+  }
+  ... on Novel {
+    ...SalonNovel
+    image {
+      dominantColor
+      ratio
+      urls {
+        desktopThumb
+        image
+      }
+    }
+  }
+  ... on Artist {
+    id
+    slug
+    name
+    birthYear
+    deathYear
+    images {
+      dominantColor
+      ratio
+      urls {
+        desktopThumb
+        image
+      }
+    }
+  }
+}`) as unknown as TypedDocumentString<ForYouQuery, ForYouQueryVariables>;
 export const GalleryDocument = new TypedDocumentString(`
     query Gallery($mood: String, $style: String, $first: Int!, $offset: Int!) {
   gallery(mood: $mood, style: $style, first: $first, offset: $offset) {
