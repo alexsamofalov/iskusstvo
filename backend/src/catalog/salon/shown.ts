@@ -2,9 +2,9 @@ import { sql } from 'drizzle-orm';
 
 /**
  * Many tracks still carry the name of the file they came from ("06 27 OCTOBRE 2018.mp3",
- * "NEW01_T271", "Side B"): a salon shows only titles that read like a work's name.
+ * "NEW01_T271", "Side B", "Track 106"): a salon shows only titles that read like a work's name.
  */
-const CLEAN_TITLE = String.raw`[_~,]|\.(mp3|ogg|flac|wav)|^[0-9]|\(rec\.|Side [AB]|[A-Z]{4,}| - .* - |[A-Za-z][0-9]{3,}`;
+const CLEAN_TITLE = String.raw`[_~,]|\.(mp3|ogg|flac|wav)|^[0-9]|\(rec\.|Side [AB]|[A-Z]{4,}| - .* - |[A-Za-z][0-9]{3,}|^[Tt]rack ?[0-9]+$`;
 
 /**
  * The kinds the site picks works of (the salon, the feed for you), with what makes one ready to

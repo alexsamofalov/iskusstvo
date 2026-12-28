@@ -83,19 +83,22 @@ describe('Salon (Postgres)', () => {
     );
   });
 
-  it('leaves out music whose title is a file name', async () => {
-    const waltz = await getDb(app)
-      .update(musicTrackTranslations)
-      .set({ title: '06 27 OCTOBRE 2018.mp3' })
-      .where(eq(musicTrackTranslations.title, 'Waltz in F major'))
-      .returning();
-    expect(waltz).toHaveLength(1);
-    expect((await salon.salon('2026-12-26', 'calm', 'en')).track).toBeNull();
-    await getDb(app)
-      .update(musicTrackTranslations)
-      .set({ title: 'Waltz in F major' })
-      .where(eq(musicTrackTranslations.title, '06 27 OCTOBRE 2018.mp3'));
-  });
+  it.each(['06 27 OCTOBRE 2018.mp3', 'Track 106'])(
+    'leaves out music whose title is a file name: %s',
+    async (title) => {
+      const waltz = await getDb(app)
+        .update(musicTrackTranslations)
+        .set({ title })
+        .where(eq(musicTrackTranslations.title, 'Waltz in F major'))
+        .returning();
+      expect(waltz).toHaveLength(1);
+      expect((await salon.salon('2026-12-26', 'calm', 'en')).track).toBeNull();
+      await getDb(app)
+        .update(musicTrackTranslations)
+        .set({ title: 'Waltz in F major' })
+        .where(eq(musicTrackTranslations.title, title));
+    },
+  );
 
   it('pairs a painting with music in a mood they share', async () => {
     const pairing = await salon.pairsWith('girl-with-a-pearl-earring', 'en');
