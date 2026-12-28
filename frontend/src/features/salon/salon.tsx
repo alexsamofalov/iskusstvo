@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { AccountButton } from "@/components/accounts";
+import { ParamSelect } from "@/components/param-select";
 import { formatDay } from "@/lib/format";
 import { DialogueCard } from "./dialogue-card";
 import { KINDS, shows, type Kind } from "./kinds";
-import { MoodSelect } from "./mood-select";
 import { MusicCard } from "./music-card";
 import { NovelCard } from "./novel-card";
 import { PaintingCard } from "./painting-card";
@@ -70,7 +70,12 @@ export async function Salon({ kind, mood }: { kind: Kind; mood: string | undefin
               );
             })}
           </nav>
-          <MoodSelect moods={moods} value={mood} />
+          <ParamSelect
+            label="Mood"
+            param="mood"
+            options={moods.map((m) => ({ value: m.slug, name: m.name }))}
+            value={mood}
+          />
         </div>
       </header>
       {cards.length ? (
