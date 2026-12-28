@@ -9,10 +9,11 @@ const LINKS = [
   { href: "/paintings", label: "Gallery", match: (p: string) => p.startsWith("/paintings") },
   { href: "/music", label: "Music", match: (p: string) => p.startsWith("/music") },
   {
-    href: "/library",
-    label: "Library",
-    match: (p: string) => ["/library", "/poems", "/read"].some((s) => p.startsWith(s)),
+    href: "/books",
+    label: "Books",
+    match: (p: string) => ["/books", "/read"].some((s) => p.startsWith(s)),
   },
+  { href: "/poems", label: "Poetry", match: (p: string) => p.startsWith("/poems") },
 ];
 
 /** A signed-in member's own things: favorites, likes, galleries, playlists, books. */

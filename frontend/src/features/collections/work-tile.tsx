@@ -22,7 +22,7 @@ export function workPath(item: WorkTileItem): string {
       return `/poems/${item.slug}`;
     case "Novel": {
       const book = readableBook(item);
-      return book ? `/read/${book}` : "/library";
+      return book ? `/read/${book}` : "/books";
     }
     case "Artist":
       return `/artists/${item.slug}`;

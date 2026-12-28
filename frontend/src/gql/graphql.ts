@@ -280,6 +280,20 @@ export type LibraryQueryVariables = Exact<{
 
 export type LibraryQuery = { library: { novelTotal: number, poemTotal: number, moods: Array<{ works: number, mood: { slug: string, name: string } }>, novels: Array<{ slug: string, title: string, year: { from: number, to: number, circa: boolean } | null, artists: Array<{ name: string }>, image: { dominantColor: string | null, ratio: number | null, urls: { desktopThumb: string | null } } | null, books: Array<{ book: { slug: string, file: { format: DocumentFormat | null, status: DocumentStatus } | null } }> }>, poems: Array<{ id: string, slug: string, title: string, year: { from: number, to: number, circa: boolean } | null, artists: Array<{ slug: string, name: string }>, texts: Array<{ text: string, language: { code: string } }> }> } };
 
+export type ShelfQueryVariables = Exact<{
+  kind: WorkKind;
+  mood?: string | null | undefined;
+  country?: string | null | undefined;
+  century?: number | null | undefined;
+  first: number;
+  offset: number;
+}>;
+
+
+export type ShelfQuery = { shelf: { total: number, moods: Array<{ works: number, term: { slug: string, name: string } }>, countries: Array<{ works: number, term: { slug: string, name: string } }>, centuries: Array<{ century: number, works: number }>, novels: Array<{ slug: string, title: string, year: { from: number, to: number, circa: boolean } | null, artists: Array<{ name: string }>, image: { dominantColor: string | null, ratio: number | null, urls: { desktopThumb: string | null } } | null, books: Array<{ book: { slug: string, file: { format: DocumentFormat | null, status: DocumentStatus } | null } }> }>, poems: Array<{ id: string, slug: string, title: string, year: { from: number, to: number, circa: boolean } | null, artists: Array<{ slug: string, name: string }>, texts: Array<{ text: string, language: { code: string } }> }> } };
+
+export type ShelfNovelFragment = { slug: string, title: string, year: { from: number, to: number, circa: boolean } | null, artists: Array<{ name: string }>, image: { dominantColor: string | null, ratio: number | null, urls: { desktopThumb: string | null } } | null, books: Array<{ book: { slug: string, file: { format: DocumentFormat | null, status: DocumentStatus } | null } }> };
+
 export type ListeningQueryVariables = Exact<{
   mood?: string | null | undefined;
   composer?: string | null | undefined;
@@ -863,6 +877,36 @@ export const CollectionCardFragmentDoc = new TypedDocumentString(`
   }
 }
     `, {"fragmentName":"CollectionCard"}) as unknown as TypedDocumentString<CollectionCardFragment, unknown>;
+export const ShelfNovelFragmentDoc = new TypedDocumentString(`
+    fragment ShelfNovel on Novel {
+  slug
+  title
+  year {
+    from
+    to
+    circa
+  }
+  artists {
+    name
+  }
+  image {
+    dominantColor
+    ratio
+    urls {
+      desktopThumb
+    }
+  }
+  books(language: "en") {
+    book {
+      slug
+      file {
+        format
+        status
+      }
+    }
+  }
+}
+    `, {"fragmentName":"ShelfNovel"}) as unknown as TypedDocumentString<ShelfNovelFragment, unknown>;
 export const SavedWorksFragmentDoc = new TypedDocumentString(`
     fragment SavedWorks on SavedWorkConnection {
   edges {
@@ -1977,6 +2021,91 @@ export const LibraryDocument = new TypedDocumentString(`
     }
   }
 }`) as unknown as TypedDocumentString<LibraryQuery, LibraryQueryVariables>;
+export const ShelfDocument = new TypedDocumentString(`
+    query Shelf($kind: WorkKind!, $mood: String, $country: String, $century: Int, $first: Int!, $offset: Int!) {
+  shelf(
+    kind: $kind
+    mood: $mood
+    country: $country
+    century: $century
+    first: $first
+    offset: $offset
+  ) {
+    total
+    moods {
+      works
+      term {
+        slug
+        name
+      }
+    }
+    countries {
+      works
+      term {
+        slug
+        name
+      }
+    }
+    centuries {
+      century
+      works
+    }
+    novels {
+      ...ShelfNovel
+    }
+    poems {
+      ...SalonPoem
+    }
+  }
+}
+    fragment ShelfNovel on Novel {
+  slug
+  title
+  year {
+    from
+    to
+    circa
+  }
+  artists {
+    name
+  }
+  image {
+    dominantColor
+    ratio
+    urls {
+      desktopThumb
+    }
+  }
+  books(language: "en") {
+    book {
+      slug
+      file {
+        format
+        status
+      }
+    }
+  }
+}
+fragment SalonPoem on Poem {
+  id
+  slug
+  title
+  year {
+    from
+    to
+    circa
+  }
+  artists {
+    slug
+    name
+  }
+  texts {
+    text
+    language {
+      code
+    }
+  }
+}`) as unknown as TypedDocumentString<ShelfQuery, ShelfQueryVariables>;
 export const ListeningDocument = new TypedDocumentString(`
     query Listening($mood: String, $composer: String, $country: String, $century: Int) {
   listening(
