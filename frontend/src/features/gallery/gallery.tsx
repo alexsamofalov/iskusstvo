@@ -2,39 +2,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Picture } from "@/components/picture";
 import type { SalonPaintingFragment } from "@/gql/graphql";
-import { byline, formatYears } from "@/lib/format";
+import { byline } from "@/lib/format";
 import { getGallery, PAGE_SIZE } from "./gallery.data";
-import { pageWindow } from "./pages";
-
-interface Choice {
-  mood?: string;
-  style?: string;
-  page: number;
-}
-
-/** This page's address with some of the choice changed; a new filter starts at page 1. */
-function href(choice: Choice, change: Partial<Choice>) {
-  const next = { ...choice, ...change };
-  if ("mood" in change || "style" in change) next.page = 1;
-  const params = new URLSearchParams();
-  if (next.mood) params.set("mood", next.mood);
-  if (next.style) params.set("style", next.style);
-  if (next.page > 1) params.set("page", String(next.page));
-  return params.size ? `/paintings?${params}` : "/paintings";
-}
+import { GalleryWall } from "./gallery-wall";
+import { href, type Choice } from "./links";
 
 const number = new Intl.NumberFormat("en-GB");
-
-function Caption({ painting }: { painting: SalonPaintingFragment }) {
-  return (
-    <>
-      <span className="block font-display text-xl leading-tight font-semibold">{painting.name}</span>
-      <span className="mt-0.5 block text-[13px] text-muted">
-        {byline(painting.artists[0]?.name, formatYears(painting.year))}
-      </span>
-    </>
-  );
-}
 
 /** The day's five, as the design's gallery cover: one large and four small. */
 function Mosaic({ paintings }: { paintings: SalonPaintingFragment[] }) {
@@ -96,45 +69,7 @@ function Chips({
   );
 }
 
-function Pagination({ choice, last }: { choice: Choice; last: number }) {
-  if (last <= 1) return null;
-  const step = "inline-flex h-11 items-center rounded-full border border-line-strong px-4 text-sm font-medium";
-  return (
-    <nav aria-label="Pages" className="flex flex-wrap items-center justify-center gap-2 border-t border-line pt-8">
-      {choice.page > 1 && (
-        <Link href={href(choice, { page: choice.page - 1 })} rel="prev" className={step}>
-          ← Previous
-        </Link>
-      )}
-      <ol className="flex flex-wrap items-center gap-1">
-        {pageWindow(choice.page, last).map((p, i) =>
-          p === null ? (
-            <li key={`gap-${i}`} className="px-1 text-subtle" aria-hidden="true">
-              …
-            </li>
-          ) : (
-            <li key={p}>
-              <Link
-                href={href(choice, { page: p })}
-                aria-current={p === choice.page ? "page" : undefined}
-                className={`inline-flex size-11 items-center justify-center rounded-full text-sm tabular-nums ${p === choice.page ? "bg-ink font-semibold text-surface" : "text-muted"}`}
-              >
-                {p}
-              </Link>
-            </li>
-          ),
-        )}
-      </ol>
-      {choice.page < last && (
-        <Link href={href(choice, { page: choice.page + 1 })} rel="next" className={step}>
-          Next →
-        </Link>
-      )}
-    </nav>
-  );
-}
-
-/** Every painting there is to see, by mood and style, a page at a time. */
+/** Every painting there is to see, by mood and style; more load as the reader scrolls. */
 export async function Gallery(choice: Choice) {
   // The API skips at most 100,000 paintings: a page past that can't exist.
   if ((choice.page - 1) * PAGE_SIZE > 100_000) notFound();
@@ -156,7 +91,16 @@ export async function Gallery(choice: Choice) {
           <p className="mt-3 text-[17px] text-muted">
             {number.format(gallery.total)} paintings
             {filtered ? "" : ", the best-known painters first"}
-            {last > 1 && ` · page ${choice.page} of ${number.format(last)}`}
+            {choice.page > 1 && (
+              <>
+                {" · from page "}
+                {choice.page}
+                {" · "}
+                <Link href={href(choice, { page: 1 })} className="text-accent">
+                  Back to the start
+                </Link>
+              </>
+            )}
             {filtered && (
               <>
                 {" · "}
@@ -173,22 +117,12 @@ export async function Gallery(choice: Choice) {
         </div>
       </header>
       {gallery.paintings.length ? (
-        <ul className="columns-2 gap-x-6 md:columns-3 xl:columns-4">
-          {gallery.paintings.map((p) => (
-            <li key={p.slug} className="mb-8 break-inside-avoid">
-              <Link href={`/paintings/${p.slug}`} className="group block">
-                <Picture
-                  image={p.image}
-                  alt={p.name}
-                  className="rounded-sm transition-shadow group-hover:shadow-frame"
-                />
-                <span className="mt-3 block">
-                  <Caption painting={p} />
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <GalleryWall
+          key={href(choice, {})}
+          choice={choice}
+          first={gallery.paintings}
+          next={choice.page < last ? choice.page + 1 : null}
+        />
       ) : (
         <p className="py-20 text-center font-display text-[28px] text-muted italic">
           No paintings in this mood and style.{" "}
@@ -197,7 +131,6 @@ export async function Gallery(choice: Choice) {
           </Link>
         </p>
       )}
-      <Pagination choice={choice} last={last} />
     </div>
   );
 }
