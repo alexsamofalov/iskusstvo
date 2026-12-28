@@ -5,6 +5,8 @@ import { FilterChips } from "@/components/filter-chips";
 import { centuryTerms, formatCentury, parseCentury } from "@/lib/filters";
 import { byline } from "@/lib/format";
 import { LENGTHS, lengthTerms, parseLength } from "@/lib/reading-length";
+import { SearchBox } from "@/features/search/search-box";
+import { SearchChips } from "@/features/search/search-chips";
 import { shelfHref, type ShelfFilter, type ShelfPath } from "./links";
 import { NovelWall } from "./novel-wall";
 import { PoemWall } from "./poem-wall";
@@ -50,7 +52,10 @@ export async function Shelf({
   const link = (change: Partial<ShelfFilter>) => shelfHref(path, filter, change);
   const name = (terms: typeof shelf.moods, slug?: string) =>
     terms.find((t) => t.term.slug === slug)?.term.name;
+  const searched = filter.q ? `“${filter.q}”` : undefined;
   const chosen = byline(
+    shelf.artist?.name,
+    searched,
     name(shelf.moods, filter.mood),
     name(shelf.countries, filter.country),
     filter.century === undefined ? undefined : formatCentury(filter.century),
@@ -90,6 +95,22 @@ export async function Shelf({
           </p>
         </div>
         <div className="flex flex-col gap-3">
+          <SearchBox
+            kind={kind}
+            params={Object.fromEntries(new URLSearchParams(link({}).split("?")[1] ?? ""))}
+            query={filter.q}
+            workPath={kind === "POEM" ? "/poems/" : undefined}
+            noun={noun}
+            placeholder={kind === "POEM" ? "Search poets and poems" : "Search writers and novels"}
+          />
+          <SearchChips
+            chips={[
+              ...(filter.artist
+                ? [{ label: shelf.artist?.name ?? filter.artist, clear: link({ artist: undefined }) }]
+                : []),
+              ...(searched ? [{ label: searched, clear: link({ q: undefined }) }] : []),
+            ]}
+          />
           <FilterChips label="Mood" terms={shelf.moods} current={filter.mood} link={(mood) => link({ mood })} />
           <FilterChips
             label="Country"

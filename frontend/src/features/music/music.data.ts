@@ -3,8 +3,12 @@ import { graphql } from "@/gql";
 import { gql } from "@/lib/api";
 
 const ListeningQuery = graphql(`
-  query Listening($mood: String, $composer: String, $country: String, $century: Int) {
-    listening(mood: $mood, composer: $composer, country: $country, century: $century, first: 40) {
+  query Listening($mood: String, $composer: String, $country: String, $century: Int, $q: String) {
+    listening(mood: $mood, composer: $composer, country: $country, century: $century, q: $q, first: 40) {
+      artist {
+        slug
+        name
+      }
       total
       countries {
         works
@@ -64,12 +68,14 @@ const PaintingForQuery = graphql(`
   }
 `);
 
-/** What the music page shows: by mood, composer, country and century. */
+/** What the music page shows: by mood, composer, country, century and words. */
 export interface MusicChoice {
   mood?: string;
   composer?: string;
   country?: string;
   century?: number;
+  /** Words searched for. */
+  q?: string;
 }
 
 export async function getListening(choice: MusicChoice) {
@@ -81,6 +87,7 @@ export async function getListening(choice: MusicChoice) {
       composer: choice.composer ?? null,
       country: choice.country ?? null,
       century: choice.century ?? null,
+      q: choice.q ?? null,
     })
   ).listening;
 }

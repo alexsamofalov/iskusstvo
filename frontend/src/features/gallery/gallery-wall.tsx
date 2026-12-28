@@ -48,10 +48,10 @@ export function GalleryWall({
   first: SalonPaintingFragment[];
   next: number | null;
 }) {
-  const { mood, style, country, century } = choice;
+  const { mood, style, country, century, artist, q } = choice;
   const load = useCallback(
-    (page: number) => moreGallery({ mood, style, country, century }, page),
-    [mood, style, country, century],
+    (page: number) => moreGallery({ mood, style, country, century, artist, q }, page),
+    [mood, style, country, century, artist, q],
   );
   const wall = useInfinite({ first, next, load, key: slugOf });
   return (

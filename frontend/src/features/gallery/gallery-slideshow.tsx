@@ -19,10 +19,10 @@ export function GallerySlideshow({
   next: number | null;
   className?: string;
 }) {
-  const { mood, style, country, century } = choice;
+  const { mood, style, country, century, artist, q } = choice;
   const load = useCallback(
-    (page: number) => moreGallery({ mood, style, country, century }, page),
-    [mood, style, country, century],
+    (page: number) => moreGallery({ mood, style, country, century, artist, q }, page),
+    [mood, style, country, century, artist, q],
   );
   return (
     <SlideshowButton first={first} next={next} load={load} slide={paintingSlide} className={className}>

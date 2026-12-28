@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Gallery } from "@/features/gallery/gallery";
 import { parseCentury, parseSlug } from "@/lib/filters";
+import { parseQuery } from "@/lib/search";
 
 export const metadata: Metadata = { title: "Gallery" };
 
@@ -18,7 +19,7 @@ export default function GalleryPage({ searchParams }: PageProps<"/paintings">) {
 }
 
 async function GalleryFromParams({ searchParams }: Pick<PageProps<"/paintings">, "searchParams">) {
-  const { mood, style, country, century, page } = await searchParams;
+  const { mood, style, country, century, artist, q, page } = await searchParams;
   const n = one(page);
   const number = n && /^\d{1,5}$/.test(n) ? Math.max(1, Number(n)) : 1;
   return (
@@ -27,6 +28,8 @@ async function GalleryFromParams({ searchParams }: Pick<PageProps<"/paintings">,
       style={one(style)}
       country={parseSlug(country)}
       century={parseCentury(century)}
+      artist={parseSlug(artist)}
+      q={parseQuery(q)}
       page={number}
     />
   );
