@@ -1,4 +1,5 @@
-import { Field, Int, ObjectType } from '@nestjs/graphql';
+import { Field, Int, ObjectType, registerEnumType } from '@nestjs/graphql';
+import { ReadingLength } from './browse.js';
 import { ArtistModel } from '../artists/artist.model.js';
 import { NovelModel, PoemModel } from '../literature/literature.model.js';
 import { MusicTrackModel } from '../music/music-track.model.js';
@@ -149,6 +150,26 @@ export class ListeningModel extends FacetsModel {
   total!: number;
 }
 
+registerEnumType(ReadingLength, {
+  name: 'ReadingLength',
+  description:
+    'How long a novel takes to read, by its words: up to 10 minutes, 30, an hour, three hours, or longer',
+});
+
+@ObjectType('LengthCount', {
+  description: 'A reading length, with how many novels the choice has up to it',
+})
+export class LengthCountModel {
+  @Field(() => ReadingLength)
+  length!: ReadingLength;
+
+  @Field(() => Int, {
+    description:
+      'Up to this length (an hour counts the half-hour ones too); LONGER: the rest',
+  })
+  works!: number;
+}
+
 @ObjectType('Shelf', {
   description:
     'Novels with an epub to read, or poems with a text, alphabetically, and the moods, countries and centuries to choose them by',
@@ -167,6 +188,11 @@ export class ShelfModel extends FacetsModel {
 
   @Field(() => Int, { description: 'How many works the choice matches' })
   total!: number;
+
+  @Field(() => [LengthCountModel], {
+    description: 'Novels of each reading length; empty on a shelf of poems',
+  })
+  lengths!: LengthCountModel[];
 }
 
 @ObjectType('GalleryTerm', {

@@ -134,7 +134,7 @@ export class ForYouRepository {
   /**
    * Works of a kind ranked by how much they share with the works `from` gives (`likedBy()`, or
    * any rows of `(kind, item_id)`), those left out. `onlyRelated` leaves out works that share
-   * nothing.
+   * nothing; `where` (on `w`) narrows the works further.
    */
   async ranked(
     kind: FeedKind,
@@ -143,6 +143,7 @@ export class ForYouRepository {
     offset: number,
     limit: number,
     onlyRelated = false,
+    where: SQL = sql`TRUE`,
   ): Promise<FeedRow[]> {
     const k = LINKS[kind];
     const shown = SHOWN[kind];
@@ -173,7 +174,7 @@ export class ForYouRepository {
         LEFT JOIN liked_by lb ON lb.id = w.id
         WHERE ${shown.ready} AND w.enriched_at IS NOT NULL
           AND NOT EXISTS (SELECT 1 FROM liked l WHERE l.kind = ${kind} AND l.item_id = w.id)
-          AND (${!onlyRelated} OR r.score > 0)
+          AND (${!onlyRelated} OR r.score > 0) AND ${where}
       )
       SELECT id, score FROM (
         SELECT id, score, likes, shuffle,

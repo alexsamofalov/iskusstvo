@@ -23,7 +23,7 @@ import {
   ShelfModel,
 } from './salon.model.js';
 import { WorkKind } from '../works/works.model.js';
-import { workFilter, type Facets } from './browse.js';
+import { ReadingLength, workFilter, type Facets } from './browse.js';
 import type { Term } from '../shared/catalog.types.js';
 import type { NovelModel, PoemModel } from '../literature/literature.model.js';
 import type { MusicTrackModel } from '../music/music-track.model.js';
@@ -40,6 +40,12 @@ const CENTURY_ARG = {
   type: () => Int,
   nullable: true,
   description: '19 for the 19th century, -5 for the 5th BCE',
+} as const;
+
+const LENGTH_ARG = {
+  type: () => ReadingLength,
+  nullable: true,
+  description: 'Novels as long to read as this',
 } as const;
 
 function toFacets(facets: Facets, locale: string) {
@@ -79,11 +85,16 @@ export class SalonResolver {
     })
     mood: string | null,
     @Args('locale', LOCALE_ARG) locale: string,
+    @Args('length', LENGTH_ARG) length?: ReadingLength | null,
   ): Promise<SalonModel> {
     checkLocale(locale);
     const day = date ?? new Date().toISOString().slice(0, 10);
     if (!DAY_RE.test(day)) badInput('date must be YYYY-MM-DD');
-    const picks = await this.picks.picks(day, mood ?? undefined);
+    const picks = await this.picks.picks(
+      day,
+      mood ?? undefined,
+      length ?? undefined,
+    );
     const dialogue = await Promise.all(
       picks.dialogue.map((s) => this.painting(s, locale)),
     );
@@ -256,6 +267,7 @@ export class SalonResolver {
     @Args('locale', LOCALE_ARG) locale: string,
     @Args('country', COUNTRY_ARG) country: string | null,
     @Args('century', CENTURY_ARG) century: number | null,
+    @Args('length', LENGTH_ARG) length?: ReadingLength | null,
   ): Promise<ShelfModel> {
     checkLocale(locale);
     if (kind !== WorkKind.NOVEL && kind !== WorkKind.POEM)
@@ -263,7 +275,7 @@ export class SalonResolver {
     if (first < 1 || first > 100) badInput('first must be between 1 and 100');
     if (offset < 0 || offset > 100_000)
       badInput('offset must be between 0 and 100000');
-    const filter = workFilter(country, century);
+    const filter = workFilter(country, century, length);
     const shelf = await this.picks.shelf(
       kind === WorkKind.NOVEL ? 'novel' : 'poem',
       { ...filter, mood: mood ?? undefined },
@@ -285,6 +297,7 @@ export class SalonResolver {
       novels: kind === WorkKind.NOVEL ? (found as NovelModel[]) : [],
       poems: kind === WorkKind.POEM ? (found as PoemModel[]) : [],
       total: shelf.total,
+      lengths: shelf.lengths,
     };
   }
 
