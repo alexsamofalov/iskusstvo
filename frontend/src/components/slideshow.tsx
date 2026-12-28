@@ -235,7 +235,15 @@ function Slideshow<T, C>({
       <div className="absolute inset-0 flex items-center justify-center p-4 sm:p-10">
         {below && below.key !== current?.key && (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={below.src!} alt="" aria-hidden="true" className="absolute inset-4 m-auto max-h-[calc(100%-2rem)] max-w-[calc(100%-2rem)] object-contain sm:inset-10 sm:max-h-[calc(100%-5rem)] sm:max-w-[calc(100%-5rem)]" />
+          <img
+            key={below.key}
+            src={below.src!}
+            alt=""
+            aria-hidden="true"
+            // Fades out as the new picture fades in (once it's loaded), then goes.
+            onTransitionEnd={() => setBelow(null)}
+            className={`absolute inset-4 m-auto max-h-[calc(100%-2rem)] max-w-[calc(100%-2rem)] object-contain transition-opacity duration-700 sm:inset-10 sm:max-h-[calc(100%-5rem)] sm:max-w-[calc(100%-5rem)] ${loaded === current?.key ? "opacity-0" : "opacity-100"}`}
+          />
         )}
         {current ? (
           // eslint-disable-next-line @next/next/no-img-element
