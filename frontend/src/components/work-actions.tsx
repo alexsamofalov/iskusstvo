@@ -1,7 +1,9 @@
+import type { ReactNode } from "react";
 import { ShareButton } from "./share-button";
 import { LikeButton, SaveButton, type WorkRef } from "./work-state";
 
-const ACTION =
+/** The look of a button in the row, for one added through `children`. */
+export const WORK_ACTION =
   "inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-sm font-medium aria-pressed:text-accent";
 
 /**
@@ -16,6 +18,7 @@ export function WorkActions({
   like = true,
   save = true,
   className = "",
+  children,
 }: {
   title: string;
   path: string;
@@ -25,12 +28,15 @@ export function WorkActions({
   like?: boolean;
   save?: boolean;
   className?: string;
+  /** More buttons at the end of the row ("Add to playlist"). */
+  children?: ReactNode;
 }) {
   return (
     <div className={`flex flex-wrap gap-1 ${className}`}>
-      {work && like && <LikeButton work={work} noun={noun} className={ACTION} />}
-      <ShareButton title={title} path={path} className={ACTION} />
-      {work && save && <SaveButton work={work} noun={noun} className={ACTION} />}
+      {work && like && <LikeButton work={work} noun={noun} className={WORK_ACTION} />}
+      <ShareButton title={title} path={path} className={WORK_ACTION} />
+      {work && save && <SaveButton work={work} noun={noun} className={WORK_ACTION} />}
+      {children}
     </div>
   );
 }

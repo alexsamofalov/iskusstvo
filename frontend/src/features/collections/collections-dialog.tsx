@@ -270,7 +270,8 @@ function Dialog({
                         <span className="flex items-center gap-1 text-[13px] text-muted">
                           {c.visibility === "PRIVATE" && <LockIcon size={12} />}
                           {c.visibility === "PRIVATE" ? "Private" : "Public"} ·{" "}
-                          {c.itemCount === 1 ? "1 work" : `${c.itemCount} works`}
+                          {c.itemCount} {request.type === "PLAYLIST" ? "piece" : "work"}
+                          {c.itemCount === 1 ? "" : "s"}
                         </span>
                       </span>
                     </button>

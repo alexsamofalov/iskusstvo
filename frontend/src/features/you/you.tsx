@@ -14,6 +14,7 @@ export const YOU_TABS = [
   { slug: "favorites", label: "Favorites" },
   { slug: "liked", label: "Liked" },
   { slug: "galleries", label: "Galleries" },
+  { slug: "playlists", label: "Playlists" },
 ] as const;
 export type YouTab = (typeof YOU_TABS)[number]["slug"];
 
@@ -75,26 +76,32 @@ export async function You({ params }: { params: YouParams }) {
         <div>
           <h1 className="font-display text-[52px] leading-none font-medium">{account.name}</h1>
           <p className="mt-2 text-[15px] text-muted">
-            Your favorites, likes and galleries.{" "}
+            Your favorites, likes, galleries and playlists.{" "}
             <Link href="/account" className="font-medium text-accent hover:underline">
               Account settings
             </Link>
           </p>
         </div>
       </header>
-      <nav aria-label="Your lists" className="flex gap-2 border-b border-line">
+      <nav aria-label="Your lists" className="flex gap-2 overflow-x-auto border-b border-line">
         {YOU_TABS.map((t) => (
           <Link
             key={t.slug}
             href={href({ tab: t.slug })}
             aria-current={t.slug === params.tab ? "page" : undefined}
-            className="-mb-px border-b-2 border-transparent px-4 py-3 text-[15px] font-medium text-muted aria-[current=page]:border-ink aria-[current=page]:text-ink"
+            className="-mb-px border-b-2 border-transparent px-4 py-3 text-[15px] font-medium whitespace-nowrap text-muted aria-[current=page]:border-ink aria-[current=page]:text-ink"
           >
             {t.label}
           </Link>
         ))}
       </nav>
-      {params.tab === "galleries" ? <Collections type="GALLERY" /> : <SavedList params={params} />}
+      {params.tab === "galleries" ? (
+        <Collections type="GALLERY" />
+      ) : params.tab === "playlists" ? (
+        <Collections type="PLAYLIST" />
+      ) : (
+        <SavedList params={params} />
+      )}
     </>
   );
 }

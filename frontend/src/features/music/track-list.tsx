@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { usePlayer, type PlayerTrack } from "@/features/player/player";
 import { PlayButton } from "@/features/player/play-button";
 import { byline, formatDuration } from "@/lib/format";
@@ -9,12 +10,15 @@ export interface ListedTrack extends PlayerTrack {
   about?: string;
 }
 
-/** The pieces, each with its play button; the one playing is shaded. */
-export function TrackList({ tracks }: { tracks: ListedTrack[] }) {
+/**
+ * The pieces, each with its play button; the one playing is shaded. `actions` go at the end of
+ * each row, in the same order (a playlist owner's move and remove).
+ */
+export function TrackList({ tracks, actions }: { tracks: ListedTrack[]; actions?: ReactNode[] }) {
   const player = usePlayer();
   return (
     <ol className="overflow-hidden rounded-md border border-line bg-surface">
-      {tracks.map((track) => {
+      {tracks.map((track, i) => {
         const current = player.track?.slug === track.slug;
         return (
           <li
@@ -36,6 +40,7 @@ export function TrackList({ tracks }: { tracks: ListedTrack[] }) {
             <span className="flex-none text-sm text-muted tabular-nums">
               {formatDuration(track.durationMs)}
             </span>
+            {actions?.[i]}
           </li>
         );
       })}

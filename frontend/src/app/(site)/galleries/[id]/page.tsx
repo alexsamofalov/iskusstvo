@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { galleryMetadata, GalleryPage, galleryTab } from "@/features/collections/collection-page";
+import { collectionMetadata, GalleryPage, galleryTab } from "@/features/collections/collection-page";
 
 export async function generateMetadata({ params }: PageProps<"/galleries/[id]">): Promise<Metadata> {
   const { id } = await params;
-  const meta = await galleryMetadata(id);
+  const meta = await collectionMetadata(id);
   if (!meta) return { title: "Gallery", robots: { index: false } };
   return {
     title: meta.title,

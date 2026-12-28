@@ -57,7 +57,7 @@ export function AccountMenu({
             onClick={() => setOpen(false)}
             className="block px-4 py-3 text-[15px] hover:bg-chip"
           >
-            Favorites, likes, galleries
+            Your favorites and galleries
           </Link>
           <Link
             role="menuitem"

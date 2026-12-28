@@ -41,7 +41,8 @@ function CollectionCard({ collection: c }: { collection: CollectionCardFragment 
         <p className="mt-0.5 flex flex-wrap items-center gap-1 text-[13px] text-muted">
           {c.visibility === "PRIVATE" && <LockIcon size={12} />}
           {c.visibility === "PRIVATE" ? "Private" : "Public"} ·{" "}
-          {c.itemCount === 1 ? "1 work" : `${c.itemCount} works`}
+          {c.itemCount} {c.type === "PLAYLIST" ? "piece" : "work"}
+          {c.itemCount === 1 ? "" : "s"}
           {c.likes > 0 && ` · ${c.likes === 1 ? "1 like" : `${c.likes} likes`}`} · updated{" "}
           {timeAgo(String(c.updatedAt))}
         </p>

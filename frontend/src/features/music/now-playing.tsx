@@ -115,6 +115,14 @@ export function NowPlaying({ first, queue }: { first: PlayerTrack | undefined; q
         >
           Add to gallery
         </SaveToCollectionButton>
+        <SaveToCollectionButton
+          type="PLAYLIST"
+          works={[{ kind: "TRACK", id: track.id }]}
+          noun="piece"
+          className="inline-flex h-11 flex-1 items-center justify-center rounded-full border border-line-strong text-sm font-medium"
+        >
+          Add to playlist
+        </SaveToCollectionButton>
       </div>
       {shown && (
         <p className="text-sm text-muted">

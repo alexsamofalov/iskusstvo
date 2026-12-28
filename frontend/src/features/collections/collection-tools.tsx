@@ -125,12 +125,15 @@ export function ItemTools({
   position,
   last,
   title,
+  compact = false,
 }: {
   id: string;
   work: Ref;
   position: number;
   last: boolean;
   title: string;
+  /** Arrows and a cross, for a row. */
+  compact?: boolean;
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -142,7 +145,10 @@ export function ItemTools({
     else window.alert(answer.error);
   }
   return (
-    <div className="flex flex-wrap items-center gap-1" aria-busy={busy}>
+    <div
+      className={`flex items-center gap-1 ${compact ? "flex-none" : "flex-wrap"}`}
+      aria-busy={busy}
+    >
       <button
         type="button"
         disabled={busy || position === 0}
@@ -150,7 +156,7 @@ export function ItemTools({
         className={TOOL}
         onClick={() => void act(() => moveInCollection(id, work, position - 1))}
       >
-        ← Earlier
+        {compact ? "↑" : "← Earlier"}
       </button>
       <button
         type="button"
@@ -159,16 +165,16 @@ export function ItemTools({
         className={TOOL}
         onClick={() => void act(() => moveInCollection(id, work, position + 1))}
       >
-        Later →
+        {compact ? "↓" : "Later →"}
       </button>
       <button
         type="button"
         disabled={busy}
         aria-label={`Remove ${title}`}
-        className={`${TOOL} ml-auto`}
+        className={`${TOOL} ${compact ? "" : "ml-auto"}`}
         onClick={() => void act(() => setInCollection(id, [work], false))}
       >
-        Remove
+        {compact ? "✕" : "Remove"}
       </button>
     </div>
   );
