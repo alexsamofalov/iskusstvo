@@ -1,8 +1,10 @@
 import Link from "next/link";
+import { FilterChips } from "@/components/filter-chips";
 import type { SalonTrackFragment } from "@/gql/graphql";
 import { playerTrack } from "@/features/salon/tracks";
+import { centuryTerms, formatCentury, parseCentury } from "@/lib/filters";
 import { byline, formatYears } from "@/lib/format";
-import { getListening } from "./music.data";
+import { getListening, type MusicChoice } from "./music.data";
 import { NowPlaying } from "./now-playing";
 import { TrackList, type ListedTrack } from "./track-list";
 
@@ -16,25 +18,26 @@ function listed(track: SalonTrackFragment): ListedTrack | undefined {
   return { ...base, about: byline(kind, formatYears(track.year)) || undefined };
 }
 
-/** A link to this page with one parameter changed; the same value again clears it. */
-function href(
-  current: { mood?: string; composer?: string },
-  key: "mood" | "composer",
-  value: string | undefined,
-) {
+/** A link to this page with one choice changed; the same value again clears it. */
+function href<K extends keyof MusicChoice>(current: MusicChoice, key: K, value: MusicChoice[K]) {
   const next = { ...current, [key]: current[key] === value ? undefined : value };
   const params = new URLSearchParams();
   if (next.composer) params.set("composer", next.composer);
   if (next.mood) params.set("mood", next.mood);
+  if (next.country) params.set("country", next.country);
+  if (next.century !== undefined) params.set("century", String(next.century));
   return params.size ? `/music?${params}` : "/music";
 }
 
-export async function Listen({ mood, composer }: { mood?: string; composer?: string }) {
-  const room = await getListening(mood, composer);
+export async function Listen(current: MusicChoice) {
+  const { mood, composer, country, century } = current;
+  const room = await getListening(current);
   const tracks = room.tracks.map(listed).filter((t): t is ListedTrack => t !== undefined);
   const moodName = room.moods.find((m) => m.mood.slug === mood)?.mood.name;
   const composerName = room.composers.find((c) => c.artist.slug === composer)?.artist.name;
-  const current = { mood, composer };
+  const countryName = room.countries.find((c) => c.term.slug === country)?.term.name;
+  const when = century === undefined ? undefined : formatCentury(century);
+  const filtered = Boolean(mood || composer || country || century);
   return (
     <div className="flex flex-wrap items-start gap-12">
       <div className="flex min-w-0 flex-[1_1_320px] flex-col gap-10">
@@ -85,6 +88,20 @@ export async function Listen({ mood, composer }: { mood?: string; composer?: str
             })}
           </ul>
         </section>
+        <div className="flex flex-col gap-3">
+          <FilterChips
+            label="Country"
+            terms={room.countries}
+            current={country}
+            link={(c) => href(current, "country", c ?? country)}
+          />
+          <FilterChips
+            label="Century"
+            terms={centuryTerms(room.centuries)}
+            current={century === undefined ? undefined : String(century)}
+            link={(c) => href(current, "century", c === undefined ? century : parseCentury(c))}
+          />
+        </div>
         <nav aria-label="Moods" className="flex flex-wrap gap-2">
           {room.moods.map(({ mood: m, tracks: count }) => {
             const on = m.slug === mood;
@@ -104,7 +121,14 @@ export async function Listen({ mood, composer }: { mood?: string; composer?: str
         </nav>
         <section aria-labelledby="works" className="flex flex-col gap-4">
           <h2 id="works" className="font-display text-[34px] font-medium">
-            {byline(moodName ?? (composerName ? undefined : "All music"), composerName, `${room.total} works`)}
+            {byline(
+              moodName,
+              composerName,
+              countryName,
+              when,
+              filtered ? undefined : "All music",
+              `${room.total} works`,
+            )}
           </h2>
           {composer && composerName && (
             <Link href={`/artists/${composer}`} className="-mt-2 text-sm font-medium text-accent">

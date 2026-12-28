@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Listen } from "@/features/music/listen";
+import { parseCentury, parseSlug } from "@/lib/filters";
 
 export const metadata: Metadata = { title: "Listen" };
 
@@ -17,6 +18,13 @@ export default function MusicPage({ searchParams }: PageProps<"/music">) {
 }
 
 async function ListenFromParams({ searchParams }: Pick<PageProps<"/music">, "searchParams">) {
-  const { mood, composer } = await searchParams;
-  return <Listen mood={one(mood)} composer={one(composer)} />;
+  const { mood, composer, country, century } = await searchParams;
+  return (
+    <Listen
+      mood={one(mood)}
+      composer={one(composer)}
+      country={parseSlug(country)}
+      century={parseCentury(century)}
+    />
+  );
 }

@@ -263,12 +263,14 @@ export type ForYouQuery = { forYou: { personal: boolean, next: string | null, it
 export type GalleryQueryVariables = Exact<{
   mood?: string | null | undefined;
   style?: string | null | undefined;
+  country?: string | null | undefined;
+  century?: number | null | undefined;
   first: number;
   offset: number;
 }>;
 
 
-export type GalleryQuery = { gallery: { total: number, featured: Array<{ id: string, slug: string, name: string, medium: string | null, description: string | null, year: { from: number, to: number, circa: boolean } | null, artists: Array<{ slug: string, name: string }>, image: { dominantColor: string | null, ratio: number | null, urls: { desktopThumb: string | null, image: string | null } } | null }>, paintings: Array<{ id: string, slug: string, name: string, medium: string | null, description: string | null, year: { from: number, to: number, circa: boolean } | null, artists: Array<{ slug: string, name: string }>, image: { dominantColor: string | null, ratio: number | null, urls: { desktopThumb: string | null, image: string | null } } | null }>, moods: Array<{ works: number, term: { slug: string, name: string } }>, styles: Array<{ works: number, term: { slug: string, name: string } }> } };
+export type GalleryQuery = { gallery: { total: number, countries: Array<{ works: number, term: { slug: string, name: string } }>, centuries: Array<{ century: number, works: number }>, featured: Array<{ id: string, slug: string, name: string, medium: string | null, description: string | null, year: { from: number, to: number, circa: boolean } | null, artists: Array<{ slug: string, name: string }>, image: { dominantColor: string | null, ratio: number | null, urls: { desktopThumb: string | null, image: string | null } } | null }>, paintings: Array<{ id: string, slug: string, name: string, medium: string | null, description: string | null, year: { from: number, to: number, circa: boolean } | null, artists: Array<{ slug: string, name: string }>, image: { dominantColor: string | null, ratio: number | null, urls: { desktopThumb: string | null, image: string | null } } | null }>, moods: Array<{ works: number, term: { slug: string, name: string } }>, styles: Array<{ works: number, term: { slug: string, name: string } }> } };
 
 export type LibraryQueryVariables = Exact<{
   mood?: string | null | undefined;
@@ -281,10 +283,12 @@ export type LibraryQuery = { library: { novelTotal: number, poemTotal: number, m
 export type ListeningQueryVariables = Exact<{
   mood?: string | null | undefined;
   composer?: string | null | undefined;
+  country?: string | null | undefined;
+  century?: number | null | undefined;
 }>;
 
 
-export type ListeningQuery = { listening: { total: number, composers: Array<{ tracks: number, artist: { slug: string, name: string, images: Array<{ dominantColor: string | null, urls: { desktopThumb: string | null } }> } }>, moods: Array<{ tracks: number, mood: { slug: string, name: string } }>, tracks: Array<{ id: string, slug: string, title: string, description: string | null, year: { from: number, to: number, circa: boolean } | null, artists: Array<{ slug: string, name: string }>, genres: Array<{ name: string }>, styles: Array<{ name: string }>, audio: { url: string | null, durationMs: number | null } | null }> } };
+export type ListeningQuery = { listening: { total: number, countries: Array<{ works: number, term: { slug: string, name: string } }>, centuries: Array<{ century: number, works: number }>, composers: Array<{ tracks: number, artist: { slug: string, name: string, images: Array<{ dominantColor: string | null, urls: { desktopThumb: string | null } }> } }>, moods: Array<{ tracks: number, mood: { slug: string, name: string } }>, tracks: Array<{ id: string, slug: string, title: string, description: string | null, year: { from: number, to: number, circa: boolean } | null, artists: Array<{ slug: string, name: string }>, genres: Array<{ name: string }>, styles: Array<{ name: string }>, audio: { url: string | null, durationMs: number | null } | null }> } };
 
 export type PaintingForQueryVariables = Exact<{
   track: string;
@@ -1841,9 +1845,27 @@ fragment WorkTile on WorkItem {
   }
 }`) as unknown as TypedDocumentString<ForYouQuery, ForYouQueryVariables>;
 export const GalleryDocument = new TypedDocumentString(`
-    query Gallery($mood: String, $style: String, $first: Int!, $offset: Int!) {
-  gallery(mood: $mood, style: $style, first: $first, offset: $offset) {
+    query Gallery($mood: String, $style: String, $country: String, $century: Int, $first: Int!, $offset: Int!) {
+  gallery(
+    mood: $mood
+    style: $style
+    country: $country
+    century: $century
+    first: $first
+    offset: $offset
+  ) {
     total
+    countries {
+      works
+      term {
+        slug
+        name
+      }
+    }
+    centuries {
+      century
+      works
+    }
     featured {
       ...SalonPainting
     }
@@ -1956,9 +1978,26 @@ export const LibraryDocument = new TypedDocumentString(`
   }
 }`) as unknown as TypedDocumentString<LibraryQuery, LibraryQueryVariables>;
 export const ListeningDocument = new TypedDocumentString(`
-    query Listening($mood: String, $composer: String) {
-  listening(mood: $mood, composer: $composer, first: 40) {
+    query Listening($mood: String, $composer: String, $country: String, $century: Int) {
+  listening(
+    mood: $mood
+    composer: $composer
+    country: $country
+    century: $century
+    first: 40
+  ) {
     total
+    countries {
+      works
+      term {
+        slug
+        name
+      }
+    }
+    centuries {
+      century
+      works
+    }
     composers {
       tracks
       artist {
