@@ -48,6 +48,15 @@ type Account {
   Identity providers linked: "google"
   """
   providers: [String!]!
+
+  """Being read: last read first. Read: last finished first"""
+  reading(
+    first: Int! = 24
+
+    """ISO 639-1 code for names and texts; English is the fallback"""
+    locale: String! = "en"
+    status: ReadingStatus! = READING
+  ): [ReadingProgress!]!
 }
 
 type Artist {
@@ -823,6 +832,8 @@ type Mutation {
   """Like an item (signed in)"""
   like(item: WorkRefInput!): WorkState!
   likeCollection(id: ID!): Collection!
+  markBookRead(bookId: ID!): ReadingProgress!
+  markBookUnread(bookId: ID!): ReadingProgress
 
   """Move a work to a position from 0; the others close up"""
   moveInCollection(id: ID!, item: WorkRefInput!, position: Int!): Collection!
@@ -832,6 +843,9 @@ type Mutation {
   Re-run the pipeline for a ready image (admin only). Current URLs keep working until the new files are stored; new files get new URLs. Returns null if the image is not ready.
   """
   reprocessImage(id: ID!): Image
+
+  """Keep your place in a book; reaching its end marks it read"""
+  saveReadingPlace(input: ReadingPlaceInput!): ReadingProgress!
 
   """Take an item out of your favorites (signed in)"""
   unfavorite(item: WorkRefInput!): WorkState!
@@ -1240,6 +1254,14 @@ type Query {
     locale: String! = "en"
   ): PoemConnection!
 
+  """Where you are in this book; null if never opened, or for a guest"""
+  readingProgress(
+    bookId: ID!
+
+    """ISO 639-1 code for names and texts; English is the fallback"""
+    locale: String! = "en"
+  ): ReadingProgress
+
   """Today's picks: a painting, music, a poem, a novel and a set"""
   salon(
     """YYYY-MM-DD; today (UTC) when left out"""
@@ -1266,6 +1288,46 @@ type Query {
   Likes of each item, and whether the visitor liked and saved it (at most 200 items)
   """
   workStates(items: [WorkRefInput!]!): [WorkState!]!
+}
+
+input ReadingPlaceInput {
+  at: Float!
+  bookId: ID!
+  chapter: Int!
+  progress: Float!
+
+  """When it was read (default now); a later place wins"""
+  readAt: DateTime
+}
+
+"""Where you are in a book"""
+type ReadingProgress {
+  """How far down the chapter, 0–1"""
+  at: Float!
+  book: Book!
+  bookId: ID!
+
+  """The chapter, from 0"""
+  chapter: Int!
+
+  """When you finished it"""
+  finishedAt: DateTime
+
+  """Minutes left to read, from the book’s reading time; 0 once read"""
+  minutesLeft: Int
+
+  """How far through the book, 0–1"""
+  progress: Float!
+  startedAt: DateTime!
+
+  """When the place was last read"""
+  updatedAt: DateTime!
+}
+
+"""Books being read, or books read"""
+enum ReadingStatus {
+  FINISHED
+  READING
 }
 
 """

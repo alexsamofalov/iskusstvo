@@ -5,9 +5,15 @@ import { eq } from 'drizzle-orm';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { AppModule } from '../../src/app.module.js';
-import { collections, likes, users } from '../../src/db/schema/index.js';
+import {
+  books,
+  collections,
+  likes,
+  readingProgress,
+  users,
+} from '../../src/db/schema/index.js';
 import { seedCatalog } from '../helpers/catalog.js';
-import { seedLiterature } from '../helpers/literature.js';
+import { seedBooks, seedLiterature } from '../helpers/literature.js';
 import { seedMusic } from '../helpers/music.js';
 import { getDb, resetState } from '../helpers/services.js';
 
@@ -635,6 +641,206 @@ describe('Members (GraphQL, real services)', () => {
       expect((await make({})).errors?.[0]?.message).toBe(
         'You can have at most 200 galleries and playlists',
       );
+    });
+  });
+
+  describe('reading progress', () => {
+    const PROGRESS = /* GraphQL */ `
+      fragment P on ReadingProgress {
+        bookId
+        chapter
+        at
+        progress
+        finishedAt
+        minutesLeft
+        book {
+          slug
+        }
+      }
+    `;
+    const SAVE = /* GraphQL */ `
+      ${PROGRESS}
+      mutation ($input: ReadingPlaceInput!) {
+        saveReadingPlace(input: $input) {
+          ...P
+        }
+      }
+    `;
+    const GET = /* GraphQL */ `
+      ${PROGRESS}
+      query ($bookId: ID!) {
+        readingProgress(bookId: $bookId) {
+          ...P
+        }
+      }
+    `;
+    const READ = /* GraphQL */ `
+      ${PROGRESS}
+      mutation ($bookId: ID!) {
+        markBookRead(bookId: $bookId) {
+          ...P
+        }
+      }
+    `;
+    const UNREAD = /* GraphQL */ `
+      ${PROGRESS}
+      mutation ($bookId: ID!) {
+        markBookUnread(bookId: $bookId) {
+          ...P
+        }
+      }
+    `;
+    const LIST = /* GraphQL */ `
+      query ($status: ReadingStatus) {
+        me {
+          reading(status: $status) {
+            book {
+              slug
+            }
+            progress
+          }
+        }
+      }
+    `;
+    type P = {
+      chapter: number;
+      at: number;
+      progress: number;
+      finishedAt: string | null;
+      minutesLeft: number | null;
+    };
+    let book: string;
+    let other: string;
+
+    beforeAll(async () => {
+      const shelf = await seedBooks(getDb(app), catalog, literature);
+      book = shelf.books.dutchEpub.id;
+      other = shelf.books.collection.id;
+      await getDb(app)
+        .update(books)
+        .set({ readingMinutes: 100 })
+        .where(eq(books.id, book));
+    });
+
+    const save = (input: Record<string, unknown>, cookie = boris) =>
+      gql<{ saveReadingPlace: P }>(
+        SAVE,
+        { input: { bookId: book, ...input } },
+        cookie,
+      );
+    const slugs = async (status: string) =>
+      (
+        await gql<{ me: { reading: { book: { slug: string } }[] } }>(
+          LIST,
+          { status },
+          boris,
+        )
+      ).data!.me.reading.map((r) => r.book.slug);
+
+    it('keeps the place a member read last, on any device', async () => {
+      expect((await gql(GET, { bookId: book })).data).toEqual({
+        readingProgress: null,
+      });
+      expect(
+        (await save({ chapter: 1, at: 0, progress: 0 }, '')).errors?.[0]
+          ?.extensions?.code,
+      ).toBe('UNAUTHENTICATED');
+
+      const first = await save({ chapter: 2, at: 0.5, progress: 0.3 });
+      expect(first.data!.saveReadingPlace).toMatchObject({
+        chapter: 2,
+        at: 0.5,
+        progress: expect.closeTo(0.3, 5),
+        finishedAt: null,
+        minutesLeft: 70,
+        book: { slug: 'dutch-epub' },
+      });
+      // A place read earlier (an old tab) doesn't go back over it.
+      const stale = await save({
+        chapter: 1,
+        at: 0.1,
+        progress: 0.1,
+        readAt: new Date(Date.now() - 60_000).toISOString(),
+      });
+      expect(stale.data!.saveReadingPlace).toMatchObject({
+        chapter: 2,
+        at: 0.5,
+      });
+      // Out of range is brought in; a clock ahead counts as now.
+      const later = await save({
+        chapter: 3,
+        at: 7,
+        progress: 0.5,
+        readAt: new Date(Date.now() + 86_400_000).toISOString(),
+      });
+      expect(later.data!.saveReadingPlace).toMatchObject({ chapter: 3, at: 1 });
+      const next = await save({ chapter: 4, at: 0, progress: 0.6 });
+      expect(next.data!.saveReadingPlace.chapter).toBe(4);
+
+      const annas = await gql<{ readingProgress: null }>(
+        GET,
+        { bookId: book },
+        anna,
+      );
+      expect(annas.data!.readingProgress).toBeNull();
+      expect(await slugs('READING')).toEqual(['dutch-epub']);
+    });
+
+    it('marks a book read at its end, and as the member says', async () => {
+      const end = await save({ chapter: 9, at: 1, progress: 0.99 });
+      expect(end.data!.saveReadingPlace).toMatchObject({ minutesLeft: 0 });
+      expect(end.data!.saveReadingPlace.finishedAt).not.toBeNull();
+      // Opening it again from the start keeps it read.
+      const again = await save({ chapter: 0, at: 0, progress: 0 });
+      expect(again.data!.saveReadingPlace.finishedAt).not.toBeNull();
+      expect(await slugs('READING')).toEqual([]);
+      expect(await slugs('FINISHED')).toEqual(['dutch-epub']);
+
+      const unread = await gql<{ markBookUnread: P }>(
+        UNREAD,
+        { bookId: book },
+        boris,
+      );
+      expect(unread.data!.markBookUnread.finishedAt).toBeNull();
+      expect(await slugs('READING')).toEqual(['dutch-epub']);
+
+      const never = await gql<{ markBookRead: P }>(
+        READ,
+        { bookId: other },
+        boris,
+      );
+      expect(never.data!.markBookRead).toMatchObject({
+        chapter: 0,
+        minutesLeft: null,
+      });
+      expect(await slugs('FINISHED')).toEqual(['tolstoy-and-friends']);
+    });
+
+    it('refuses a book that does not exist, and a bad place', async () => {
+      const missing = await save({
+        bookId: catalog.paintings.pearl.id,
+        chapter: 0,
+        at: 0,
+        progress: 0,
+      });
+      expect(missing.errors?.[0]?.extensions?.code).toBe('NOT_FOUND');
+      const nope = await gql(READ, { bookId: 'nope' }, boris);
+      expect(nope.errors?.[0]?.extensions?.code).toBe('NOT_FOUND');
+      const bad = await save({ chapter: -1, at: 0, progress: 0 });
+      expect(bad.errors?.[0]?.message).toMatch(/chapter/);
+      expect((await gql(GET, { bookId: 'nope' }, boris)).data).toEqual({
+        readingProgress: null,
+      });
+    });
+
+    it('forgets the places in a book deleted from the catalog', async () => {
+      await getDb(app).delete(books).where(eq(books.id, other));
+      expect(
+        await getDb(app)
+          .select()
+          .from(readingProgress)
+          .where(eq(readingProgress.bookId, other)),
+      ).toEqual([]);
     });
   });
 });

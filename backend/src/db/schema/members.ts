@@ -6,11 +6,13 @@ import {
   pgEnum,
   pgTable,
   primaryKey,
+  real,
   text,
   timestamp,
   uuid,
 } from 'drizzle-orm/pg-core';
 import { users } from './accounts.js';
+import { books } from './books.js';
 import { id } from './columns.js';
 
 // Milliseconds, as a JS Date holds them: a page cursor made from one is exact.
@@ -151,3 +153,40 @@ export const collectionItems = pgTable(
 
 export type Collection = typeof collections.$inferSelect;
 export type CollectionItem = typeof collectionItems.$inferSelect;
+
+/**
+ * Where a member is in each book they opened: a chapter, how far down it, and how far through
+ * the whole book. `finished_at` is set when they reach the end or say they read it.
+ */
+export const readingProgress = pgTable(
+  'reading_progress',
+  {
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    bookId: uuid('book_id')
+      .notNull()
+      .references(() => books.id, { onDelete: 'cascade' }),
+    /** From 0, in the order of the epub's spine. */
+    chapter: integer('chapter').notNull(),
+    /** How far down the chapter, 0–1. */
+    at: real('at').notNull(),
+    /** How far through the book, 0–1. */
+    progress: real('progress').notNull(),
+    startedAt: at('started_at'),
+    /** When the place was read, by the reader's clock: a later place wins. */
+    updatedAt: at('updated_at'),
+    finishedAt: timestamp('finished_at', { withTimezone: true, precision: 3 }),
+  },
+  (t) => [
+    primaryKey({ columns: [t.userId, t.bookId] }),
+    index('reading_progress_user_idx').on(t.userId, t.updatedAt),
+    check('reading_progress_chapter_check', sql`${t.chapter} >= 0`),
+    check(
+      'reading_progress_at_check',
+      sql`${t.at} BETWEEN 0 AND 1 AND ${t.progress} BETWEEN 0 AND 1`,
+    ),
+  ],
+);
+
+export type ReadingProgress = typeof readingProgress.$inferSelect;
