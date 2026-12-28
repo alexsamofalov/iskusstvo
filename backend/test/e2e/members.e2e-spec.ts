@@ -8,7 +8,9 @@ import { AppModule } from '../../src/app.module.js';
 import {
   books,
   collections,
+  imageUploads,
   likes,
+  paintings,
   readingProgress,
   users,
 } from '../../src/db/schema/index.js';
@@ -841,6 +843,126 @@ describe('Members (GraphQL, real services)', () => {
           .from(readingProgress)
           .where(eq(readingProgress.bookId, other)),
       ).toEqual([]);
+    });
+  });
+
+  describe('the feed for you', () => {
+    const FEED = /* GraphQL */ `
+      query ($after: String) {
+        forYou(after: $after) {
+          personal
+          next
+          items {
+            kind
+            id
+            related
+            item {
+              ... on Painting {
+                slug
+              }
+            }
+          }
+        }
+      }
+    `;
+    type Page = {
+      personal: boolean;
+      next: string | null;
+      items: {
+        kind: string;
+        id: string;
+        related: boolean;
+        item: { slug?: string };
+      }[];
+    };
+    const feed = async (cookie = '', after?: string) =>
+      (await gql<{ forYou: Page }>(FEED, { after }, cookie)).data!.forYou;
+    const paintingsOf = (page: Page) =>
+      page.items.filter((i) => i.kind === 'PAINTING').map((i) => i.item.slug);
+    const like = (item: { kind: string; id: string }, cookie: string) =>
+      gql(
+        `mutation ($item: WorkRefInput!) { like(item: $item) { liked } }`,
+        { item },
+        cookie,
+      );
+
+    beforeAll(async () => {
+      const db = getDb(app);
+      await db.delete(likes);
+      // Every painting ready to show: an image each, and enriched.
+      for (const [i, p] of [
+        catalog.paintings.milkmaid,
+        catalog.paintings.wave,
+        catalog.paintings.icon,
+      ].entries()) {
+        const [image] = await db
+          .insert(imageUploads)
+          .values({
+            originalUrl: `https://example.com/feed-${i}.jpg`,
+            status: 'ready',
+          })
+          .returning();
+        await db
+          .update(paintings)
+          .set({ imageId: image!.id })
+          .where(eq(paintings.id, p.id));
+      }
+      await db.update(paintings).set({ enrichedAt: new Date() });
+    });
+
+    it('gives a guest the most liked works first, then the rest', async () => {
+      await like(wave(), anna);
+      const page = await feed();
+      expect(page.personal).toBe(false);
+      expect(paintingsOf(page)[0]).toBe('the-great-wave');
+      expect(new Set(paintingsOf(page))).toEqual(
+        new Set([
+          'the-great-wave',
+          'girl-with-a-pearl-earring',
+          'the-milkmaid',
+          'anonymous-icon',
+        ]),
+      );
+      expect(page.items.every((i) => !i.related)).toBe(true);
+      // The same order all day.
+      expect(await feed()).toEqual(page);
+    });
+
+    it('puts works like the ones a member liked first, without those', async () => {
+      expect((await feed(boris)).personal).toBe(false);
+      await like(pearl(), boris);
+      const page = await feed(boris);
+      expect(page.personal).toBe(true);
+      // The milkmaid: Vermeer's, baroque. The wave: calm, like the pearl. The icon: nothing.
+      expect(paintingsOf(page)).toEqual([
+        'the-milkmaid',
+        'the-great-wave',
+        'anonymous-icon',
+      ]);
+      expect(
+        page.items.find((i) => i.item.slug === 'anonymous-icon')?.related,
+      ).toBe(false);
+      expect(
+        page.items.find((i) => i.item.slug === 'the-milkmaid')?.related,
+      ).toBe(true);
+    });
+
+    it('counts a liked artist as liking their work', async () => {
+      await like({ kind: 'ARTIST', id: catalog.artists.hokusai.id }, boris);
+      expect(paintingsOf(await feed(boris))[0]).toBe('the-great-wave');
+    });
+
+    it('goes on page by page, and refuses a cursor it never gave', async () => {
+      const first = await feed();
+      expect(first.next).toBe('1');
+      const second = await feed('', first.next!);
+      // Four ready paintings fill page one; page two has none of them again.
+      expect(paintingsOf(second)).toEqual([]);
+      const bad = await gql(FEED, { after: 'soon' });
+      expect(bad.errors?.[0]?.message).toMatch(/No such page/);
+      expect((await gql(FEED, { after: '200' })).errors?.[0]?.message).toMatch(
+        /No such page/,
+      );
     });
   });
 });

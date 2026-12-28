@@ -431,6 +431,33 @@ enum DocumentStatus {
   READY
 }
 
+"""A work in the feed for you"""
+type FeedWork {
+  id: ID!
+  item: WorkItem!
+  kind: WorkKind!
+
+  """
+  It shares artists, styles, moods or keywords with what the visitor liked
+  """
+  related: Boolean!
+}
+
+"""
+A page of the endless feed: paintings with music, a poem and a novel among them
+"""
+type ForYouPage {
+  items: [FeedWork!]!
+
+  """Pass as `after` for the next page; null at the end"""
+  next: String
+
+  """
+  Picked from what the visitor liked; false for a guest or before their first like (the most liked works, then the rest)
+  """
+  personal: Boolean!
+}
+
 """
 Paintings ready to show (a ready image, a text about them), the best-known painters first
 """
@@ -1102,6 +1129,16 @@ type Query {
   """A gallery or playlist: public, or your own; NOT_FOUND otherwise"""
   collection(id: ID!): Collection!
   document(id: ID!): Document
+
+  """
+  An endless feed of works related to what the visitor liked (12 a page); for a guest, the most liked works and then the rest
+  """
+  forYou(
+    after: String
+
+    """ISO 639-1 code for names and texts; English is the fallback"""
+    locale: String! = "en"
+  ): ForYouPage!
 
   """Paintings to browse, by mood and style, a page at a time"""
   gallery(
