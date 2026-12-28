@@ -3,7 +3,11 @@ import { badInput } from '../catalog/shared/graphql/catalog.args.js';
 import { WorkKind } from '../catalog/works/works.model.js';
 import { WorksService } from '../catalog/works/works.service.js';
 import type { ForYouPageModel } from './for-you.model.js';
-import { ForYouRepository, type FeedKind } from './for-you.repository.js';
+import {
+  ForYouRepository,
+  likedBy,
+  type FeedKind,
+} from './for-you.repository.js';
 
 /** One page, as the salon spaces its kinds: eight paintings, two pieces, a poem and a novel. */
 export const PAGE_PATTERN: FeedKind[] = [
@@ -64,7 +68,7 @@ export class ForYouService {
     const [personal, ...lists] = await Promise.all([
       userId ? this.repo.hasLikes(userId) : Promise.resolve(false),
       ...[...quota].map(([kind, n]) =>
-        this.repo.ranked(kind, userId, seed, page * n, n),
+        this.repo.ranked(kind, likedBy(userId), seed, page * n, n),
       ),
     ]);
     const queues = new Map(
