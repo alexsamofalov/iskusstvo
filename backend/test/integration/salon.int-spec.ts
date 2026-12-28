@@ -224,18 +224,6 @@ describe('Salon (Postgres)', () => {
     expect(await salon.paintingFor('nope', 'en')).toBeNull();
   });
 
-  it('still shelves both for the old library query', async () => {
-    const shelf = await salon.library(null, 24, 'en');
-    expect(shelf).toMatchObject({
-      novels: [{ slug: 'dutch-novel' }],
-      poems: [{ slug: 'the-wave' }],
-      novelTotal: 1,
-      poemTotal: 1,
-    });
-    expect((await salon.library('calm', 24, 'en')).poems).toEqual([]);
-    await expect(salon.library(null, 101, 'en')).rejects.toThrow('first');
-  });
-
   it('shelves novels to read and poems with a text, a page at a time', async () => {
     const shelve = (
       kind: WorkKind,

@@ -17,7 +17,6 @@ import {
 import { toTermModel } from '../shared/graphql/common.mapper.js';
 import {
   GalleryModel,
-  LibraryModel,
   ListeningModel,
   PairingModel,
   SalonModel,
@@ -42,18 +41,6 @@ const CENTURY_ARG = {
   nullable: true,
   description: '19 for the 19th century, -5 for the 5th BCE',
 } as const;
-
-/** The novels' and poems' moods as one list, most works first (the old library's). */
-function mergeMoods(...lists: (Term & { works: number })[][]) {
-  const all = new Map<string, Term & { works: number }>();
-  for (const m of lists.flat()) {
-    const seen = all.get(m.slug);
-    all.set(m.slug, { ...m, works: (seen?.works ?? 0) + m.works });
-  }
-  return [...all.values()]
-    .sort((a, b) => b.works - a.works || a.slug.localeCompare(b.slug))
-    .slice(0, 12);
-}
 
 function toFacets(facets: Facets, locale: string) {
   return {
@@ -245,55 +232,6 @@ export class SalonResolver {
       total: room.total,
       moods: terms(room.moods),
       styles: terms(room.styles),
-    };
-  }
-
-  @Query(() => LibraryModel, {
-    description: 'Novels and poems to read, by mood',
-    deprecationReason: 'Use shelf(kind: NOVEL) and shelf(kind: POEM)',
-  })
-  async library(
-    @Args('mood', {
-      type: () => String,
-      nullable: true,
-      description: 'Mood slug',
-    })
-    mood: string | null,
-    @Args('first', {
-      type: () => Int,
-      defaultValue: 24,
-      description: 'How many of each kind',
-    })
-    first: number,
-    @Args('locale', LOCALE_ARG) locale: string,
-  ): Promise<LibraryModel> {
-    checkLocale(locale);
-    if (first < 1 || first > 100) badInput('first must be between 1 and 100');
-    const [novelShelf, poemShelf] = await Promise.all(
-      (['novel', 'poem'] as const).map((k) =>
-        this.picks.shelf(k, { mood: mood ?? undefined }, first, 0),
-      ),
-    );
-    const shelf = {
-      moods: mergeMoods(novelShelf!.moods, poemShelf!.moods),
-      novelTotal: novelShelf!.total,
-      poemTotal: poemShelf!.total,
-    };
-    const novels = await Promise.all(
-      novelShelf!.works.map((s) => this.work('novel', s, locale)),
-    );
-    const poems = await Promise.all(
-      poemShelf!.works.map((s) => this.work('poem', s, locale)),
-    );
-    return {
-      moods: shelf.moods.map((m) => ({
-        mood: toTermModel(m, locale),
-        works: m.works,
-      })),
-      novels: novels.filter((n): n is NovelModel => n !== null),
-      poems: poems.filter((p): p is PoemModel => p !== null),
-      novelTotal: shelf.novelTotal,
-      poemTotal: shelf.poemTotal,
     };
   }
 

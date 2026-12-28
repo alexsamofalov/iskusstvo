@@ -169,36 +169,6 @@ export class ShelfModel extends FacetsModel {
   total!: number;
 }
 
-@ObjectType('LibraryMood')
-export class LibraryMoodModel {
-  @Field(() => Term)
-  mood!: Term;
-
-  @Field(() => Int, { description: 'Novels and poems in this mood to read' })
-  works!: number;
-}
-
-@ObjectType('Library', {
-  description:
-    'Novels with an epub to read and poems with a text, alphabetically, and the moods to choose them by',
-})
-export class LibraryModel {
-  @Field(() => [LibraryMoodModel])
-  moods!: LibraryMoodModel[];
-
-  @Field(() => [NovelModel])
-  novels!: NovelModel[];
-
-  @Field(() => [PoemModel])
-  poems!: PoemModel[];
-
-  @Field(() => Int)
-  novelTotal!: number;
-
-  @Field(() => Int)
-  poemTotal!: number;
-}
-
 @ObjectType('GalleryTerm', {
   description: 'A mood or style with how many paintings in it can be shown',
 })

@@ -272,14 +272,6 @@ export type GalleryQueryVariables = Exact<{
 
 export type GalleryQuery = { gallery: { total: number, countries: Array<{ works: number, term: { slug: string, name: string } }>, centuries: Array<{ century: number, works: number }>, featured: Array<{ id: string, slug: string, name: string, medium: string | null, description: string | null, year: { from: number, to: number, circa: boolean } | null, artists: Array<{ slug: string, name: string }>, image: { dominantColor: string | null, ratio: number | null, urls: { desktopThumb: string | null, image: string | null } } | null }>, paintings: Array<{ id: string, slug: string, name: string, medium: string | null, description: string | null, year: { from: number, to: number, circa: boolean } | null, artists: Array<{ slug: string, name: string }>, image: { dominantColor: string | null, ratio: number | null, urls: { desktopThumb: string | null, image: string | null } } | null }>, moods: Array<{ works: number, term: { slug: string, name: string } }>, styles: Array<{ works: number, term: { slug: string, name: string } }> } };
 
-export type LibraryQueryVariables = Exact<{
-  mood?: string | null | undefined;
-  first: number;
-}>;
-
-
-export type LibraryQuery = { library: { novelTotal: number, poemTotal: number, moods: Array<{ works: number, mood: { slug: string, name: string } }>, novels: Array<{ slug: string, title: string, year: { from: number, to: number, circa: boolean } | null, artists: Array<{ name: string }>, image: { dominantColor: string | null, ratio: number | null, urls: { desktopThumb: string | null } } | null, books: Array<{ book: { slug: string, file: { format: DocumentFormat | null, status: DocumentStatus } | null } }> }>, poems: Array<{ id: string, slug: string, title: string, year: { from: number, to: number, circa: boolean } | null, artists: Array<{ slug: string, name: string }>, texts: Array<{ text: string, language: { code: string } }> }> } };
-
 export type ShelfQueryVariables = Exact<{
   kind: WorkKind;
   mood?: string | null | undefined;
@@ -1956,71 +1948,6 @@ export const GalleryDocument = new TypedDocumentString(`
     }
   }
 }`) as unknown as TypedDocumentString<GalleryQuery, GalleryQueryVariables>;
-export const LibraryDocument = new TypedDocumentString(`
-    query Library($mood: String, $first: Int!) {
-  library(mood: $mood, first: $first) {
-    novelTotal
-    poemTotal
-    moods {
-      works
-      mood {
-        slug
-        name
-      }
-    }
-    novels {
-      slug
-      title
-      year {
-        from
-        to
-        circa
-      }
-      artists {
-        name
-      }
-      image {
-        dominantColor
-        ratio
-        urls {
-          desktopThumb
-        }
-      }
-      books(language: "en") {
-        book {
-          slug
-          file {
-            format
-            status
-          }
-        }
-      }
-    }
-    poems {
-      ...SalonPoem
-    }
-  }
-}
-    fragment SalonPoem on Poem {
-  id
-  slug
-  title
-  year {
-    from
-    to
-    circa
-  }
-  artists {
-    slug
-    name
-  }
-  texts {
-    text
-    language {
-      code
-    }
-  }
-}`) as unknown as TypedDocumentString<LibraryQuery, LibraryQueryVariables>;
 export const ShelfDocument = new TypedDocumentString(`
     query Shelf($kind: WorkKind!, $mood: String, $country: String, $century: Int, $first: Int!, $offset: Int!) {
   shelf(
