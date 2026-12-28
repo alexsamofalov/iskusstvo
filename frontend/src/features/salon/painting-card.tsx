@@ -61,6 +61,7 @@ export async function PaintingCard({
             title={painting.name}
             path={path}
             noun="painting"
+            work={{ kind: "PAINTING", id: painting.id }}
             className="border-t border-line pt-3"
           />
         </div>

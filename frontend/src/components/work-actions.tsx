@@ -1,45 +1,36 @@
-import { AccountButton } from "./accounts";
-import { BookmarkIcon, HeartIcon } from "./icons";
 import { ShareButton } from "./share-button";
+import { LikeButton, SaveButton, type WorkRef } from "./work-state";
 
 const ACTION =
-  "inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-sm font-medium";
+  "inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-sm font-medium aria-pressed:text-accent";
 
 /**
- * The like, share and save row under a work. Share works now; the others ask for an
- * account. `on` is the card's colour: page or the dark music card.
+ * The like, share and save row under a work. A guest who likes or saves is asked to sign in.
+ * Without `work` (a pair of paintings, say) it only shares.
  */
 export function WorkActions({
   title,
   path,
   noun,
+  work,
   like = true,
   save = true,
   className = "",
 }: {
   title: string;
   path: string;
-  /** "painting", "poem"…: for the account dialog's question. */
+  /** "painting", "poem"…: for labels and the account dialog's question. */
   noun: string;
+  work?: WorkRef;
   like?: boolean;
   save?: boolean;
   className?: string;
 }) {
   return (
     <div className={`flex flex-wrap gap-1 ${className}`}>
-      {like && (
-        <AccountButton title={`Like this ${noun}?`} className={ACTION}>
-          <HeartIcon />
-          Like
-        </AccountButton>
-      )}
+      {work && like && <LikeButton work={work} noun={noun} className={ACTION} />}
       <ShareButton title={title} path={path} className={ACTION} />
-      {save && (
-        <AccountButton title={`Save this ${noun}?`} className={ACTION}>
-          <BookmarkIcon />
-          Save
-        </AccountButton>
-      )}
+      {work && save && <SaveButton work={work} noun={noun} className={ACTION} />}
     </div>
   );
 }

@@ -5,6 +5,7 @@ import { gql } from "@/lib/api";
 const ArtistQuery = graphql(`
   query ArtistPage($slug: String!) {
     artist(slug: $slug) {
+      id
       slug
       name
       birthYear

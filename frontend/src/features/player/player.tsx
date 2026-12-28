@@ -15,6 +15,7 @@ import {
 import { CloseIcon, PauseIcon, PlayIcon } from "@/components/icons";
 
 export interface PlayerTrack {
+  id: string;
   slug: string;
   title: string;
   artist?: string;

@@ -1,8 +1,7 @@
 import Link from "next/link";
 import { ArtistByline } from "@/components/artist-link";
-import { AccountButton } from "@/components/accounts";
-import { BookmarkIcon, HeartIcon } from "@/components/icons";
 import { SectionHeader } from "@/components/section-header";
+import { LikeButton, SaveButton } from "@/components/work-state";
 import type { SalonQuery } from "@/gql/graphql";
 import { readableBook } from "@/lib/books";
 import { formatYears } from "@/lib/format";
@@ -13,7 +12,9 @@ type Novel = NonNullable<SalonQuery["salon"]["novel"]>;
 export function NovelCard({ number, novel }: { number: number; novel: Novel }) {
   const book = readableBook(novel);
   const about = excerpt(novel.description, 2) ?? "";
-  const action = "inline-flex min-h-11 items-center gap-2 px-3 text-sm font-medium";
+  const action =
+    "inline-flex min-h-11 items-center gap-2 px-3 text-sm font-medium aria-pressed:text-accent";
+  const work = { kind: "NOVEL", id: novel.id } as const;
   return (
     <article aria-label="From a novel" className="flex flex-col gap-5">
       <SectionHeader number={number} label="A novel" note="pagesiq curators" />
@@ -43,14 +44,8 @@ export function NovelCard({ number, novel }: { number: number; novel: Novel }) {
                 Start reading
               </Link>
             )}
-            <AccountButton title="Like this novel?" className={action}>
-              <HeartIcon />
-              Like
-            </AccountButton>
-            <AccountButton title="Save this novel?" className={action}>
-              <BookmarkIcon />
-              Save
-            </AccountButton>
+            <LikeButton work={work} noun="novel" className={action} />
+            <SaveButton work={work} noun="novel" className={action} />
           </div>
         </div>
       </div>

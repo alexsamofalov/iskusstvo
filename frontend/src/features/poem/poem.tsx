@@ -58,7 +58,12 @@ export async function Poem({ slug }: { slug: string }) {
       ) : (
         <p className="text-muted">This poem&rsquo;s text is only in its books.</p>
       )}
-      <WorkActions title={poem.title} path={path} noun="poem" />
+      <WorkActions
+        title={poem.title}
+        path={path}
+        noun="poem"
+        work={{ kind: "POEM", id: poem.id }}
+      />
       {poem.description && (
         <section className="flex w-full flex-col gap-3 border-t border-line pt-8 text-left">
           <h2 className="text-xs tracking-[0.1em] text-subtle uppercase">About the poem</h2>

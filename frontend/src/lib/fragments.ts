@@ -3,6 +3,7 @@ import { graphql } from "@/gql";
 /** The fields every card shows of a painting, a track and a poem. */
 export const SalonPaintingFragment = graphql(`
   fragment SalonPainting on Painting {
+    id
     slug
     name
     medium
@@ -29,6 +30,7 @@ export const SalonPaintingFragment = graphql(`
 
 export const SalonTrackFragment = graphql(`
   fragment SalonTrack on MusicTrack {
+    id
     slug
     title
     description
@@ -56,6 +58,7 @@ export const SalonTrackFragment = graphql(`
 
 export const SalonPoemFragment = graphql(`
   fragment SalonPoem on Poem {
+    id
     slug
     title
     year {

@@ -20,6 +20,7 @@ const SalonQuery = graphql(`
         ...SalonPoem
       }
       novel {
+        id
         slug
         title
         description

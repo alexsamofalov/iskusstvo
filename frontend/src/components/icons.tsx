@@ -1,15 +1,19 @@
 import type { SVGProps } from "react";
 
 /** The design's line icons, drawn on a 24-unit grid in currentColor. */
-type IconProps = SVGProps<SVGSVGElement> & { size?: number };
+type IconProps = SVGProps<SVGSVGElement> & {
+  size?: number;
+  /** Filled in: a heart you liked, a bookmark you saved. */
+  filled?: boolean;
+};
 
-function Svg({ size = 18, children, ...props }: IconProps) {
+function Svg({ size = 18, filled = false, children, ...props }: IconProps) {
   return (
     <svg
       width={size}
       height={size}
       viewBox="0 0 24 24"
-      fill="none"
+      fill={filled ? "currentColor" : "none"}
       stroke="currentColor"
       strokeWidth={1.8}
       strokeLinecap="round"
