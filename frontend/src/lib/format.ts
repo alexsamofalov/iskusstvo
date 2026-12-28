@@ -55,3 +55,11 @@ export function timeAgo(at: string | Date, now: Date = new Date()): string {
     if (seconds >= size) return words.format(-Math.floor(seconds / size), unit);
   return "just now";
 }
+
+/** "45 min", "2 h", "2 h 5 min": a reading time. */
+export function formatMinutes(minutes: number): string {
+  const m = Math.max(0, Math.round(minutes));
+  if (m < 60) return `${m} min`;
+  const h = Math.floor(m / 60);
+  return m % 60 ? `${h} h ${m % 60} min` : `${h} h`;
+}

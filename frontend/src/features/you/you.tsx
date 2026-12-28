@@ -8,6 +8,7 @@ import { getAccount } from "@/features/accounts/account.data";
 import { CollectionCards } from "@/features/collections/collection-cards";
 import { getMyCollections } from "@/features/collections/collections.data";
 import { tileQueue, WorkTile } from "@/features/collections/work-tile";
+import { YourReading } from "@/features/reader/reading-shelf";
 import { getSaved } from "./you.data";
 
 export const YOU_TABS = [
@@ -15,6 +16,7 @@ export const YOU_TABS = [
   { slug: "liked", label: "Liked" },
   { slug: "galleries", label: "Galleries" },
   { slug: "playlists", label: "Playlists" },
+  { slug: "reading", label: "Reading" },
 ] as const;
 export type YouTab = (typeof YOU_TABS)[number]["slug"];
 
@@ -76,7 +78,7 @@ export async function You({ params }: { params: YouParams }) {
         <div>
           <h1 className="font-display text-[52px] leading-none font-medium">{account.name}</h1>
           <p className="mt-2 text-[15px] text-muted">
-            Your favorites, likes, galleries and playlists.{" "}
+            Your favorites, likes, galleries, playlists and books.{" "}
             <Link href="/account" className="font-medium text-accent hover:underline">
               Account settings
             </Link>
@@ -99,6 +101,8 @@ export async function You({ params }: { params: YouParams }) {
         <Collections type="GALLERY" />
       ) : params.tab === "playlists" ? (
         <Collections type="PLAYLIST" />
+      ) : params.tab === "reading" ? (
+        <YourReading />
       ) : (
         <SavedList params={params} />
       )}

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { Picture } from "@/components/picture";
 import { readableBook } from "@/lib/books";
 import { byline, formatYears } from "@/lib/format";
@@ -7,7 +8,16 @@ import { getLibrary } from "./library.data";
 
 const STEP = 24;
 
-export async function Library({ mood, first }: { mood?: string; first: number }) {
+export async function Library({
+  mood,
+  first,
+  continueReading,
+}: {
+  mood?: string;
+  first: number;
+  /** A signed-in reader's open books, above the shelves. */
+  continueReading?: ReactNode;
+}) {
   const shelf = await getLibrary(mood, first);
   const link = (next: { mood?: string; first?: number }) => {
     const params = new URLSearchParams();
@@ -44,6 +54,7 @@ export async function Library({ mood, first }: { mood?: string; first: number })
           })}
         </nav>
       </header>
+      {continueReading}
       <section aria-labelledby="novels" className="flex flex-col gap-6">
         <h2 id="novels" className="border-t border-ink pt-3.5 font-display text-[34px] font-medium">
           Novels <span className="text-xl text-subtle">{shelf.novelTotal}</span>

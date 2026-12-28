@@ -32,6 +32,20 @@ export type DocumentStatus =
   | 'PROCESSING'
   | 'READY';
 
+export type ReadingPlaceInput = {
+  at: number;
+  bookId: string | number;
+  chapter: number;
+  progress: number;
+  /** When it was read (default now); a later place wins */
+  readAt?: unknown;
+};
+
+/** Books being read, or books read */
+export type ReadingStatus =
+  | 'FINISHED'
+  | 'READING';
+
 export type UpdateCollectionInput = {
   /** An empty one takes the description away */
   description?: string | null | undefined;
@@ -246,7 +260,43 @@ export type ReaderBookQueryVariables = Exact<{
 }>;
 
 
-export type ReaderBookQuery = { book: { slug: string, title: string, year: { from: number, to: number, circa: boolean } | null, cover: { dominantColor: string | null, urls: { desktopThumb: string | null } } | null, file: { url: string | null, format: DocumentFormat | null, status: DocumentStatus } | null, contents: Array<{ novel: { title: string, year: { from: number, to: number, circa: boolean } | null, artists: Array<{ name: string }> } | null }> } | null };
+export type ReaderBookQuery = { book: { id: string, slug: string, title: string, year: { from: number, to: number, circa: boolean } | null, cover: { dominantColor: string | null, urls: { desktopThumb: string | null } } | null, file: { url: string | null, format: DocumentFormat | null, status: DocumentStatus } | null, contents: Array<{ novel: { title: string, year: { from: number, to: number, circa: boolean } | null, artists: Array<{ name: string }> } | null }> } | null };
+
+export type SaveReadingPlaceMutationVariables = Exact<{
+  input: ReadingPlaceInput;
+}>;
+
+
+export type SaveReadingPlaceMutation = { saveReadingPlace: { finishedAt: unknown } };
+
+export type MarkBookReadMutationVariables = Exact<{
+  bookId: string | number;
+}>;
+
+
+export type MarkBookReadMutation = { markBookRead: { finishedAt: unknown } };
+
+export type MarkBookUnreadMutationVariables = Exact<{
+  bookId: string | number;
+}>;
+
+
+export type MarkBookUnreadMutation = { markBookUnread: { finishedAt: unknown } | null };
+
+export type ReadingPlaceQueryVariables = Exact<{
+  bookId: string | number;
+}>;
+
+
+export type ReadingPlaceQuery = { me: { id: string } | null, readingProgress: { chapter: number, at: number, updatedAt: unknown, finishedAt: unknown } | null };
+
+export type YourReadingQueryVariables = Exact<{
+  status: ReadingStatus;
+  first: number;
+}>;
+
+
+export type YourReadingQuery = { me: { reading: Array<{ bookId: string, progress: number, minutesLeft: number | null, updatedAt: unknown, finishedAt: unknown, book: { slug: string, title: string, cover: { dominantColor: string | null, ratio: number | null, urls: { desktopThumb: string | null, image: string | null } } | null, contents: Array<{ novel: { title: string, artists: Array<{ name: string }> } | null }> } }> } | null };
 
 export type SalonQueryVariables = Exact<{
   mood?: string | null | undefined;
@@ -1519,6 +1569,7 @@ export const PoemPageDocument = new TypedDocumentString(`
 export const ReaderBookDocument = new TypedDocumentString(`
     query ReaderBook($slug: String!) {
   book(slug: $slug) {
+    id
     slug
     title
     year {
@@ -1553,6 +1604,73 @@ export const ReaderBookDocument = new TypedDocumentString(`
   }
 }
     `) as unknown as TypedDocumentString<ReaderBookQuery, ReaderBookQueryVariables>;
+export const SaveReadingPlaceDocument = new TypedDocumentString(`
+    mutation SaveReadingPlace($input: ReadingPlaceInput!) {
+  saveReadingPlace(input: $input) {
+    finishedAt
+  }
+}
+    `) as unknown as TypedDocumentString<SaveReadingPlaceMutation, SaveReadingPlaceMutationVariables>;
+export const MarkBookReadDocument = new TypedDocumentString(`
+    mutation MarkBookRead($bookId: ID!) {
+  markBookRead(bookId: $bookId) {
+    finishedAt
+  }
+}
+    `) as unknown as TypedDocumentString<MarkBookReadMutation, MarkBookReadMutationVariables>;
+export const MarkBookUnreadDocument = new TypedDocumentString(`
+    mutation MarkBookUnread($bookId: ID!) {
+  markBookUnread(bookId: $bookId) {
+    finishedAt
+  }
+}
+    `) as unknown as TypedDocumentString<MarkBookUnreadMutation, MarkBookUnreadMutationVariables>;
+export const ReadingPlaceDocument = new TypedDocumentString(`
+    query ReadingPlace($bookId: ID!) {
+  me {
+    id
+  }
+  readingProgress(bookId: $bookId) {
+    chapter
+    at
+    updatedAt
+    finishedAt
+  }
+}
+    `) as unknown as TypedDocumentString<ReadingPlaceQuery, ReadingPlaceQueryVariables>;
+export const YourReadingDocument = new TypedDocumentString(`
+    query YourReading($status: ReadingStatus!, $first: Int!) {
+  me {
+    reading(status: $status, first: $first) {
+      bookId
+      progress
+      minutesLeft
+      updatedAt
+      finishedAt
+      book {
+        slug
+        title
+        cover {
+          dominantColor
+          ratio
+          urls {
+            desktopThumb
+            image
+          }
+        }
+        contents {
+          novel {
+            title
+            artists {
+              name
+            }
+          }
+        }
+      }
+    }
+  }
+}
+    `) as unknown as TypedDocumentString<YourReadingQuery, YourReadingQueryVariables>;
 export const SalonDocument = new TypedDocumentString(`
     query Salon($mood: String) {
   salon(mood: $mood) {

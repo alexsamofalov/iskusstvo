@@ -7,6 +7,7 @@ import { readChapter, readImage, readOutline, type Outline } from "@/lib/epub/ep
 const BookQuery = graphql(`
   query ReaderBook($slug: String!) {
     book(slug: $slug) {
+      id
       slug
       title
       year {
@@ -52,6 +53,7 @@ export async function getBook(slug: string) {
   const epub =
     book.file?.format === "EPUB" && book.file.status === "READY" ? book.file.url : undefined;
   return {
+    id: book.id,
     slug: book.slug,
     title: novel?.title ?? book.title,
     author: novel?.artists.map((a) => a.name).join(", ") || undefined,

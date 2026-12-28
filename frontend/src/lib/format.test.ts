@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { byline, formatDay, formatDuration, formatYears, lifeYears, timeAgo } from "./format";
+import {
+  byline,
+  formatDay,
+  formatDuration,
+  formatMinutes,
+  formatYears,
+  lifeYears,
+  timeAgo,
+} from "./format";
 
 describe("format", () => {
   it("writes years as a painting's label does", () => {
@@ -46,5 +54,14 @@ describe("timeAgo", () => {
   });
   it("treats a time ahead (a clock off) as now", () => {
     expect(timeAgo("2026-12-27T12:05:00Z", now)).toBe("just now");
+  });
+});
+
+describe("formatMinutes", () => {
+  it("reads as minutes, then hours", () => {
+    expect(formatMinutes(0)).toBe("0 min");
+    expect(formatMinutes(45.4)).toBe("45 min");
+    expect(formatMinutes(120)).toBe("2 h");
+    expect(formatMinutes(125)).toBe("2 h 5 min");
   });
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bookmarkAt, parseBookmarks, parsePlace, toggleBookmark } from "./marks";
+import { bookmarkAt, newerPlace, parseBookmarks, parsePlace, toggleBookmark } from "./marks";
 
 describe("reading place and bookmarks", () => {
   it("reads a saved place, or nothing", () => {
@@ -19,5 +19,21 @@ describe("reading place and bookmarks", () => {
     ]);
     expect(parseBookmarks(JSON.stringify(two))).toEqual(two);
     expect(parseBookmarks('[{"chapter":1}]')).toEqual([]);
+  });
+});
+
+describe("places across devices", () => {
+  it("keeps when a place was read, and drops a broken time", () => {
+    expect(parsePlace('{"chapter":3,"at":0.5,"t":1700}')).toEqual({ chapter: 3, at: 0.5, t: 1700 });
+    expect(parsePlace('{"chapter":3,"at":0.5,"t":"soon"}')).toEqual({ chapter: 3, at: 0.5 });
+  });
+
+  it("opens at the account's place only when it was read later", () => {
+    const account = { chapter: 7, at: 0.2, t: 2000 };
+    expect(newerPlace({ chapter: 2, at: 0, t: 1000 }, account)).toBe(account);
+    expect(newerPlace({ chapter: 2, at: 0, t: 3000 }, account)).toBeNull();
+    expect(newerPlace(null, account)).toBe(account);
+    expect(newerPlace({ chapter: 2, at: 0 }, account)).toBe(account);
+    expect(newerPlace({ chapter: 2, at: 0, t: 1000 }, null)).toBeNull();
   });
 });
