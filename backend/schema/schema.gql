@@ -444,7 +444,7 @@ enum DocumentStatus {
   READY
 }
 
-"""A work in the feed for you"""
+"""A work in the feed for you, or related to another"""
 type FeedWork {
   id: ID!
   item: WorkItem!
@@ -1310,6 +1310,19 @@ type Query {
     """ISO 639-1 code for names and texts; English is the fallback"""
     locale: String! = "en"
   ): ReadingProgress
+
+  """
+  Works most like one work (of its kind, or of `kind`): by its artist, styles, moods and keywords; only works that share something, never itself
+  """
+  related(
+    first: Int! = 12
+    item: WorkRefInput!
+    kind: WorkKind
+
+    """ISO 639-1 code for names and texts; English is the fallback"""
+    locale: String! = "en"
+    offset: Int! = 0
+  ): [FeedWork!]!
 
   """Today's picks: a painting, music, a poem, a novel and a set"""
   salon(

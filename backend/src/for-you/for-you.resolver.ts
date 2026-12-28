@@ -4,13 +4,14 @@ import {
   AuthenticationGuard,
   CurrentUser,
 } from '@nestjs/authentication';
-import { Args, Context, Query, Resolver } from '@nestjs/graphql';
+import { Args, Context, Int, Query, Resolver } from '@nestjs/graphql';
 import type { User } from '../accounts/user.js';
 import {
   checkLocale,
   LOCALE_ARG,
 } from '../catalog/shared/graphql/catalog.args.js';
-import { ForYouPageModel } from './for-you.model.js';
+import { WorkKind, WorkRefInput } from '../catalog/works/works.model.js';
+import { FeedWorkModel, ForYouPageModel } from './for-you.model.js';
 import { ForYouService } from './for-you.service.js';
 
 @Resolver(() => ForYouPageModel)
@@ -30,5 +31,29 @@ export class ForYouResolver {
     @Args('locale', LOCALE_ARG) locale: string,
   ): Promise<ForYouPageModel> {
     return this.service.page(ctx, user?.id ?? null, checkLocale(locale), after);
+  }
+
+  @Authenticate({ optional: true })
+  @Query(() => [FeedWorkModel], {
+    description:
+      'Works most like one work (of its kind, or of `kind`): by its artist, styles, moods and keywords; only works that share something, never itself',
+  })
+  related(
+    @Context() ctx: object,
+    @Args('item', { type: () => WorkRefInput }) item: WorkRefInput,
+    @Args('kind', { type: () => WorkKind, nullable: true })
+    kind: WorkKind | null,
+    @Args('first', { type: () => Int, defaultValue: 12 }) first: number,
+    @Args('offset', { type: () => Int, defaultValue: 0 }) offset: number,
+    @Args('locale', LOCALE_ARG) locale: string,
+  ): Promise<FeedWorkModel[]> {
+    return this.service.related(
+      ctx,
+      item,
+      kind,
+      first,
+      offset,
+      checkLocale(locale),
+    );
   }
 }
