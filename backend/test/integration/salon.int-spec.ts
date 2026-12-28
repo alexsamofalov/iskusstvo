@@ -1,6 +1,8 @@
 import type { INestApplicationContext } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
+import { centuryOf } from '../../src/catalog/salon/browse.js';
+import { WorkKind } from '../../src/catalog/works/works.model.js';
 import { CatalogModule } from '../../src/catalog/catalog.module.js';
 import { SalonResolver } from '../../src/catalog/salon/salon.resolver.js';
 import { CoreModule } from '../../src/core.module.js';
@@ -123,7 +125,9 @@ describe('Salon (Postgres)', () => {
         ['leo-tolstoy', 1],
       ].sort(),
     );
-    expect(all.moods).toEqual([{ mood: { slug: 'calm', name: 'Calm' }, tracks: 1 }]);
+    expect(all.moods).toEqual([
+      { mood: { slug: 'calm', name: 'Calm' }, tracks: 1 },
+    ]);
 
     const calm = await salon.listening('calm', null, 30, 'en');
     expect(calm).toMatchObject({ total: 1, tracks: [{ slug: 'waltz-in-f' }] });
@@ -133,6 +137,57 @@ describe('Salon (Postgres)', () => {
     await expect(salon.listening(null, null, 0, 'en')).rejects.toThrow('first');
   });
 
+  it("chooses music by its composer's country and its century", async () => {
+    const all = await salon.listening(null, null, 30, 'en');
+    expect(all.countries.map((c) => [c.term.slug, c.works]).sort()).toEqual([
+      ['japan', 1],
+      ['russia', 1],
+    ]);
+    expect(all.centuries).toEqual([{ century: 19, works: 2 }]);
+    const russian = await salon.listening(null, null, 30, 'en', 'russia');
+    expect(russian.tracks.map((t) => t.slug)).toEqual(['waltz-in-f']);
+    expect(russian.composers.map((c) => c.artist.slug)).toEqual([
+      'leo-tolstoy',
+    ]);
+    // The country list stays whole when one is chosen; centuries count within it.
+    expect(russian.countries).toHaveLength(2);
+    expect(russian.countries[0]!.term.slug).toBe('russia');
+    expect(russian.centuries).toEqual([{ century: 19, works: 1 }]);
+    expect((await salon.listening(null, null, 30, 'en', null, 18)).total).toBe(
+      0,
+    );
+    await expect(
+      salon.listening(null, null, 30, 'en', 'Not A Slug'),
+    ).rejects.toThrow('country');
+  });
+
+  it('dates a work by its year, or by when its artist was 40', async () => {
+    const db = getDb(app);
+    const century = async (year: number | null) => {
+      const rows = await db.execute<{ c: number | null }>(sql`
+        SELECT ${centuryOf('track')} AS c
+        FROM (SELECT ${year}::smallint AS year_from, uuidv7() AS id) w`);
+      return rows.rows[0]!.c;
+    };
+    expect(
+      await Promise.all(
+        [1900, 1901, 2000, 2026, 1, -1, -100, -101].map(century),
+      ),
+    ).toEqual([19, 20, 20, 21, 1, -1, -1, -2]);
+    expect(await century(null)).toBeNull();
+    // Undated, the waltz goes by Tolstoy (1828–1910): 1868, the 19th century.
+    await db
+      .update(musicTracks)
+      .set({ yearFrom: null, yearTo: null })
+      .where(eq(musicTracks.slug, 'waltz-in-f'));
+    const russian = await salon.listening(null, null, 30, 'en', 'russia', 19);
+    expect(russian.total).toBe(1);
+    await db
+      .update(musicTracks)
+      .set({ yearFrom: 1849, yearTo: 1849 })
+      .where(eq(musicTracks.slug, 'waltz-in-f'));
+  });
+
   it('finds a painting to look at while a track plays', async () => {
     expect((await salon.paintingFor('waltz-in-f', 'en'))?.slug).toBe(
       'girl-with-a-pearl-earring',
@@ -140,18 +195,61 @@ describe('Salon (Postgres)', () => {
     expect(await salon.paintingFor('nope', 'en')).toBeNull();
   });
 
-  it('shelves novels to read and poems with a text', async () => {
+  it('still shelves both for the old library query', async () => {
     const shelf = await salon.library(null, 24, 'en');
-    // Only the Dutch novel has an epub, only the wave a text.
     expect(shelf).toMatchObject({
       novels: [{ slug: 'dutch-novel' }],
       poems: [{ slug: 'the-wave' }],
       novelTotal: 1,
       poemTotal: 1,
     });
-    const calm = await salon.library('calm', 24, 'en');
-    expect(calm.poems).toEqual([]);
+    expect((await salon.library('calm', 24, 'en')).poems).toEqual([]);
     await expect(salon.library(null, 101, 'en')).rejects.toThrow('first');
+  });
+
+  it('shelves novels to read and poems with a text, a page at a time', async () => {
+    const shelve = (
+      kind: WorkKind,
+      first = 24,
+      offset = 0,
+      country: string | null = null,
+      century: number | null = null,
+    ) => salon.shelf(kind, null, first, offset, 'en', country, century);
+    // Only the Dutch novel has an epub, only the wave a text.
+    expect(await shelve(WorkKind.NOVEL)).toMatchObject({
+      novels: [{ slug: 'dutch-novel' }],
+      poems: [],
+      total: 1,
+      // It has no year and no artist: in no country or century.
+      countries: [],
+      centuries: [],
+    });
+    expect(await shelve(WorkKind.POEM)).toMatchObject({
+      novels: [],
+      poems: [{ slug: 'the-wave' }],
+      total: 1,
+      countries: [{ term: { slug: 'japan' }, works: 1 }],
+      centuries: [{ century: 19, works: 1 }],
+    });
+    expect((await shelve(WorkKind.POEM, 24, 1)).poems).toEqual([]);
+    expect((await shelve(WorkKind.POEM, 24, 0, 'japan', 19)).total).toBe(1);
+    expect((await shelve(WorkKind.POEM, 24, 0, 'russia')).total).toBe(0);
+    const calm = await salon.shelf(
+      WorkKind.POEM,
+      'calm',
+      24,
+      0,
+      'en',
+      null,
+      null,
+    );
+    expect(calm.poems).toEqual([]);
+    await expect(shelve(WorkKind.POEM, 101)).rejects.toThrow('first');
+    await expect(shelve(WorkKind.POEM, 24, -1)).rejects.toThrow('offset');
+    await expect(shelve(WorkKind.PAINTING)).rejects.toThrow('novels or poems');
+    await expect(shelve(WorkKind.POEM, 24, 0, null, 0)).rejects.toThrow(
+      'century',
+    );
   });
 
   it('hangs the paintings ready to show, a page at a time', async () => {
@@ -163,10 +261,45 @@ describe('Salon (Postgres)', () => {
       moods: [{ term: { slug: 'calm' }, works: 1 }],
       styles: [{ term: { slug: 'baroque' }, works: 1 }],
     });
-    expect((await salon.gallery(null, null, 30, 1, 'en')).paintings).toEqual([]);
+    expect((await salon.gallery(null, null, 30, 1, 'en')).paintings).toEqual(
+      [],
+    );
     expect((await salon.gallery('dramatic', null, 30, 0, 'en')).total).toBe(0);
     expect((await salon.gallery(null, 'ukiyo-e', 30, 0, 'en')).total).toBe(0);
-    await expect(salon.gallery(null, null, 30, -1, 'en')).rejects.toThrow('offset');
-    await expect(salon.gallery(null, null, 0, 0, 'en')).rejects.toThrow('first');
+    await expect(salon.gallery(null, null, 30, -1, 'en')).rejects.toThrow(
+      'offset',
+    );
+    await expect(salon.gallery(null, null, 0, 0, 'en')).rejects.toThrow(
+      'first',
+    );
+  });
+
+  it("chooses paintings by their painter's country and their century", async () => {
+    const all = await salon.gallery(null, null, 30, 0, 'en');
+    expect(all).toMatchObject({
+      countries: [{ term: { slug: 'dutch-republic' }, works: 1 }],
+      centuries: [{ century: 17, works: 1 }],
+    });
+    const dutch = await salon.gallery(
+      null,
+      null,
+      30,
+      0,
+      'en',
+      'dutch-republic',
+      17,
+    );
+    expect(dutch.total).toBe(1);
+    const japanese = await salon.gallery(null, null, 30, 0, 'en', 'japan');
+    expect(japanese).toMatchObject({ total: 0, moods: [], styles: [] });
+    // The chosen country stays listed even with no works left in it.
+    expect(
+      (await salon.gallery(null, null, 30, 0, 'en', 'japan', 17)).countries,
+    ).toEqual([
+      { term: expect.objectContaining({ slug: 'dutch-republic' }), works: 1 },
+    ]);
+    await expect(
+      salon.gallery(null, null, 30, 0, 'en', null, 22),
+    ).rejects.toThrow('century');
   });
 });

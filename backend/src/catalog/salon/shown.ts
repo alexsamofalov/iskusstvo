@@ -8,12 +8,13 @@ const CLEAN_TITLE = String.raw`[_~,]|\.(mp3|ogg|flac|wav)|^[0-9]|\(rec\.|Side [A
 
 /**
  * The kinds the site picks works of (the salon, the feed for you), with what makes one ready to
- * show: as `w`, its table, its moods link and the column naming it there. Every pick is also
+ * show: as `w`, its table, its credits and moods links and the column naming it there. Every pick is also
  * enriched (`w.enriched_at IS NOT NULL`), so it has a text about it.
  */
 export const SHOWN = {
   painting: {
     table: sql.raw('paintings'),
+    credits: sql.raw('painting_artists'),
     moods: sql.raw('painting_moods'),
     owner: sql.raw('painting_id'),
     // Shown as a picture: its image must be ready.
@@ -21,6 +22,7 @@ export const SHOWN = {
   },
   track: {
     table: sql.raw('music_tracks'),
+    credits: sql.raw('music_track_artists'),
     moods: sql.raw('music_track_moods'),
     owner: sql.raw('track_id'),
     ready: sql`EXISTS (SELECT 1 FROM audio_uploads a WHERE a.id = w.audio_id AND a.status = 'ready')
@@ -29,6 +31,7 @@ export const SHOWN = {
   },
   poem: {
     table: sql.raw('poems'),
+    credits: sql.raw('poem_artists'),
     moods: sql.raw('poem_moods'),
     owner: sql.raw('poem_id'),
     // Quoted on the page: it needs a text, and a short one fits.
@@ -36,6 +39,7 @@ export const SHOWN = {
   },
   novel: {
     table: sql.raw('novels'),
+    credits: sql.raw('novel_artists'),
     moods: sql.raw('novel_moods'),
     owner: sql.raw('novel_id'),
     // Read in the app: one of its books must have a ready epub.

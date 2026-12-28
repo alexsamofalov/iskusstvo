@@ -68,6 +68,46 @@ export class PairingModel {
   poem!: PoemModel | null;
 }
 
+@ObjectType('TermCount', {
+  description: 'A country or mood, with how many works the choice has in it',
+})
+export class TermCountModel {
+  @Field(() => Term)
+  term!: Term;
+
+  @Field(() => Int)
+  works!: number;
+}
+
+@ObjectType('CenturyCount', {
+  description: 'A century, with how many works the choice has from it',
+})
+export class CenturyCountModel {
+  @Field(() => Int, {
+    description:
+      "19 for the 19th century (1801–1900), -5 for the 5th BCE: by the work's year, or by when its artist was 40",
+  })
+  century!: number;
+
+  @Field(() => Int)
+  works!: number;
+}
+
+/** Where works come from and when, to choose them by. */
+@ObjectType({ isAbstract: true })
+abstract class FacetsModel {
+  @Field(() => [TermCountModel], {
+    description:
+      "The lead artists' countries, most works first, within the chosen century (the chosen country first)",
+  })
+  countries!: TermCountModel[];
+
+  @Field(() => [CenturyCountModel], {
+    description: 'Centuries, earliest first, within the chosen country',
+  })
+  centuries!: CenturyCountModel[];
+}
+
 @ObjectType('ListeningComposer')
 export class ListeningComposerModel {
   @Field(() => ArtistModel)
@@ -90,7 +130,7 @@ export class ListeningMoodModel {
   description:
     'Music ready to play (audio, a real title, a text about it), and the composers and moods to choose it by',
 })
-export class ListeningModel {
+export class ListeningModel extends FacetsModel {
   @Field(() => [ListeningComposerModel], {
     description: 'The composers with the most music to play, most first',
   })
@@ -106,6 +146,26 @@ export class ListeningModel {
   tracks!: MusicTrackModel[];
 
   @Field(() => Int, { description: 'How many pieces the choice matches' })
+  total!: number;
+}
+
+@ObjectType('Shelf', {
+  description:
+    'Novels with an epub to read, or poems with a text, alphabetically, and the moods, countries and centuries to choose them by',
+})
+export class ShelfModel extends FacetsModel {
+  @Field(() => [TermCountModel], {
+    description: 'Moods, within the chosen country and century',
+  })
+  moods!: TermCountModel[];
+
+  @Field(() => [NovelModel], { description: 'Empty on a shelf of poems' })
+  novels!: NovelModel[];
+
+  @Field(() => [PoemModel], { description: 'Empty on a shelf of novels' })
+  poems!: PoemModel[];
+
+  @Field(() => Int, { description: 'How many works the choice matches' })
   total!: number;
 }
 
@@ -154,9 +214,9 @@ export class GalleryTermModel {
   description:
     'Paintings ready to show (a ready image, a text about them), the best-known painters first',
 })
-export class GalleryModel {
+export class GalleryModel extends FacetsModel {
   @Field(() => [PaintingModel], {
-    description: "Five by well-known painters, different each day",
+    description: 'Five by well-known painters, different each day',
   })
   featured!: PaintingModel[];
 

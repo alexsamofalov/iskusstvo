@@ -21,12 +21,49 @@ import {
   ListeningModel,
   PairingModel,
   SalonModel,
+  ShelfModel,
 } from './salon.model.js';
+import { WorkKind } from '../works/works.model.js';
+import { workFilter, type Facets } from './browse.js';
+import type { Term } from '../shared/catalog.types.js';
 import type { NovelModel, PoemModel } from '../literature/literature.model.js';
 import type { MusicTrackModel } from '../music/music-track.model.js';
 import { SalonRepository } from './salon.repository.js';
 
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+const COUNTRY_ARG = {
+  type: () => String,
+  nullable: true,
+  description: 'Country slug: works whose lead artist is from it',
+} as const;
+const CENTURY_ARG = {
+  type: () => Int,
+  nullable: true,
+  description: '19 for the 19th century, -5 for the 5th BCE',
+} as const;
+
+/** The novels' and poems' moods as one list, most works first (the old library's). */
+function mergeMoods(...lists: (Term & { works: number })[][]) {
+  const all = new Map<string, Term & { works: number }>();
+  for (const m of lists.flat()) {
+    const seen = all.get(m.slug);
+    all.set(m.slug, { ...m, works: (seen?.works ?? 0) + m.works });
+  }
+  return [...all.values()]
+    .sort((a, b) => b.works - a.works || a.slug.localeCompare(b.slug))
+    .slice(0, 12);
+}
+
+function toFacets(facets: Facets, locale: string) {
+  return {
+    countries: facets.countries.map((c: Term & { works: number }) => ({
+      term: toTermModel(c, locale),
+      works: c.works,
+    })),
+    centuries: facets.centuries,
+  };
+}
 
 @Resolver(() => SalonModel)
 export class SalonResolver {
@@ -99,7 +136,7 @@ export class SalonResolver {
   }
 
   @Query(() => ListeningModel, {
-    description: 'Music to listen to, by mood and composer',
+    description: 'Music to listen to, by mood, composer, country and century',
   })
   async listening(
     @Args('mood', {
@@ -116,11 +153,17 @@ export class SalonResolver {
     composer: string | null,
     @Args('first', { type: () => Int, defaultValue: 30 }) first: number,
     @Args('locale', LOCALE_ARG) locale: string,
+    @Args('country', COUNTRY_ARG) country?: string | null,
+    @Args('century', CENTURY_ARG) century?: number | null,
   ): Promise<ListeningModel> {
     checkLocale(locale);
     if (first < 1 || first > 100) badInput('first must be between 1 and 100');
     const room = await this.picks.listening(
-      { mood: mood ?? undefined, composer: composer ?? undefined },
+      {
+        ...workFilter(country, century),
+        mood: mood ?? undefined,
+        composer: composer ?? undefined,
+      },
       first,
     );
     const composers = await Promise.all(
@@ -133,6 +176,7 @@ export class SalonResolver {
       room.tracks.map((s) => this.track(s, locale)),
     );
     return {
+      ...toFacets(room, locale),
       composers: composers.filter(
         (c): c is { artist: ArtistModel; tracks: number } => c.artist !== null,
       ),
@@ -146,7 +190,8 @@ export class SalonResolver {
   }
 
   @Query(() => GalleryModel, {
-    description: 'Paintings to browse, by mood and style, a page at a time',
+    description:
+      'Paintings to browse, by mood, style, country and century, a page at a time',
   })
   async gallery(
     @Args('mood', {
@@ -169,13 +214,20 @@ export class SalonResolver {
     })
     offset: number,
     @Args('locale', LOCALE_ARG) locale: string,
+    @Args('country', COUNTRY_ARG) country?: string | null,
+    @Args('century', CENTURY_ARG) century?: number | null,
   ): Promise<GalleryModel> {
     checkLocale(locale);
     if (first < 1 || first > 100) badInput('first must be between 1 and 100');
-    if (offset < 0 || offset > 100_000) badInput('offset must be between 0 and 100000');
+    if (offset < 0 || offset > 100_000)
+      badInput('offset must be between 0 and 100000');
     const day = new Date().toISOString().slice(0, 10);
     const room = await this.picks.gallery(
-      { mood: mood ?? undefined, style: style ?? undefined },
+      {
+        ...workFilter(country, century),
+        mood: mood ?? undefined,
+        style: style ?? undefined,
+      },
       first,
       offset,
       day,
@@ -187,6 +239,7 @@ export class SalonResolver {
     const terms = (rows: typeof room.moods) =>
       rows.map((r) => ({ term: toTermModel(r, locale), works: r.works }));
     return {
+      ...toFacets(room, locale),
       featured: await paintings(room.featured),
       paintings: await paintings(room.paintings),
       total: room.total,
@@ -197,6 +250,7 @@ export class SalonResolver {
 
   @Query(() => LibraryModel, {
     description: 'Novels and poems to read, by mood',
+    deprecationReason: 'Use shelf(kind: NOVEL) and shelf(kind: POEM)',
   })
   async library(
     @Args('mood', {
@@ -215,12 +269,21 @@ export class SalonResolver {
   ): Promise<LibraryModel> {
     checkLocale(locale);
     if (first < 1 || first > 100) badInput('first must be between 1 and 100');
-    const shelf = await this.picks.library(mood ?? undefined, first);
+    const [novelShelf, poemShelf] = await Promise.all(
+      (['novel', 'poem'] as const).map((k) =>
+        this.picks.shelf(k, { mood: mood ?? undefined }, first, 0),
+      ),
+    );
+    const shelf = {
+      moods: mergeMoods(novelShelf!.moods, poemShelf!.moods),
+      novelTotal: novelShelf!.total,
+      poemTotal: poemShelf!.total,
+    };
     const novels = await Promise.all(
-      shelf.novels.map((s) => this.work('novel', s, locale)),
+      novelShelf!.works.map((s) => this.work('novel', s, locale)),
     );
     const poems = await Promise.all(
-      shelf.poems.map((s) => this.work('poem', s, locale)),
+      poemShelf!.works.map((s) => this.work('poem', s, locale)),
     );
     return {
       moods: shelf.moods.map((m) => ({
@@ -231,6 +294,59 @@ export class SalonResolver {
       poems: poems.filter((p): p is PoemModel => p !== null),
       novelTotal: shelf.novelTotal,
       poemTotal: shelf.poemTotal,
+    };
+  }
+
+  @Query(() => ShelfModel, {
+    description:
+      'Novels to read or poems, by mood, country and century, a page at a time',
+  })
+  async shelf(
+    @Args('kind', {
+      type: () => WorkKind,
+      description: 'NOVEL or POEM',
+    })
+    kind: WorkKind,
+    @Args('mood', {
+      type: () => String,
+      nullable: true,
+      description: 'Mood slug',
+    })
+    mood: string | null,
+    @Args('first', { type: () => Int, defaultValue: 24 }) first: number,
+    @Args('offset', { type: () => Int, defaultValue: 0 }) offset: number,
+    @Args('locale', LOCALE_ARG) locale: string,
+    @Args('country', COUNTRY_ARG) country: string | null,
+    @Args('century', CENTURY_ARG) century: number | null,
+  ): Promise<ShelfModel> {
+    checkLocale(locale);
+    if (kind !== WorkKind.NOVEL && kind !== WorkKind.POEM)
+      badInput('A shelf holds novels or poems');
+    if (first < 1 || first > 100) badInput('first must be between 1 and 100');
+    if (offset < 0 || offset > 100_000)
+      badInput('offset must be between 0 and 100000');
+    const filter = workFilter(country, century);
+    const shelf = await this.picks.shelf(
+      kind === WorkKind.NOVEL ? 'novel' : 'poem',
+      { ...filter, mood: mood ?? undefined },
+      first,
+      offset,
+    );
+    const works = await Promise.all(
+      shelf.works.map((s) =>
+        this.work(kind === WorkKind.NOVEL ? 'novel' : 'poem', s, locale),
+      ),
+    );
+    const found = works.filter((w): w is NovelModel | PoemModel => w !== null);
+    return {
+      ...toFacets(shelf, locale),
+      moods: shelf.moods.map((m) => ({
+        term: toTermModel(m, locale),
+        works: m.works,
+      })),
+      novels: kind === WorkKind.NOVEL ? (found as NovelModel[]) : [],
+      poems: kind === WorkKind.POEM ? (found as PoemModel[]) : [],
+      total: shelf.total,
     };
   }
 
