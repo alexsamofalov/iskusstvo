@@ -53,6 +53,14 @@ export function AccountMenu({
           </div>
           <Link
             role="menuitem"
+            href="/you"
+            onClick={() => setOpen(false)}
+            className="block px-4 py-3 text-[15px] hover:bg-chip"
+          >
+            Favorites and likes
+          </Link>
+          <Link
+            role="menuitem"
             href="/account"
             onClick={() => setOpen(false)}
             className="block px-4 py-3 text-[15px] hover:bg-chip"

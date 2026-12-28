@@ -109,11 +109,60 @@ export type SalonQueryVariables = Exact<{
 
 export type SalonQuery = { salon: { date: string, mood: { slug: string, name: string } | null, painting: { id: string, slug: string, name: string, medium: string | null, description: string | null, year: { from: number, to: number, circa: boolean } | null, artists: Array<{ slug: string, name: string }>, image: { dominantColor: string | null, ratio: number | null, urls: { desktopThumb: string | null, image: string | null } } | null } | null, track: { id: string, slug: string, title: string, description: string | null, year: { from: number, to: number, circa: boolean } | null, artists: Array<{ slug: string, name: string }>, genres: Array<{ name: string }>, styles: Array<{ name: string }>, audio: { url: string | null, durationMs: number | null } | null } | null, poem: { id: string, slug: string, title: string, year: { from: number, to: number, circa: boolean } | null, artists: Array<{ slug: string, name: string }>, texts: Array<{ text: string, language: { code: string } }> } | null, novel: { id: string, slug: string, title: string, description: string | null, year: { from: number, to: number, circa: boolean } | null, artists: Array<{ slug: string, name: string }>, books: Array<{ book: { slug: string, file: { format: DocumentFormat | null, status: DocumentStatus } | null } }> } | null, dialogue: Array<{ id: string, slug: string, name: string, medium: string | null, description: string | null, year: { from: number, to: number, circa: boolean } | null, artists: Array<{ slug: string, name: string }>, image: { dominantColor: string | null, ratio: number | null, urls: { desktopThumb: string | null, image: string | null } } | null }>, set: { painting: { id: string, slug: string, name: string, medium: string | null, description: string | null, year: { from: number, to: number, circa: boolean } | null, artists: Array<{ slug: string, name: string }>, image: { dominantColor: string | null, ratio: number | null, urls: { desktopThumb: string | null, image: string | null } } | null } | null, track: { id: string, slug: string, title: string, description: string | null, year: { from: number, to: number, circa: boolean } | null, artists: Array<{ slug: string, name: string }>, genres: Array<{ name: string }>, styles: Array<{ name: string }>, audio: { url: string | null, durationMs: number | null } | null } | null, poem: { id: string, slug: string, title: string, year: { from: number, to: number, circa: boolean } | null, artists: Array<{ slug: string, name: string }>, texts: Array<{ text: string, language: { code: string } }> } | null } }, moods: Array<{ slug: string, name: string }> };
 
+export type YourSavedQueryVariables = Exact<{
+  kind?: WorkKind | null | undefined;
+  first: number;
+  favorites: boolean;
+}>;
+
+
+export type YourSavedQuery = { me: { favorites?: { edges: Array<{ node: { kind: WorkKind, id: string, item:
+            | { __typename: 'Artist', id: string, slug: string, name: string, birthYear: number | null, deathYear: number | null, images: Array<{ dominantColor: string | null, ratio: number | null, urls: { desktopThumb: string | null, image: string | null } }> }
+            | { __typename: 'MusicTrack', id: string, slug: string, title: string, description: string | null, year: { from: number, to: number, circa: boolean } | null, artists: Array<{ slug: string, name: string }>, genres: Array<{ name: string }>, styles: Array<{ name: string }>, audio: { url: string | null, durationMs: number | null } | null }
+            | { __typename: 'Novel', id: string, slug: string, title: string, description: string | null, image: { dominantColor: string | null, ratio: number | null, urls: { desktopThumb: string | null, image: string | null } } | null, year: { from: number, to: number, circa: boolean } | null, artists: Array<{ slug: string, name: string }>, books: Array<{ book: { slug: string, file: { format: DocumentFormat | null, status: DocumentStatus } | null } }> }
+            | { __typename: 'Painting', id: string, slug: string, name: string, medium: string | null, description: string | null, year: { from: number, to: number, circa: boolean } | null, artists: Array<{ slug: string, name: string }>, image: { dominantColor: string | null, ratio: number | null, urls: { desktopThumb: string | null, image: string | null } } | null }
+            | { __typename: 'Poem', id: string, slug: string, title: string, year: { from: number, to: number, circa: boolean } | null, artists: Array<{ slug: string, name: string }>, texts: Array<{ text: string, language: { code: string } }> }
+           } }>, pageInfo: { hasNextPage: boolean } }, likes?: { edges: Array<{ node: { kind: WorkKind, id: string, item:
+            | { __typename: 'Artist', id: string, slug: string, name: string, birthYear: number | null, deathYear: number | null, images: Array<{ dominantColor: string | null, ratio: number | null, urls: { desktopThumb: string | null, image: string | null } }> }
+            | { __typename: 'MusicTrack', id: string, slug: string, title: string, description: string | null, year: { from: number, to: number, circa: boolean } | null, artists: Array<{ slug: string, name: string }>, genres: Array<{ name: string }>, styles: Array<{ name: string }>, audio: { url: string | null, durationMs: number | null } | null }
+            | { __typename: 'Novel', id: string, slug: string, title: string, description: string | null, image: { dominantColor: string | null, ratio: number | null, urls: { desktopThumb: string | null, image: string | null } } | null, year: { from: number, to: number, circa: boolean } | null, artists: Array<{ slug: string, name: string }>, books: Array<{ book: { slug: string, file: { format: DocumentFormat | null, status: DocumentStatus } | null } }> }
+            | { __typename: 'Painting', id: string, slug: string, name: string, medium: string | null, description: string | null, year: { from: number, to: number, circa: boolean } | null, artists: Array<{ slug: string, name: string }>, image: { dominantColor: string | null, ratio: number | null, urls: { desktopThumb: string | null, image: string | null } } | null }
+            | { __typename: 'Poem', id: string, slug: string, title: string, year: { from: number, to: number, circa: boolean } | null, artists: Array<{ slug: string, name: string }>, texts: Array<{ text: string, language: { code: string } }> }
+           } }>, pageInfo: { hasNextPage: boolean } } } | null };
+
+export type SavedWorksFragment = { edges: Array<{ node: { kind: WorkKind, id: string, item:
+        | { __typename: 'Artist', id: string, slug: string, name: string, birthYear: number | null, deathYear: number | null, images: Array<{ dominantColor: string | null, ratio: number | null, urls: { desktopThumb: string | null, image: string | null } }> }
+        | { __typename: 'MusicTrack', id: string, slug: string, title: string, description: string | null, year: { from: number, to: number, circa: boolean } | null, artists: Array<{ slug: string, name: string }>, genres: Array<{ name: string }>, styles: Array<{ name: string }>, audio: { url: string | null, durationMs: number | null } | null }
+        | { __typename: 'Novel', id: string, slug: string, title: string, description: string | null, image: { dominantColor: string | null, ratio: number | null, urls: { desktopThumb: string | null, image: string | null } } | null, year: { from: number, to: number, circa: boolean } | null, artists: Array<{ slug: string, name: string }>, books: Array<{ book: { slug: string, file: { format: DocumentFormat | null, status: DocumentStatus } | null } }> }
+        | { __typename: 'Painting', id: string, slug: string, name: string, medium: string | null, description: string | null, year: { from: number, to: number, circa: boolean } | null, artists: Array<{ slug: string, name: string }>, image: { dominantColor: string | null, ratio: number | null, urls: { desktopThumb: string | null, image: string | null } } | null }
+        | { __typename: 'Poem', id: string, slug: string, title: string, year: { from: number, to: number, circa: boolean } | null, artists: Array<{ slug: string, name: string }>, texts: Array<{ text: string, language: { code: string } }> }
+       } }>, pageInfo: { hasNextPage: boolean } };
+
 export type SalonPaintingFragment = { id: string, slug: string, name: string, medium: string | null, description: string | null, year: { from: number, to: number, circa: boolean } | null, artists: Array<{ slug: string, name: string }>, image: { dominantColor: string | null, ratio: number | null, urls: { desktopThumb: string | null, image: string | null } } | null };
 
 export type SalonTrackFragment = { id: string, slug: string, title: string, description: string | null, year: { from: number, to: number, circa: boolean } | null, artists: Array<{ slug: string, name: string }>, genres: Array<{ name: string }>, styles: Array<{ name: string }>, audio: { url: string | null, durationMs: number | null } | null };
 
 export type SalonPoemFragment = { id: string, slug: string, title: string, year: { from: number, to: number, circa: boolean } | null, artists: Array<{ slug: string, name: string }>, texts: Array<{ text: string, language: { code: string } }> };
+
+export type SalonNovelFragment = { id: string, slug: string, title: string, description: string | null, year: { from: number, to: number, circa: boolean } | null, artists: Array<{ slug: string, name: string }>, books: Array<{ book: { slug: string, file: { format: DocumentFormat | null, status: DocumentStatus } | null } }> };
+
+type WorkTile_Artist_Fragment = { __typename: 'Artist', id: string, slug: string, name: string, birthYear: number | null, deathYear: number | null, images: Array<{ dominantColor: string | null, ratio: number | null, urls: { desktopThumb: string | null, image: string | null } }> };
+
+type WorkTile_MusicTrack_Fragment = { __typename: 'MusicTrack', id: string, slug: string, title: string, description: string | null, year: { from: number, to: number, circa: boolean } | null, artists: Array<{ slug: string, name: string }>, genres: Array<{ name: string }>, styles: Array<{ name: string }>, audio: { url: string | null, durationMs: number | null } | null };
+
+type WorkTile_Novel_Fragment = { __typename: 'Novel', id: string, slug: string, title: string, description: string | null, image: { dominantColor: string | null, ratio: number | null, urls: { desktopThumb: string | null, image: string | null } } | null, year: { from: number, to: number, circa: boolean } | null, artists: Array<{ slug: string, name: string }>, books: Array<{ book: { slug: string, file: { format: DocumentFormat | null, status: DocumentStatus } | null } }> };
+
+type WorkTile_Painting_Fragment = { __typename: 'Painting', id: string, slug: string, name: string, medium: string | null, description: string | null, year: { from: number, to: number, circa: boolean } | null, artists: Array<{ slug: string, name: string }>, image: { dominantColor: string | null, ratio: number | null, urls: { desktopThumb: string | null, image: string | null } } | null };
+
+type WorkTile_Poem_Fragment = { __typename: 'Poem', id: string, slug: string, title: string, year: { from: number, to: number, circa: boolean } | null, artists: Array<{ slug: string, name: string }>, texts: Array<{ text: string, language: { code: string } }> };
+
+export type WorkTileFragment =
+  | WorkTile_Artist_Fragment
+  | WorkTile_MusicTrack_Fragment
+  | WorkTile_Novel_Fragment
+  | WorkTile_Painting_Fragment
+  | WorkTile_Poem_Fragment
+;
 
 export type WorkStatesQueryVariables = Exact<{
   items: Array<WorkRefInput> | WorkRefInput;
@@ -243,6 +292,310 @@ export const SalonPoemFragmentDoc = new TypedDocumentString(`
   }
 }
     `, {"fragmentName":"SalonPoem"}) as unknown as TypedDocumentString<SalonPoemFragment, unknown>;
+export const SalonNovelFragmentDoc = new TypedDocumentString(`
+    fragment SalonNovel on Novel {
+  id
+  slug
+  title
+  description
+  year {
+    from
+    to
+    circa
+  }
+  artists {
+    slug
+    name
+  }
+  books(language: "en") {
+    book {
+      slug
+      file {
+        format
+        status
+      }
+    }
+  }
+}
+    `, {"fragmentName":"SalonNovel"}) as unknown as TypedDocumentString<SalonNovelFragment, unknown>;
+export const WorkTileFragmentDoc = new TypedDocumentString(`
+    fragment WorkTile on WorkItem {
+  __typename
+  ... on Painting {
+    ...SalonPainting
+  }
+  ... on MusicTrack {
+    ...SalonTrack
+  }
+  ... on Poem {
+    ...SalonPoem
+  }
+  ... on Novel {
+    ...SalonNovel
+    image {
+      dominantColor
+      ratio
+      urls {
+        desktopThumb
+        image
+      }
+    }
+  }
+  ... on Artist {
+    id
+    slug
+    name
+    birthYear
+    deathYear
+    images {
+      dominantColor
+      ratio
+      urls {
+        desktopThumb
+        image
+      }
+    }
+  }
+}
+    fragment SalonPainting on Painting {
+  id
+  slug
+  name
+  medium
+  description
+  year {
+    from
+    to
+    circa
+  }
+  artists {
+    slug
+    name
+  }
+  image {
+    dominantColor
+    ratio
+    urls {
+      desktopThumb
+      image
+    }
+  }
+}
+fragment SalonTrack on MusicTrack {
+  id
+  slug
+  title
+  description
+  year {
+    from
+    to
+    circa
+  }
+  artists {
+    slug
+    name
+  }
+  genres {
+    name
+  }
+  styles {
+    name
+  }
+  audio {
+    url
+    durationMs
+  }
+}
+fragment SalonPoem on Poem {
+  id
+  slug
+  title
+  year {
+    from
+    to
+    circa
+  }
+  artists {
+    slug
+    name
+  }
+  texts {
+    text
+    language {
+      code
+    }
+  }
+}
+fragment SalonNovel on Novel {
+  id
+  slug
+  title
+  description
+  year {
+    from
+    to
+    circa
+  }
+  artists {
+    slug
+    name
+  }
+  books(language: "en") {
+    book {
+      slug
+      file {
+        format
+        status
+      }
+    }
+  }
+}`, {"fragmentName":"WorkTile"}) as unknown as TypedDocumentString<WorkTileFragment, unknown>;
+export const SavedWorksFragmentDoc = new TypedDocumentString(`
+    fragment SavedWorks on SavedWorkConnection {
+  edges {
+    node {
+      kind
+      id
+      item {
+        ...WorkTile
+      }
+    }
+  }
+  pageInfo {
+    hasNextPage
+  }
+}
+    fragment SalonPainting on Painting {
+  id
+  slug
+  name
+  medium
+  description
+  year {
+    from
+    to
+    circa
+  }
+  artists {
+    slug
+    name
+  }
+  image {
+    dominantColor
+    ratio
+    urls {
+      desktopThumb
+      image
+    }
+  }
+}
+fragment SalonTrack on MusicTrack {
+  id
+  slug
+  title
+  description
+  year {
+    from
+    to
+    circa
+  }
+  artists {
+    slug
+    name
+  }
+  genres {
+    name
+  }
+  styles {
+    name
+  }
+  audio {
+    url
+    durationMs
+  }
+}
+fragment SalonPoem on Poem {
+  id
+  slug
+  title
+  year {
+    from
+    to
+    circa
+  }
+  artists {
+    slug
+    name
+  }
+  texts {
+    text
+    language {
+      code
+    }
+  }
+}
+fragment SalonNovel on Novel {
+  id
+  slug
+  title
+  description
+  year {
+    from
+    to
+    circa
+  }
+  artists {
+    slug
+    name
+  }
+  books(language: "en") {
+    book {
+      slug
+      file {
+        format
+        status
+      }
+    }
+  }
+}
+fragment WorkTile on WorkItem {
+  __typename
+  ... on Painting {
+    ...SalonPainting
+  }
+  ... on MusicTrack {
+    ...SalonTrack
+  }
+  ... on Poem {
+    ...SalonPoem
+  }
+  ... on Novel {
+    ...SalonNovel
+    image {
+      dominantColor
+      ratio
+      urls {
+        desktopThumb
+        image
+      }
+    }
+  }
+  ... on Artist {
+    id
+    slug
+    name
+    birthYear
+    deathYear
+    images {
+      dominantColor
+      ratio
+      urls {
+        desktopThumb
+        image
+      }
+    }
+  }
+}`, {"fragmentName":"SavedWorks"}) as unknown as TypedDocumentString<SavedWorksFragment, unknown>;
 export const MeDocument = new TypedDocumentString(`
     query Me {
   me {
@@ -736,28 +1089,7 @@ export const SalonDocument = new TypedDocumentString(`
       ...SalonPoem
     }
     novel {
-      id
-      slug
-      title
-      description
-      year {
-        from
-        to
-        circa
-      }
-      artists {
-        slug
-        name
-      }
-      books(language: "en") {
-        book {
-          slug
-          file {
-            format
-            status
-          }
-        }
-      }
+      ...SalonNovel
     }
     dialogue {
       ...SalonPainting
@@ -847,7 +1179,187 @@ fragment SalonPoem on Poem {
       code
     }
   }
+}
+fragment SalonNovel on Novel {
+  id
+  slug
+  title
+  description
+  year {
+    from
+    to
+    circa
+  }
+  artists {
+    slug
+    name
+  }
+  books(language: "en") {
+    book {
+      slug
+      file {
+        format
+        status
+      }
+    }
+  }
 }`) as unknown as TypedDocumentString<SalonQuery, SalonQueryVariables>;
+export const YourSavedDocument = new TypedDocumentString(`
+    query YourSaved($kind: WorkKind, $first: Int!, $favorites: Boolean!) {
+  me {
+    favorites(kind: $kind, first: $first) @include(if: $favorites) {
+      ...SavedWorks
+    }
+    likes(kind: $kind, first: $first) @skip(if: $favorites) {
+      ...SavedWorks
+    }
+  }
+}
+    fragment SavedWorks on SavedWorkConnection {
+  edges {
+    node {
+      kind
+      id
+      item {
+        ...WorkTile
+      }
+    }
+  }
+  pageInfo {
+    hasNextPage
+  }
+}
+fragment SalonPainting on Painting {
+  id
+  slug
+  name
+  medium
+  description
+  year {
+    from
+    to
+    circa
+  }
+  artists {
+    slug
+    name
+  }
+  image {
+    dominantColor
+    ratio
+    urls {
+      desktopThumb
+      image
+    }
+  }
+}
+fragment SalonTrack on MusicTrack {
+  id
+  slug
+  title
+  description
+  year {
+    from
+    to
+    circa
+  }
+  artists {
+    slug
+    name
+  }
+  genres {
+    name
+  }
+  styles {
+    name
+  }
+  audio {
+    url
+    durationMs
+  }
+}
+fragment SalonPoem on Poem {
+  id
+  slug
+  title
+  year {
+    from
+    to
+    circa
+  }
+  artists {
+    slug
+    name
+  }
+  texts {
+    text
+    language {
+      code
+    }
+  }
+}
+fragment SalonNovel on Novel {
+  id
+  slug
+  title
+  description
+  year {
+    from
+    to
+    circa
+  }
+  artists {
+    slug
+    name
+  }
+  books(language: "en") {
+    book {
+      slug
+      file {
+        format
+        status
+      }
+    }
+  }
+}
+fragment WorkTile on WorkItem {
+  __typename
+  ... on Painting {
+    ...SalonPainting
+  }
+  ... on MusicTrack {
+    ...SalonTrack
+  }
+  ... on Poem {
+    ...SalonPoem
+  }
+  ... on Novel {
+    ...SalonNovel
+    image {
+      dominantColor
+      ratio
+      urls {
+        desktopThumb
+        image
+      }
+    }
+  }
+  ... on Artist {
+    id
+    slug
+    name
+    birthYear
+    deathYear
+    images {
+      dominantColor
+      ratio
+      urls {
+        desktopThumb
+        image
+      }
+    }
+  }
+}`) as unknown as TypedDocumentString<YourSavedQuery, YourSavedQueryVariables>;
 export const WorkStatesDocument = new TypedDocumentString(`
     query WorkStates($items: [WorkRefInput!]!) {
   me {

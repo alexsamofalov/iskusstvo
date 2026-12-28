@@ -1,6 +1,6 @@
 import { graphql } from "@/gql";
 
-/** The fields every card shows of a painting, a track and a poem. */
+/** The fields every card shows of a painting, a track, a poem and a novel. */
 export const SalonPaintingFragment = graphql(`
   fragment SalonPainting on Painting {
     id
@@ -74,6 +74,75 @@ export const SalonPoemFragment = graphql(`
       text
       language {
         code
+      }
+    }
+  }
+`);
+
+export const SalonNovelFragment = graphql(`
+  fragment SalonNovel on Novel {
+    id
+    slug
+    title
+    description
+    year {
+      from
+      to
+      circa
+    }
+    artists {
+      slug
+      name
+    }
+    books(language: "en") {
+      book {
+        slug
+        file {
+          format
+          status
+        }
+      }
+    }
+  }
+`);
+
+/** Any work in a grid: something a member saved, liked or put in a gallery. */
+export const WorkTileFragment = graphql(`
+  fragment WorkTile on WorkItem {
+    __typename
+    ... on Painting {
+      ...SalonPainting
+    }
+    ... on MusicTrack {
+      ...SalonTrack
+    }
+    ... on Poem {
+      ...SalonPoem
+    }
+    ... on Novel {
+      ...SalonNovel
+      image {
+        dominantColor
+        ratio
+        urls {
+          desktopThumb
+          image
+        }
+      }
+    }
+    ... on Artist {
+      id
+      slug
+      name
+      birthYear
+      deathYear
+      images {
+        dominantColor
+        ratio
+        urls {
+          desktopThumb
+          image
+        }
       }
     }
   }
