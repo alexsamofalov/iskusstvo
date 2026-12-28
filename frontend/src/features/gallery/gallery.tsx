@@ -6,6 +6,7 @@ import type { SalonPaintingFragment } from "@/gql/graphql";
 import { centuryTerms, formatCentury, parseCentury } from "@/lib/filters";
 import { byline } from "@/lib/format";
 import { getGallery, PAGE_SIZE } from "./gallery.data";
+import { GallerySlideshow } from "./gallery-slideshow";
 import { GalleryWall } from "./gallery-wall";
 import { filterOf, href, type Choice } from "./links";
 
@@ -81,6 +82,14 @@ export async function Gallery(choice: Choice) {
               </>
             )}
           </p>
+          {gallery.paintings.length > 0 && (
+            <GallerySlideshow
+              choice={choice}
+              first={gallery.paintings}
+              next={choice.page < last ? choice.page + 1 : null}
+              className="mt-5 inline-flex h-11 items-center gap-2 rounded-full border border-ink px-5 text-sm font-medium hover:bg-ink hover:text-surface"
+            />
+          )}
         </div>
         <div className="flex flex-col gap-3">
           <FilterChips label="Mood" terms={gallery.moods} current={choice.mood} link={(mood) => href(choice, { mood })} />

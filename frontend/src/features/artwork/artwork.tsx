@@ -11,6 +11,7 @@ import { SaveToCollectionButton } from "@/features/collections/collections-dialo
 import { byline, formatYears, lifeYears } from "@/lib/format";
 import { getPainting, getRelated, RELATED_PAGE } from "./artwork.data";
 import { PairsWellWith } from "./pairs-well-with";
+import { PaintingSlideshow } from "./painting-slideshow";
 import { RelatedWall } from "./related-wall";
 
 /** Quiet controls under the picture: text until hovered, never a block of colour. */
@@ -87,6 +88,7 @@ export async function Artwork({ slug }: { slug: string }) {
           </SaveToCollectionButton>
           <SaveButton work={work} noun="painting" iconSize={17} className={QUIET} />
           <ShareButton title={painting.name} path={path} className={QUIET} />
+          <PaintingSlideshow painting={painting} className={QUIET} />
           <a href="#about" className={`${QUIET} max-sm:hidden`}>
             About it ↓
           </a>
