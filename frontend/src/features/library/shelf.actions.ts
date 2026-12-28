@@ -2,6 +2,7 @@
 
 import type { SalonPoemFragment, ShelfNovelFragment } from "@/gql/graphql";
 import { parseCentury, parseSlug } from "@/lib/filters";
+import { lengthSlug, parseLength } from "@/lib/reading-length";
 import type { ShelfFilter } from "./links";
 import { getShelf, SHELF_PAGE } from "./shelf.data";
 
@@ -19,6 +20,7 @@ async function more(kind: "NOVEL" | "POEM", filter: ShelfFilter, page: number) {
       mood: parseSlug(f.mood),
       country: parseSlug(f.country),
       century: f.century === undefined ? undefined : parseCentury(String(f.century)),
+      length: typeof f.length === "string" ? parseLength(lengthSlug(f.length)) : undefined,
     },
     page,
   ).catch(() => null);

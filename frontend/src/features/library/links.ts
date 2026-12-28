@@ -1,8 +1,13 @@
+import type { ReadingLength } from "@/gql/graphql";
+import { lengthSlug } from "@/lib/reading-length";
+
 /** Which books or poems a shelf shows. */
 export interface ShelfFilter {
   mood?: string;
   country?: string;
   century?: number;
+  /** How long a novel takes to read; poems have none. */
+  length?: ReadingLength;
 }
 
 export type ShelfPath = "/books" | "/poems";
@@ -22,6 +27,7 @@ export function shelfHref(
   if (next.mood) params.set("mood", next.mood);
   if (next.country) params.set("country", next.country);
   if (next.century !== undefined) params.set("century", String(next.century));
+  if (next.length) params.set("length", lengthSlug(next.length));
   if (page > 1) params.set("page", String(page));
   return params.size ? `${path}?${params}` : path;
 }

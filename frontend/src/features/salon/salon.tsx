@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { AccountButton } from "@/components/accounts";
 import { ParamSelect } from "@/components/param-select";
+import type { ReadingLength } from "@/gql/graphql";
 import { formatDay } from "@/lib/format";
+import { LENGTHS, lengthSlug } from "@/lib/reading-length";
 import { DialogueCard } from "./dialogue-card";
 import { KINDS, shows, type Kind } from "./kinds";
 import { MusicCard } from "./music-card";
@@ -12,8 +14,17 @@ import { getSalon } from "./salon.data";
 import { SetCard } from "./set-card";
 
 /** Today's salon: the header with its filters, then the cards, numbered as they appear. */
-export async function Salon({ kind, mood }: { kind: Kind; mood: string | undefined }) {
-  const { salon, moods } = await getSalon(mood);
+export async function Salon({
+  kind,
+  mood,
+  length,
+}: {
+  kind: Kind;
+  mood: string | undefined;
+  /** The novel as long to read as this. */
+  length?: ReadingLength;
+}) {
+  const { salon, moods } = await getSalon(mood, length);
   let n = 0;
   const cards = [
     shows(kind, "painting") && salon.painting && (
@@ -37,6 +48,7 @@ export async function Salon({ kind, mood }: { kind: Kind; mood: string | undefin
     const params = new URLSearchParams();
     if (k) params.set("show", k);
     if (mood) params.set("mood", mood);
+    if (length) params.set("length", lengthSlug(length));
     return params.size ? `/?${params}` : "/";
   };
   return (
@@ -76,13 +88,19 @@ export async function Salon({ kind, mood }: { kind: Kind; mood: string | undefin
             options={moods.map((m) => ({ value: m.slug, name: m.name }))}
             value={mood}
           />
+          <ParamSelect
+            label="Read"
+            param="length"
+            options={LENGTHS.map((l) => ({ value: l.slug, name: l.name }))}
+            value={length && lengthSlug(length)}
+          />
         </div>
       </header>
       {cards.length ? (
         cards
       ) : (
         <p className="py-24 text-center font-display text-[28px] italic text-muted">
-          Nothing in this mood today. Try another.
+          Nothing for this choice today. Try another.
         </p>
       )}
       <div className="flex flex-col items-center gap-3.5 border-t border-line pt-6 text-center">

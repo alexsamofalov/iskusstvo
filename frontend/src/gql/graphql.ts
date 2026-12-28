@@ -32,6 +32,14 @@ export type DocumentStatus =
   | 'PROCESSING'
   | 'READY';
 
+/** How long a novel takes to read, by its words: up to 10 minutes, 30, an hour, three hours, or longer */
+export type ReadingLength =
+  | 'AN_HOUR'
+  | 'HALF_AN_HOUR'
+  | 'LONGER'
+  | 'TEN_MINUTES'
+  | 'THREE_HOURS';
+
 export type ReadingPlaceInput = {
   at: number;
   bookId: string | number;
@@ -261,6 +269,7 @@ export type CollectionCardFragment = { id: string, type: CollectionType, name: s
 
 export type ForYouQueryVariables = Exact<{
   after?: string | null | undefined;
+  length?: ReadingLength | null | undefined;
 }>;
 
 
@@ -289,12 +298,13 @@ export type ShelfQueryVariables = Exact<{
   mood?: string | null | undefined;
   country?: string | null | undefined;
   century?: number | null | undefined;
+  length?: ReadingLength | null | undefined;
   first: number;
   offset: number;
 }>;
 
 
-export type ShelfQuery = { shelf: { total: number, moods: Array<{ works: number, term: { slug: string, name: string } }>, countries: Array<{ works: number, term: { slug: string, name: string } }>, centuries: Array<{ century: number, works: number }>, novels: Array<{ slug: string, title: string, year: { from: number, to: number, circa: boolean } | null, artists: Array<{ name: string }>, image: { dominantColor: string | null, ratio: number | null, urls: { desktopThumb: string | null } } | null, books: Array<{ book: { slug: string, file: { format: DocumentFormat | null, status: DocumentStatus } | null } }> }>, poems: Array<{ id: string, slug: string, title: string, year: { from: number, to: number, circa: boolean } | null, artists: Array<{ slug: string, name: string }>, texts: Array<{ text: string, language: { code: string } }> }> } };
+export type ShelfQuery = { shelf: { total: number, moods: Array<{ works: number, term: { slug: string, name: string } }>, countries: Array<{ works: number, term: { slug: string, name: string } }>, centuries: Array<{ century: number, works: number }>, lengths: Array<{ length: ReadingLength, works: number }>, novels: Array<{ slug: string, title: string, year: { from: number, to: number, circa: boolean } | null, artists: Array<{ name: string }>, image: { dominantColor: string | null, ratio: number | null, urls: { desktopThumb: string | null } } | null, books: Array<{ book: { slug: string, file: { format: DocumentFormat | null, status: DocumentStatus } | null } }> }>, poems: Array<{ id: string, slug: string, title: string, year: { from: number, to: number, circa: boolean } | null, artists: Array<{ slug: string, name: string }>, texts: Array<{ text: string, language: { code: string } }> }> } };
 
 export type ShelfNovelFragment = { slug: string, title: string, year: { from: number, to: number, circa: boolean } | null, artists: Array<{ name: string }>, image: { dominantColor: string | null, ratio: number | null, urls: { desktopThumb: string | null } } | null, books: Array<{ book: { slug: string, file: { format: DocumentFormat | null, status: DocumentStatus } | null } }> };
 
@@ -367,6 +377,7 @@ export type YourReadingQuery = { me: { reading: Array<{ bookId: string, progress
 
 export type SalonQueryVariables = Exact<{
   mood?: string | null | undefined;
+  length?: ReadingLength | null | undefined;
 }>;
 
 
@@ -1781,8 +1792,8 @@ export const MyCollectionsDocument = new TypedDocumentString(`
   }
 }`) as unknown as TypedDocumentString<MyCollectionsQuery, MyCollectionsQueryVariables>;
 export const ForYouDocument = new TypedDocumentString(`
-    query ForYou($after: String) {
-  forYou(after: $after) {
+    query ForYou($after: String, $length: ReadingLength) {
+  forYou(after: $after, length: $length) {
     personal
     next
     items {
@@ -1995,12 +2006,13 @@ export const GalleryDocument = new TypedDocumentString(`
   }
 }`) as unknown as TypedDocumentString<GalleryQuery, GalleryQueryVariables>;
 export const ShelfDocument = new TypedDocumentString(`
-    query Shelf($kind: WorkKind!, $mood: String, $country: String, $century: Int, $first: Int!, $offset: Int!) {
+    query Shelf($kind: WorkKind!, $mood: String, $country: String, $century: Int, $length: ReadingLength, $first: Int!, $offset: Int!) {
   shelf(
     kind: $kind
     mood: $mood
     country: $country
     century: $century
+    length: $length
     first: $first
     offset: $offset
   ) {
@@ -2021,6 +2033,10 @@ export const ShelfDocument = new TypedDocumentString(`
     }
     centuries {
       century
+      works
+    }
+    lengths {
+      length
       works
     }
     novels {
@@ -2306,8 +2322,8 @@ export const YourReadingDocument = new TypedDocumentString(`
 }
     `) as unknown as TypedDocumentString<YourReadingQuery, YourReadingQueryVariables>;
 export const SalonDocument = new TypedDocumentString(`
-    query Salon($mood: String) {
-  salon(mood: $mood) {
+    query Salon($mood: String, $length: ReadingLength) {
+  salon(mood: $mood, length: $length) {
     date
     mood {
       slug

@@ -1,8 +1,10 @@
 "use client";
 
+import { useCallback } from "react";
 import { InfiniteEnd, useInfinite } from "@/components/infinite";
 import { LikeButton } from "@/components/work-state";
 import { tileQueue, WorkTile } from "@/features/collections/work-tile";
+import type { ReadingLength } from "@/gql/graphql";
 import { moreForYou } from "./for-you.actions";
 import type { FeedWork } from "./for-you.data";
 
@@ -23,8 +25,18 @@ const workKey = (w: FeedWork) => `${w.kind}:${w.id}`;
  * The works of the feed, and more as the reader nears the end. A work already shown is not shown
  * again (a like between two pages can reorder what comes next).
  */
-export function ForYouFeed({ first, next }: { first: FeedWork[]; next: string | null }) {
-  const feed = useInfinite({ first, next, load: moreForYou, key: workKey });
+export function ForYouFeed({
+  first,
+  next,
+  length,
+}: {
+  first: FeedWork[];
+  next: string | null;
+  /** Its novels as long to read as this. */
+  length?: ReadingLength;
+}) {
+  const load = useCallback((after: string) => moreForYou(after, length), [length]);
+  const feed = useInfinite({ first, next, load, key: workKey });
   const queue = tileQueue(feed.items.map((w) => w.item));
   return (
     <>
