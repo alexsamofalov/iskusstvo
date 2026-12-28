@@ -42,11 +42,12 @@ export const SHOWN = {
     credits: sql.raw('novel_artists'),
     moods: sql.raw('novel_moods'),
     owner: sql.raw('novel_id'),
-    // Read in the app: one of its books must have a ready epub.
+    // Read in the app: one of its books (not withdrawn) must have a ready epub.
     ready: sql`EXISTS (
       SELECT 1 FROM book_novels bn JOIN books b ON b.id = bn.book_id
       JOIN document_uploads d ON d.id = b.document_id
-      WHERE bn.novel_id = w.id AND d.status = 'ready' AND d.format = 'epub')`,
+      WHERE bn.novel_id = w.id AND d.status = 'ready' AND d.format = 'epub'
+        AND b.withdrawn_reason IS NULL)`,
   },
 } as const;
 

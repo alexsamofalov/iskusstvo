@@ -6,6 +6,7 @@ import {
   eq,
   gt,
   inArray,
+  isNull,
   lt,
   sql,
   type SQL,
@@ -67,6 +68,9 @@ export interface PageRangeProblem {
   pageCount: number;
 }
 
+/** Books on the site: not withdrawn. */
+const shown = isNull(books.withdrawnReason);
+
 /**
  * Read side of books. A book is in one language and keeps its texts as printed, so its rows
  * need no locale; the works it contains are localized by LiteratureRepository.worksById.
@@ -79,7 +83,7 @@ export class BooksRepository {
     const [row] = await this.db
       .select()
       .from(books)
-      .where(eq(books.slug, slug));
+      .where(and(eq(books.slug, slug), shown));
     return row;
   }
 
@@ -102,6 +106,7 @@ export class BooksRepository {
       );
     };
     const conditions: (SQL | undefined)[] = [
+      shown,
       after ? lt(books.id, after) : undefined,
       filter.language === undefined
         ? undefined
@@ -173,6 +178,7 @@ export class BooksRepository {
       .where(
         and(
           inArray(contents.workId, [...workIds]),
+          shown,
           language === undefined ? undefined : eq(books.languageCode, language),
         ),
       )

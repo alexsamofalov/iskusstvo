@@ -232,6 +232,13 @@
       "when": 1798420223377,
       "tag": "0032_reading_progress",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1798488786142,
+      "tag": "0033_books_withdrawn",
+      "breakpoints": true
     }
   ]
 }

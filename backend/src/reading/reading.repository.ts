@@ -30,7 +30,7 @@ export class ReadingRepository {
     const [row] = await this.db
       .select({ id: books.id })
       .from(books)
-      .where(eq(books.id, bookId));
+      .where(and(eq(books.id, bookId), isNull(books.withdrawnReason)));
     return Boolean(row);
   }
 
@@ -42,7 +42,13 @@ export class ReadingRepository {
       .select({ progress: t, book: books })
       .from(t)
       .innerJoin(books, eq(books.id, t.bookId))
-      .where(and(eq(t.userId, userId), eq(t.bookId, bookId)));
+      .where(
+        and(
+          eq(t.userId, userId),
+          eq(t.bookId, bookId),
+          isNull(books.withdrawnReason),
+        ),
+      );
     return row;
   }
 
@@ -114,6 +120,7 @@ export class ReadingRepository {
       .where(
         and(
           eq(t.userId, userId),
+          isNull(books.withdrawnReason),
           finished ? isNotNull(t.finishedAt) : isNull(t.finishedAt),
         ),
       )

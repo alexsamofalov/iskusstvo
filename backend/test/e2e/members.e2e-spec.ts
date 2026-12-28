@@ -863,6 +863,27 @@ describe('Members (GraphQL, real services)', () => {
       });
     });
 
+    it('hides a withdrawn book, and its place, until it comes back', async () => {
+      await save({ chapter: 1, at: 0, progress: 0.2 });
+      const withdraw = (reason: string | null) =>
+        getDb(app)
+          .update(books)
+          .set({ withdrawnReason: reason })
+          .where(eq(books.id, book));
+      await withdraw('A contents page only');
+      try {
+        expect(await slugs('READING')).not.toContain('dutch-epub');
+        expect((await gql(GET, { bookId: book }, boris)).data).toEqual({
+          readingProgress: null,
+        });
+        const refused = await save({ chapter: 2, at: 0, progress: 0.3 });
+        expect(refused.errors?.[0]?.extensions?.code).toBe('NOT_FOUND');
+      } finally {
+        await withdraw(null);
+      }
+      expect(await slugs('READING')).toContain('dutch-epub');
+    });
+
     it('forgets the places in a book deleted from the catalog', async () => {
       await getDb(app).delete(books).where(eq(books.id, other));
       expect(
