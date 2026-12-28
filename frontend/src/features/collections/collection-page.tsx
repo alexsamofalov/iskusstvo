@@ -12,7 +12,8 @@ import { playerTrack } from "@/features/salon/tracks";
 import { byline, formatYears, timeAgo } from "@/lib/format";
 import { CollectionLike, ItemTools, OwnerActions } from "./collection-tools";
 import { getCollection, type CollectionView } from "./collections.data";
-import { tileQueue, workTitle, WorkTile } from "./work-tile";
+import { GalleryWorks } from "./gallery-works";
+import { GALLERY_PAGE } from "./limits";
 
 type Item = CollectionView["items"][number];
 
@@ -231,18 +232,21 @@ export async function PlaylistPage({ id }: { id: string }) {
 
 /** A member's gallery, as the design's "Public gallery" page. The owner also edits it here. */
 export async function GalleryPage({ id, tab }: { id: string; tab: GalleryTab }) {
-  const [gallery, account] = await Promise.all([getCollection(id), getAccount()]);
+  const kinds = GALLERY_TABS.find((t) => t.slug === tab)!.kinds as readonly string[] | null;
+  const [gallery, account] = await Promise.all([
+    getCollection(id, GALLERY_PAGE, kinds?.join(",") ?? ""),
+    getAccount(),
+  ]);
   if (!gallery) notFound();
   if (gallery.type !== "GALLERY") redirect(`/playlists/${gallery.id}`);
   const path = `/galleries/${gallery.id}`;
-  const kinds = GALLERY_TABS.find((t) => t.slug === tab)!.kinds as readonly string[] | null;
-  const shown = kinds ? gallery.items.filter((i) => kinds.includes(i.kind)) : gallery.items;
-  const queue = tileQueue(shown.map((i) => i.item));
   const count = (k: readonly string[] | null) =>
-    k ? gallery.items.filter((i) => k.includes(i.kind)).length : gallery.items.length;
+    k
+      ? gallery.kindCounts.filter((c) => k.includes(c.kind)).reduce((n, c) => n + c.count, 0)
+      : gallery.itemCount;
   return (
     <article className="flex flex-col gap-10">
-      <Cover items={gallery.items} />
+      <Cover items={gallery.cover} />
       <CollectionHeader
         collection={gallery}
         signedIn={!!account}
@@ -266,7 +270,7 @@ export async function GalleryPage({ id, tab }: { id: string; tab: GalleryTab }) 
           );
         })}
       </nav>
-      {shown.length === 0 ? (
+      {gallery.items.length === 0 ? (
         <div className="rounded-lg border border-dashed border-line-strong px-8 py-16 text-center">
           <p className="font-display text-[28px] font-medium">Nothing here yet</p>
           <p className="mx-auto mt-3 max-w-[440px] text-[15px] leading-relaxed text-muted">
@@ -276,36 +280,25 @@ export async function GalleryPage({ id, tab }: { id: string; tab: GalleryTab }) 
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(min(240px,100%),1fr))] gap-x-7 gap-y-10">
-          {shown.map((i) => (
-            <WorkTile
-              key={`${i.kind}:${i.id}`}
-              item={i.item}
-              queue={queue}
-              footer={
-                gallery.mine && (
-                  <ItemTools
-                    id={gallery.id}
-                    work={{ kind: i.kind, id: i.id }}
-                    position={i.position}
-                    last={i.position === gallery.items.length - 1}
-                    title={workTitle(i.item)}
-                  />
-                )
-              }
-            />
-          ))}
-        </div>
+        <GalleryWorks
+          key={tab}
+          id={gallery.id}
+          kinds={kinds}
+          first={gallery.items}
+          total={count(kinds)}
+          version={`${gallery.updatedAt}`}
+          owner={gallery.mine ? { count: gallery.itemCount } : null}
+        />
       )}
     </article>
   );
 }
 
 /** The page's title, preview picture and whether search engines may list it. */
-export async function collectionMetadata(id: string) {
-  const c = await getCollection(id);
+export async function collectionMetadata(id: string, first?: number) {
+  const c = await getCollection(id, first);
   if (!c) return null;
-  const cover = coverImages(c.items)[0]?.image?.urls;
+  const cover = coverImages(c.cover)[0]?.image?.urls;
   const kind = c.type === "PLAYLIST" ? "playlist" : "gallery";
   return {
     title: c.name,

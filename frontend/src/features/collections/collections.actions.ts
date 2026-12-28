@@ -1,9 +1,11 @@
 "use server";
 
 import { graphql } from "@/gql";
-import type { CollectionType, Visibility, WorkKind } from "@/gql/graphql";
+import type { CollectionEntryFragment, CollectionType, Visibility, WorkKind } from "@/gql/graphql";
 import { gqlWith } from "@/lib/api";
 import { visitorHeaders } from "@/lib/session";
+import { getCollectionItems } from "./collections.data";
+import { ALL_ITEMS } from "./limits";
 
 export interface Ref {
   kind: WorkKind;
@@ -305,4 +307,34 @@ export async function likeCollection(
       ? (await api(LikeCollectionMutation, { id: id(collectionId) })).likeCollection
       : (await api(UnlikeCollectionMutation, { id: id(collectionId) })).unlikeCollection,
   );
+}
+
+const LISTED_KINDS = ["PAINTING", "TRACK", "POEM", "NOVEL"] as const;
+
+/**
+ * Works of a gallery for the browser as it scrolls, or to show again after an edit: `first` after
+ * skipping `offset`, of the kinds given (all when null). Null when they can't be had.
+ */
+export async function galleryItems(
+  id: string,
+  kinds: readonly string[] | null,
+  offset: number,
+  first: number,
+): Promise<CollectionEntryFragment[] | null> {
+  const sane =
+    typeof id === "string" &&
+    UUID.test(id) &&
+    Number.isInteger(offset) &&
+    Number.isInteger(first) &&
+    offset >= 0 &&
+    first >= 1 &&
+    offset + first <= ALL_ITEMS &&
+    (kinds === null ||
+      (Array.isArray(kinds) && kinds.every((k) => (LISTED_KINDS as readonly unknown[]).includes(k))));
+  if (!sane) return null;
+  try {
+    return await getCollectionItems(id, kinds as WorkKind[] | null, first, offset);
+  } catch {
+    return null;
+  }
 }

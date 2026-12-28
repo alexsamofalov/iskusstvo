@@ -62,7 +62,14 @@ export function useInfinite<T, C>({
     return () => watcher.disconnect();
   }, [next, state, more]);
 
-  return { pages, items: pages.flat(), next, state, more, end };
+  /** Starts the list again from these items (what's shown changed elsewhere). */
+  const reset = useCallback((items: T[], cursor: C | null) => {
+    setPages([items]);
+    setNext(cursor);
+    setState("idle");
+  }, []);
+
+  return { pages, items: pages.flat(), next, state, more, reset, end };
 }
 
 /**
