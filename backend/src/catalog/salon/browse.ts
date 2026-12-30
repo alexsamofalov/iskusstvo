@@ -4,11 +4,33 @@ import type { Term } from '../shared/catalog.types.js';
 import { badInput } from '../shared/graphql/catalog.args.js';
 import { SHOWN, type SalonKind } from './shown.js';
 
+/** How long a novel takes to read: up to some minutes, or longer than the longest of those. */
+export enum ReadingLength {
+  TEN_MINUTES = 'TEN_MINUTES',
+  HALF_AN_HOUR = 'HALF_AN_HOUR',
+  AN_HOUR = 'AN_HOUR',
+  THREE_HOURS = 'THREE_HOURS',
+  LONGER = 'LONGER',
+}
+
+/** The minutes each length goes up to; LONGER is anything past the last. */
+export const LENGTH_MINUTES: Record<
+  Exclude<ReadingLength, 'LONGER'>,
+  number
+> = {
+  TEN_MINUTES: 10,
+  HALF_AN_HOUR: 30,
+  AN_HOUR: 60,
+  THREE_HOURS: 180,
+};
+
 /** Where a work comes from and when: its lead artist's country (a slug), and its century. */
 export interface WorkFilter {
   country?: string;
   /** 19 for the 19th century (1801–1900); -5 for the 5th century BCE. */
   century?: number;
+  /** How long a novel takes to read; other kinds ignore it. */
+  length?: ReadingLength;
 }
 
 export interface Facets {
@@ -26,7 +48,8 @@ const CENTURIES = { min: -40, max: 21 };
 export function workFilter(
   country: string | null | undefined,
   century: number | null | undefined,
-) {
+  length?: ReadingLength | null,
+): WorkFilter {
   if (country != null && !SLUG.test(country)) badInput('No such country');
   if (
     century != null &&
@@ -35,7 +58,11 @@ export function workFilter(
     badInput(
       `century must be from ${CENTURIES.min} to ${CENTURIES.max}, and not 0`,
     );
-  return { country: country ?? undefined, century: century ?? undefined };
+  return {
+    country: country ?? undefined,
+    century: century ?? undefined,
+    length: length ?? undefined,
+  };
 }
 
 /** The work's (as `w`) lead artist: credited first, at position 0 (a few have two there). */
@@ -89,7 +116,56 @@ function byCentury(kind: SalonKind, century: number | undefined): SQL {
 
 /** The works (as `w`) of the kind from the country and century given. */
 export function filterWorks(kind: SalonKind, filter: WorkFilter): SQL {
-  return sql`${byCountry(kind, filter.country)} AND ${byCentury(kind, filter.century)}`;
+  const length = kind === 'novel' ? byLength(filter.length) : sql`TRUE`;
+  return sql`${byCountry(kind, filter.country)} AND ${byCentury(kind, filter.century)} AND ${length}`;
+}
+
+/**
+ * Fewer minutes than this is a stub, not a novel: a contents or title page that some sources
+ * (Wikisource above all) give as the whole book. It doesn't count towards a length.
+ */
+export const STUB_MINUTES = 8;
+
+/**
+ * A novel's (as `w`) reading time in minutes: its fullest ready epub's, by its words (an edition
+ * can be a stub, the other the whole text). Null while no book's words are counted.
+ */
+export const novelMinutes = sql`(SELECT max(b.reading_minutes) FROM book_novels bn
+  JOIN books b ON b.id = bn.book_id JOIN document_uploads d ON d.id = b.document_id
+  WHERE bn.novel_id = w.id AND d.status = 'ready' AND d.format = 'epub'
+    AND b.reading_minutes >= ${STUB_MINUTES})`;
+
+/** The novels (as `w`) that take as long as `length` to read. */
+export function byLength(length: ReadingLength | undefined): SQL {
+  if (length === undefined) return sql`TRUE`;
+  return length === ReadingLength.LONGER
+    ? sql`${novelMinutes} > ${LENGTH_MINUTES.THREE_HOURS}`
+    : sql`${novelMinutes} <= ${LENGTH_MINUTES[length]}`;
+}
+
+/**
+ * How many novels `where` matches of each length, within the other filters: each length counts
+ * every novel up to it ("an hour" includes "ten minutes"), LONGER the rest.
+ */
+export async function lengthFacet(
+  db: Database,
+  where: SQL,
+  filter: WorkFilter,
+): Promise<{ length: ReadingLength; works: number }[]> {
+  const counts = Object.entries(LENGTH_MINUTES).map(
+    ([name, max]) =>
+      sql`count(*) FILTER (WHERE m <= ${max})::int AS ${sql.raw(`"${name}"`)}`,
+  );
+  const rows = await db.execute<Record<string, number>>(sql`
+    SELECT ${sql.join(counts, sql`, `)},
+      count(*) FILTER (WHERE m > ${LENGTH_MINUTES.THREE_HOURS})::int AS "LONGER"
+    FROM (SELECT ${novelMinutes} AS m FROM novels w
+      WHERE ${where} AND ${filterWorks('novel', { ...filter, length: undefined })}) x`);
+  const row = rows.rows[0] ?? {};
+  return Object.values(ReadingLength).map((length) => ({
+    length,
+    works: Number(row[length] ?? 0),
+  }));
 }
 
 /**

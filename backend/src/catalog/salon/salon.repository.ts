@@ -2,7 +2,15 @@ import { Inject, Injectable } from '@nestjs/common';
 import { sql, type SQL } from 'drizzle-orm';
 import { DRIZZLE, type Database } from '../../db/db.module.js';
 import type { Term } from '../shared/catalog.types.js';
-import { facets, filterWorks, type Facets, type WorkFilter } from './browse.js';
+import {
+  byLength,
+  facets,
+  filterWorks,
+  lengthFacet,
+  type Facets,
+  type ReadingLength,
+  type WorkFilter,
+} from './browse.js';
 import { SHOWN as KINDS, type SalonKind } from './shown.js';
 
 export type { SalonKind } from './shown.js';
@@ -29,6 +37,8 @@ export interface Listening extends Facets {
 }
 
 export interface Shelf extends Facets {
+  /** Novels of each reading length within the other choices; none on a shelf of poems. */
+  lengths: { length: ReadingLength; works: number }[];
   /** The moods there are works in, within the country and century, most first. */
   moods: (Term & { works: number })[];
   works: string[];
@@ -58,11 +68,23 @@ export interface Pairing {
 export class SalonRepository {
   constructor(@Inject(DRIZZLE) private readonly db: Database) {}
 
-  async picks(seed: string, mood?: string): Promise<SalonPicks> {
+  /** The day's picks, in the mood given; the novel (only) as long to read as `length`. */
+  async picks(
+    seed: string,
+    mood?: string,
+    length?: ReadingLength,
+  ): Promise<SalonPicks> {
     const [painting] = await this.pick('painting', seed, mood, 1);
     const [track] = await this.pick('track', seed, mood, 1);
     const [poem] = await this.pick('poem', seed, mood, 1);
-    const [novel] = await this.pick('novel', seed, mood, 1);
+    const [novel] = await this.pick(
+      'novel',
+      seed,
+      mood,
+      1,
+      [],
+      byLength(length),
+    );
     const theme = mood ? await this.mood(mood) : await this.moodOfTheDay(seed);
     const exclude = [painting, track, poem].filter(
       (s): s is string => s !== undefined,
@@ -179,7 +201,8 @@ export class SalonRepository {
   ): Promise<Shelf> {
     const k = KINDS[kind];
     const where = sql`${this.readyIn(kind, filter.mood)} AND ${filterWorks(kind, filter)}`;
-    const [rows, total, moods, facet] = await Promise.all([
+    const length = kind === 'novel' ? byLength(filter.length) : sql`TRUE`;
+    const [rows, total, moods, facet, lengths] = await Promise.all([
       this.db.execute<{ slug: string }>(
         sql`SELECT w.slug FROM ${k.table} w WHERE ${where}
           ORDER BY w.slug LIMIT ${first} OFFSET ${offset}`,
@@ -192,13 +215,22 @@ export class SalonRepository {
         JOIN ${k.moods} l ON l.${k.owner} = w.id JOIN moods m ON m.id = l.mood_id
         WHERE ${this.readyIn(kind, undefined)} AND ${filterWorks(kind, filter)}
         GROUP BY m.slug, m.names ORDER BY works DESC, m.slug LIMIT 12`),
-      facets(this.db, kind, this.readyIn(kind, filter.mood), filter),
+      facets(
+        this.db,
+        kind,
+        sql`${this.readyIn(kind, filter.mood)} AND ${length}`,
+        filter,
+      ),
+      kind === 'novel'
+        ? lengthFacet(this.db, this.readyIn(kind, filter.mood), filter)
+        : Promise.resolve([]),
     ]);
     return {
       works: rows.rows.map((r) => r.slug),
       total: total.rows[0]?.n ?? 0,
       moods: moods.rows,
       ...facet,
+      lengths,
     };
   }
 
@@ -300,9 +332,10 @@ export class SalonRepository {
     mood: string | undefined,
     n: number,
     exclude: string[] = [],
+    where: SQL = sql`TRUE`,
   ): Promise<string[]> {
     const k = KINDS[kind];
-    const conditions: SQL[] = [this.readyIn(kind, mood)];
+    const conditions: SQL[] = [this.readyIn(kind, mood), where];
     if (exclude.length)
       conditions.push(
         sql`w.slug NOT IN (${sql.join(

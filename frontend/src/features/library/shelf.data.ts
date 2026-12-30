@@ -13,6 +13,7 @@ const ShelfQuery = graphql(`
     $mood: String
     $country: String
     $century: Int
+    $length: ReadingLength
     $first: Int!
     $offset: Int!
   ) {
@@ -21,6 +22,7 @@ const ShelfQuery = graphql(`
       mood: $mood
       country: $country
       century: $century
+      length: $length
       first: $first
       offset: $offset
     ) {
@@ -41,6 +43,10 @@ const ShelfQuery = graphql(`
       }
       centuries {
         century
+        works
+      }
+      lengths {
+        length
         works
       }
       novels {
@@ -82,7 +88,7 @@ const ShelfQuery = graphql(`
   }
 `);
 
-/** A page of novels or poems, by mood, country and century, alphabetically. */
+/** A page of novels or poems, by mood, country, century and (novels) length, alphabetically. */
 export async function getShelf(kind: "NOVEL" | "POEM", filter: ShelfFilter, page: number) {
   "use cache";
   cacheLife("hours");
@@ -92,6 +98,7 @@ export async function getShelf(kind: "NOVEL" | "POEM", filter: ShelfFilter, page
       mood: filter.mood ?? null,
       country: filter.country ?? null,
       century: filter.century ?? null,
+      length: kind === "NOVEL" ? (filter.length ?? null) : null,
       first: SHELF_PAGE,
       offset: (page - 1) * SHELF_PAGE,
     })

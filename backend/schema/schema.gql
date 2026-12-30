@@ -642,6 +642,16 @@ type Language {
   name: String!
 }
 
+"""A reading length, with how many novels the choice has up to it"""
+type LengthCount {
+  length: ReadingLength!
+
+  """
+  Up to this length (an hour counts the half-hour ones too); LONGER: the rest
+  """
+  works: Int!
+}
+
 """
 Music ready to play (audio, a real title, a text about it), and the composers and moods to choose it by
 """
@@ -1147,6 +1157,9 @@ type Query {
   forYou(
     after: String
 
+    """Only novels as long to read as this"""
+    length: ReadingLength
+
     """ISO 639-1 code for names and texts; English is the fallback"""
     locale: String! = "en"
   ): ForYouPage!
@@ -1329,6 +1342,9 @@ type Query {
     """YYYY-MM-DD; today (UTC) when left out"""
     date: String
 
+    """Novels as long to read as this"""
+    length: ReadingLength
+
     """ISO 639-1 code for names and texts; English is the fallback"""
     locale: String! = "en"
 
@@ -1349,6 +1365,9 @@ type Query {
 
     """NOVEL or POEM"""
     kind: WorkKind!
+
+    """Novels as long to read as this"""
+    length: ReadingLength
 
     """ISO 639-1 code for names and texts; English is the fallback"""
     locale: String! = "en"
@@ -1372,6 +1391,17 @@ type Query {
   Likes of each item, and whether the visitor liked and saved it (at most 200 items)
   """
   workStates(items: [WorkRefInput!]!): [WorkState!]!
+}
+
+"""
+How long a novel takes to read, by its words: up to 10 minutes, 30, an hour, three hours, or longer
+"""
+enum ReadingLength {
+  AN_HOUR
+  HALF_AN_HOUR
+  LONGER
+  TEN_MINUTES
+  THREE_HOURS
 }
 
 input ReadingPlaceInput {
@@ -1471,6 +1501,9 @@ type Shelf {
   The lead artists' countries, most works first, within the chosen century (the chosen country first)
   """
   countries: [TermCount!]!
+
+  """Novels of each reading length; empty on a shelf of poems"""
+  lengths: [LengthCount!]!
 
   """Moods, within the chosen country and century"""
   moods: [TermCount!]!

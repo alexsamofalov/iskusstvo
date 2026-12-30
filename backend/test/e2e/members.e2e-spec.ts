@@ -10,6 +10,7 @@ import {
   collections,
   imageUploads,
   likes,
+  novels,
   paintings,
   readingProgress,
   users,
@@ -989,6 +990,31 @@ describe('Members (GraphQL, real services)', () => {
       expect(bad.errors?.[0]?.message).toMatch(/No such page/);
       expect((await gql(FEED, { after: '200' })).errors?.[0]?.message).toMatch(
         /No such page/,
+      );
+    });
+
+    it('keeps to novels as long to read as asked', async () => {
+      // The Dutch novel is the one with a book to read: 100 minutes (above).
+      await getDb(app)
+        .update(novels)
+        .set({ enrichedAt: new Date() })
+        .where(eq(novels.slug, 'dutch-novel'));
+      const novelsOf = async (length: string) =>
+        (
+          await gql<{ forYou: Page }>(
+            `query ($length: ReadingLength) {
+              forYou(length: $length) { items { kind item { ... on Novel { slug } } } }
+            }`,
+            { length },
+          )
+        )
+          .data!.forYou.items.filter((i) => i.kind === 'NOVEL')
+          .map((i) => i.item.slug);
+      expect(await novelsOf('THREE_HOURS')).toEqual(['dutch-novel']);
+      expect(await novelsOf('AN_HOUR')).toEqual([]);
+      const bad = await gql(`{ forYou(length: FOREVER) { next } }`);
+      expect(bad.errors?.[0]?.extensions?.code).toBe(
+        'GRAPHQL_VALIDATION_FAILED',
       );
     });
 

@@ -1,7 +1,7 @@
 import type { INestApplicationContext } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { and, eq, sql } from 'drizzle-orm';
-import { centuryOf } from '../../src/catalog/salon/browse.js';
+import { centuryOf, ReadingLength } from '../../src/catalog/salon/browse.js';
 import { WorkKind } from '../../src/catalog/works/works.model.js';
 import { CatalogModule } from '../../src/catalog/catalog.module.js';
 import { SalonResolver } from '../../src/catalog/salon/salon.resolver.js';
@@ -9,6 +9,7 @@ import { CoreModule } from '../../src/core.module.js';
 import {
   artists,
   audioUploads,
+  books,
   musicTrackArtists,
   musicTrackTranslations,
   musicTracks,
@@ -267,6 +268,80 @@ describe('Salon (Postgres)', () => {
     await expect(shelve(WorkKind.POEM, 24, 0, null, 0)).rejects.toThrow(
       'century',
     );
+  });
+
+  it('chooses novels by how long they take to read', async () => {
+    const db = getDb(app);
+    const shelve = (length: ReadingLength | null) =>
+      salon.shelf(WorkKind.NOVEL, null, 24, 0, 'en', null, null, length);
+    // Its words aren't counted yet: no length holds it, but the shelf does.
+    expect(await shelve(null)).toMatchObject({
+      total: 1,
+      lengths: Object.values(ReadingLength).map((length) => ({
+        length,
+        works: 0,
+      })),
+    });
+    expect((await shelve(ReadingLength.LONGER)).total).toBe(0);
+    await db
+      .update(books)
+      .set({ readingMinutes: 45 })
+      .where(eq(books.slug, 'dutch-epub'));
+    try {
+      expect((await shelve(null)).lengths).toEqual([
+        { length: ReadingLength.TEN_MINUTES, works: 0 },
+        { length: ReadingLength.HALF_AN_HOUR, works: 0 },
+        { length: ReadingLength.AN_HOUR, works: 1 },
+        { length: ReadingLength.THREE_HOURS, works: 1 },
+        { length: ReadingLength.LONGER, works: 0 },
+      ]);
+      const hour = await shelve(ReadingLength.AN_HOUR);
+      expect(hour).toMatchObject({
+        total: 1,
+        novels: [{ slug: 'dutch-novel' }],
+      });
+      // The counts still offer the other lengths to switch to.
+      expect(hour.lengths[2]).toEqual({
+        length: ReadingLength.AN_HOUR,
+        works: 1,
+      });
+      expect(await shelve(ReadingLength.HALF_AN_HOUR)).toMatchObject({
+        total: 0,
+        novels: [],
+      });
+      expect((await shelve(ReadingLength.LONGER)).total).toBe(0);
+      // A shelf of poems has no lengths, and ignores one.
+      const poems = await salon.shelf(
+        WorkKind.POEM,
+        null,
+        24,
+        0,
+        'en',
+        null,
+        null,
+        ReadingLength.TEN_MINUTES,
+      );
+      expect(poems).toMatchObject({ total: 1, lengths: [] });
+      // The day's novel is one as long, or none.
+      const day = (length: ReadingLength) =>
+        salon.salon('2026-12-26', null, 'en', length);
+      expect((await day(ReadingLength.AN_HOUR)).novel?.slug).toBe(
+        'dutch-novel',
+      );
+      expect((await day(ReadingLength.TEN_MINUTES)).novel).toBeNull();
+      // A book of a few minutes is a stub: it gives the novel no length.
+      await db
+        .update(books)
+        .set({ readingMinutes: 3 })
+        .where(eq(books.slug, 'dutch-epub'));
+      expect((await shelve(ReadingLength.TEN_MINUTES)).total).toBe(0);
+      expect((await shelve(null)).total).toBe(1);
+    } finally {
+      await db
+        .update(books)
+        .set({ readingMinutes: null })
+        .where(eq(books.slug, 'dutch-epub'));
+    }
   });
 
   it('hangs the paintings ready to show, a page at a time', async () => {

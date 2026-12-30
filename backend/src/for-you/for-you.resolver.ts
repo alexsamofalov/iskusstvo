@@ -11,6 +11,7 @@ import {
   LOCALE_ARG,
 } from '../catalog/shared/graphql/catalog.args.js';
 import { WorkKind, WorkRefInput } from '../catalog/works/works.model.js';
+import { ReadingLength } from '../catalog/salon/browse.js';
 import { FeedWorkModel, ForYouPageModel } from './for-you.model.js';
 import { ForYouService } from './for-you.service.js';
 
@@ -29,8 +30,20 @@ export class ForYouResolver {
     @CurrentUser() user: User | null,
     @Args('after', { type: () => String, nullable: true }) after: string | null,
     @Args('locale', LOCALE_ARG) locale: string,
+    @Args('length', {
+      type: () => ReadingLength,
+      nullable: true,
+      description: 'Only novels as long to read as this',
+    })
+    length?: ReadingLength | null,
   ): Promise<ForYouPageModel> {
-    return this.service.page(ctx, user?.id ?? null, checkLocale(locale), after);
+    return this.service.page(
+      ctx,
+      user?.id ?? null,
+      checkLocale(locale),
+      after,
+      length ?? undefined,
+    );
   }
 
   @Authenticate({ optional: true })

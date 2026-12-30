@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { FilterChips } from "@/components/filter-chips";
 import { centuryTerms, formatCentury, parseCentury } from "@/lib/filters";
 import { byline } from "@/lib/format";
+import { LENGTHS, lengthTerms, parseLength } from "@/lib/reading-length";
 import { shelfHref, type ShelfFilter, type ShelfPath } from "./links";
 import { NovelWall } from "./novel-wall";
 import { PoemWall } from "./poem-wall";
@@ -15,7 +16,7 @@ const SHELVES = {
   NOVEL: {
     path: "/books",
     title: "Books",
-    blurb: "Novels to read here, in English, from every country and century.",
+    blurb: "Novels to read here, in English, from every country and century, as long as you have.",
     noun: ["novel", "novels"],
   },
   POEM: {
@@ -53,6 +54,7 @@ export async function Shelf({
     name(shelf.moods, filter.mood),
     name(shelf.countries, filter.country),
     filter.century === undefined ? undefined : formatCentury(filter.century),
+    kind === "NOVEL" ? LENGTHS.find((l) => l.value === filter.length)?.name : undefined,
   );
   const next = page * SHELF_PAGE < shelf.total ? page + 1 : null;
   return (
@@ -101,6 +103,14 @@ export async function Shelf({
             current={filter.century === undefined ? undefined : String(filter.century)}
             link={(c) => link({ century: parseCentury(c) })}
           />
+          {kind === "NOVEL" && (
+            <FilterChips
+              label="Length"
+              terms={lengthTerms(shelf.lengths, filter.length)}
+              current={LENGTHS.find((l) => l.value === filter.length)?.slug}
+              link={(slug) => link({ length: parseLength(slug) })}
+            />
+          )}
         </div>
       </header>
       {above}

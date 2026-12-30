@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { byLength, type ReadingLength } from '../catalog/salon/browse.js';
 import { badInput } from '../catalog/shared/graphql/catalog.args.js';
 import { sql } from 'drizzle-orm';
 import {
@@ -109,6 +110,7 @@ export class ForYouService {
     userId: string | null,
     locale: string,
     after: string | null,
+    length?: ReadingLength,
   ): Promise<ForYouPageModel> {
     const page = parsePage(after);
     const seed = seedFor(userId);
@@ -118,7 +120,15 @@ export class ForYouService {
     const [personal, ...lists] = await Promise.all([
       userId ? this.repo.hasLikes(userId) : Promise.resolve(false),
       ...[...quota].map(([kind, n]) =>
-        this.repo.ranked(kind, likedBy(userId), seed, page * n, n),
+        this.repo.ranked(
+          kind,
+          likedBy(userId),
+          seed,
+          page * n,
+          n,
+          false,
+          kind === 'novel' ? byLength(length) : undefined,
+        ),
       ),
     ]);
     const queues = new Map(
