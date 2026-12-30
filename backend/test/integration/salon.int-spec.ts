@@ -336,10 +336,17 @@ describe('Salon (Postgres)', () => {
         .where(eq(books.slug, 'dutch-epub'));
       expect((await shelve(ReadingLength.TEN_MINUTES)).total).toBe(0);
       expect((await shelve(null)).total).toBe(1);
+      // A withdrawn book reads as no book: its only novel leaves the shelf.
+      await db
+        .update(books)
+        .set({ readingMinutes: 45, withdrawnReason: 'A contents page only' })
+        .where(eq(books.slug, 'dutch-epub'));
+      expect((await shelve(null)).total).toBe(0);
+      expect((await shelve(ReadingLength.AN_HOUR)).total).toBe(0);
     } finally {
       await db
         .update(books)
-        .set({ readingMinutes: null })
+        .set({ readingMinutes: null, withdrawnReason: null })
         .where(eq(books.slug, 'dutch-epub'));
     }
   });

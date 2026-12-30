@@ -133,7 +133,7 @@ export const STUB_MINUTES = 8;
 export const novelMinutes = sql`(SELECT max(b.reading_minutes) FROM book_novels bn
   JOIN books b ON b.id = bn.book_id JOIN document_uploads d ON d.id = b.document_id
   WHERE bn.novel_id = w.id AND d.status = 'ready' AND d.format = 'epub'
-    AND b.reading_minutes >= ${STUB_MINUTES})`;
+    AND b.reading_minutes >= ${STUB_MINUTES} AND b.withdrawn_reason IS NULL)`;
 
 /** The novels (as `w`) that take as long as `length` to read. */
 export function byLength(length: ReadingLength | undefined): SQL {

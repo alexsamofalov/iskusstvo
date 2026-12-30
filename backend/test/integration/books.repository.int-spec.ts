@@ -5,7 +5,7 @@ import { BooksRepository } from '../../src/catalog/books/books.repository.js';
 import { CatalogModule } from '../../src/catalog/catalog.module.js';
 import { LiteratureRepository } from '../../src/catalog/literature/literature.repository.js';
 import { CoreModule } from '../../src/core.module.js';
-import { bookPoems } from '../../src/db/schema/index.js';
+import { bookPoems, books } from '../../src/db/schema/index.js';
 import { ImagesModule } from '../../src/images/images.module.js';
 import { seedCatalog } from '../helpers/catalog.js';
 import { seedBooks, seedLiterature } from '../helpers/literature.js';
@@ -128,6 +128,32 @@ describe('BooksRepository (Postgres)', () => {
       literature.poems.wavePoem.id,
     ]);
     expect(poems.get(literature.poems.wavePoem.id)).toHaveLength(1);
+  });
+
+  it('leaves out a withdrawn book everywhere, and keeps it', async () => {
+    const db = getDb(app);
+    const withdraw = (reason: string | null) =>
+      db
+        .update(books)
+        .set({ withdrawnReason: reason })
+        .where(eq(books.slug, 'tolstoy-and-friends'));
+    await withdraw('A contents page only');
+    try {
+      expect(await repo.findBySlug('tolstoy-and-friends')).toBeUndefined();
+      expect(
+        slugs(
+          (await repo.list({ first: 10, filter: { poem: 'folk-poem' } })).items,
+        ),
+      ).toEqual([]);
+      const { warAndPeace } = literature.novels;
+      const editions = await repo.editionsByWork('novel', [warAndPeace.id]);
+      expect(editions.get(warAndPeace.id)?.map((e) => e.book.slug)).toEqual([
+        'voyna-i-mir-1869',
+      ]);
+    } finally {
+      await withdraw(null);
+    }
+    expect(await repo.findBySlug('tolstoy-and-friends')).toBeDefined();
   });
 
   it('documentsById, worksById', async () => {

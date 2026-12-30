@@ -43,6 +43,11 @@ export const books = pgTable(
     imageId: uuid('image_id').references(() => imageUploads.id),
     /** Minutes to read the book file, from its words (documents/word-count.ts); null without one. */
     readingMinutes: integer('reading_minutes'),
+    /**
+     * Why the book is off the site (its file is a contents page, or part of the text); null
+     * while it's shown. A withdrawn book is kept, so clearing this brings it back.
+     */
+    withdrawnReason: text('withdrawn_reason'),
     ...timestamps(),
   },
   (t) => [
