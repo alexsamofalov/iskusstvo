@@ -115,6 +115,16 @@ export class MusicRepository {
     return row;
   }
 
+  async tracksById(
+    ids: readonly string[],
+    locale: string,
+  ): Promise<Map<string, LocalizedTrack>> {
+    const rows = await this.selectTracks(locale).where(
+      inArray(musicTracks.id, [...ids]),
+    );
+    return new Map(rows.map((row) => [row.id, row]));
+  }
+
   async listTracks({
     first,
     after,

@@ -5,6 +5,7 @@ import type { PlayerTrack } from "@/features/player/player";
 export function playerTrack(track: SalonTrackFragment | null | undefined): PlayerTrack | undefined {
   if (!track?.audio?.url) return undefined;
   return {
+    id: track.id,
     slug: track.slug,
     title: track.title,
     artist: track.artists.map((a) => a.name).join(", ") || undefined,

@@ -28,7 +28,13 @@ export function PoemCard({ number, poem }: { number: number; poem: SalonPoemFrag
           )}
         </p>
         <div className="flex flex-wrap justify-center gap-1">
-          <WorkActions title={poem.title} path={path} noun="poem" save={false} />
+          <WorkActions
+            title={poem.title}
+            path={path}
+            noun="poem"
+            work={{ kind: "POEM", id: poem.id }}
+            save={false}
+          />
           <Link
             href={path}
             className="inline-flex min-h-11 items-center rounded-full border border-ink px-[18px] text-sm font-medium"

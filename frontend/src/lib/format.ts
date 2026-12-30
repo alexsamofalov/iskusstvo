@@ -37,3 +37,29 @@ export function lifeYears(birth?: number | null, death?: number | null): string 
   if (death) return `died ${death}`;
   return undefined;
 }
+
+const AGO: [Intl.RelativeTimeFormatUnit, number][] = [
+  ["year", 365 * 86_400],
+  ["month", 30 * 86_400],
+  ["week", 7 * 86_400],
+  ["day", 86_400],
+  ["hour", 3_600],
+  ["minute", 60],
+];
+
+/** "just now", "5 minutes ago", "yesterday", "2 days ago", "last year"… */
+export function timeAgo(at: string | Date, now: Date = new Date()): string {
+  const seconds = Math.max(0, (now.getTime() - new Date(at).getTime()) / 1000);
+  const words = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
+  for (const [unit, size] of AGO)
+    if (seconds >= size) return words.format(-Math.floor(seconds / size), unit);
+  return "just now";
+}
+
+/** "45 min", "2 h", "2 h 5 min": a reading time. */
+export function formatMinutes(minutes: number): string {
+  const m = Math.max(0, Math.round(minutes));
+  if (m < 60) return `${m} min`;
+  const h = Math.floor(m / 60);
+  return m % 60 ? `${h} h ${m % 60} min` : `${h} h`;
+}

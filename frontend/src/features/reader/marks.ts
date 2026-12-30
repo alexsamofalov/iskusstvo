@@ -4,6 +4,11 @@ export interface Place {
   at: number;
 }
 
+/** A place as this browser keeps it: with when it was read there (ms since 1970). */
+export interface StoredPlace extends Place {
+  t?: number;
+}
+
 export interface Bookmark extends Place {
   /** The chapter's title, for the list. */
   title: string;
@@ -29,9 +34,28 @@ function json(raw: string | null): unknown {
   }
 }
 
-export function parsePlace(raw: string | null): Place | null {
+export function parsePlace(raw: string | null): StoredPlace | null {
   const v = json(raw);
-  return isPlace(v) ? { chapter: v.chapter, at: Math.min(1, Math.max(0, v.at)) } : null;
+  if (!isPlace(v)) return null;
+  const t = (v as StoredPlace).t;
+  return {
+    chapter: v.chapter,
+    at: Math.min(1, Math.max(0, v.at)),
+    ...(typeof t === "number" && Number.isFinite(t) ? { t } : {}),
+  };
+}
+
+/**
+ * The account's place, when it was read later than this browser's (on another device): the one
+ * to open at. Null keeps this browser's. A place kept before times were (no `t`) loses.
+ */
+export function newerPlace(
+  local: StoredPlace | null,
+  account: (Place & { t: number }) | null,
+): (Place & { t: number }) | null {
+  if (!account) return null;
+  if (!local?.t) return account;
+  return account.t > local.t ? account : null;
 }
 
 export function parseBookmarks(raw: string | null): Bookmark[] {

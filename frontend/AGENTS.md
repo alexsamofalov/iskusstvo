@@ -36,6 +36,9 @@ The root README maps `src/` ("Frontend source"). The rules behind it:
   the reader has its own papers (`--r-*`, `features/reader/settings.ts`).
 - **Accounts:** read who is signed in with `getAccount()` behind `<Suspense>`, never in
   `'use cache'`. A server function calls the API as the visitor with `callApi()`
-  (`lib/session.ts`). A control for something accounts can't do yet (likes, saves) uses
+  (`lib/session.ts`). Likes and saves are `LikeButton` / `SaveButton`
+  (`components/work-state.tsx`): one batched call loads every button's state on a page, and a
+  guest who clicks is asked to sign in. "Save to gallery" is `SaveToCollectionButton`
+  (`features/collections/collections-dialog.tsx`, one dialog for save to, new and edit). A control for something accounts can't do yet uses
   `AccountButton` / `useAskForAccount()`.
 - **Tests:** Vitest beside the code (`*.test.ts`) for logic; check screens in the running app.

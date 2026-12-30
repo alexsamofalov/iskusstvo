@@ -18,6 +18,6 @@ import {
     PaintingsResolver,
     ArtistPaintingsResolver,
   ],
-  exports: [PaintingsRepository],
+  exports: [PaintingsRepository, PaintingsLoaders],
 })
 export class PaintingsModule {}

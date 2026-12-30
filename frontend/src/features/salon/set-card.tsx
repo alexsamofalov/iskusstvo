@@ -1,8 +1,8 @@
 import Link from "next/link";
-import { AccountButton } from "@/components/accounts";
 import { Picture } from "@/components/picture";
 import { SectionHeader } from "@/components/section-header";
 import type { SalonQuery } from "@/gql/graphql";
+import { SaveToCollectionButton } from "@/features/collections/collections-dialog";
 import { PlayButton } from "@/features/player/play-button";
 import { byline, formatDuration, formatYears } from "@/lib/format";
 import { poemOpening, poemText } from "@/lib/text";
@@ -33,12 +33,17 @@ export function SetCard({ number, set, mood }: { number: number; set: Set; mood:
               Play the set
             </PlayButton>
           )}
-          <AccountButton
-            title="Save this set?"
+          <SaveToCollectionButton
+            works={[
+              ...(painting ? [{ kind: "PAINTING" as const, id: painting.id }] : []),
+              ...(track ? [{ kind: "TRACK" as const, id: track.id }] : []),
+              ...(poem ? [{ kind: "POEM" as const, id: poem.id }] : []),
+            ]}
+            noun="set"
             className="h-11 rounded-full border border-line-strong bg-surface px-5 text-sm font-medium"
           >
             Save the set
-          </AccountButton>
+          </SaveToCollectionButton>
         </div>
       </div>
       <div className="grid grid-cols-[repeat(auto-fit,minmax(min(280px,100%),1fr))] gap-5">

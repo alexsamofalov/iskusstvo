@@ -2,11 +2,13 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { BookmarkIcon, ChevronLeftIcon, CloseIcon, FocusIcon, ListIcon } from "@/components/icons";
 import type { Outline } from "@/lib/epub/epub";
 import { ContentsDrawer, type ReaderBook } from "./contents-drawer";
-import { bookmarkAt, bookmarksKey, parseBookmarks, parsePlace, placeKey, toggleBookmark, type Place } from "./marks";
+import { bookmarkAt, bookmarksKey, newerPlace, parseBookmarks, parsePlace, placeKey, toggleBookmark, type Place } from "./marks";
+import { saveReadingPlace, setBookRead, type ReadingAnswer } from "./reading.actions";
+import type { SyncedPlace } from "./reading.data";
 import { SettingsPanel } from "./settings-panel";
 import { applyReaderSettings, parseSettings, SETTINGS_KEY, type ReaderSettings } from "./settings";
 import { readStored, useStored } from "./storage";
@@ -15,6 +17,9 @@ import { readStored, useStored } from "./storage";
 export const READER_SCRIPT = `try{(${applyReaderSettings.toString()})(document.getElementById("reader"),localStorage.getItem(${JSON.stringify(SETTINGS_KEY)}),document.documentElement.dataset.theme==="night")}catch(e){}`;
 
 const TOOL = "inline-flex size-11 items-center justify-center rounded-full";
+
+/** A signed-in reader's place goes to their account this long after they stop moving. */
+const SEND_AFTER_MS = 5000;
 
 /** How far down the page the reader is, 0–1. */
 function scrolled(): number {
@@ -33,16 +38,21 @@ function scrollTo(at: number) {
  */
 export function ReaderShell({
   book,
+  bookId,
   outline,
   chapter,
   explicit,
+  synced,
   children,
 }: {
   book: ReaderBook;
+  bookId: string;
   outline: Outline;
   chapter: number;
   /** The URL named the chapter; without it the reader goes back to where it left off. */
   explicit: boolean;
+  /** A signed-in reader's place as their account keeps it: it wins when read later. */
+  synced: Promise<SyncedPlace>;
   children: ReactNode;
 }) {
   const router = useRouter();
@@ -62,6 +72,50 @@ export function ReaderShell({
 
   const change = (next: Partial<ReaderSettings>) => saveSettings({ ...settings, ...next } as never);
 
+  // The account's side: known once `synced` answers. Until then nothing is sent, so opening the
+  // book at the top of a chapter never goes over a place read further on another device.
+  const [member, setMember] = useState(false);
+  const [finished, setFinished] = useState(false);
+  const ready = useRef(false);
+  const pending = useRef<{ chapter: number; at: number; readAt: number } | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const answered = useCallback((answer: ReadingAnswer) => {
+    if (typeof answer === "object") setFinished(answer.finished);
+    else if (answer === "signed-out") {
+      ready.current = false;
+      setMember(false);
+    }
+  }, []);
+  const send = useCallback(() => {
+    clearTimeout(timer.current);
+    const p = pending.current;
+    pending.current = null;
+    if (!p || !ready.current) return;
+    void saveReadingPlace({ bookId, ...p, progress: count ? (p.chapter + p.at) / count : 0 }).then(
+      answered,
+      () => {},
+    );
+  }, [bookId, count, answered]);
+  const queue = useCallback(
+    (place: Place) => {
+      if (!ready.current) return;
+      pending.current = { ...place, readAt: Date.now() };
+      clearTimeout(timer.current);
+      timer.current = setTimeout(send, SEND_AFTER_MS);
+    },
+    [send],
+  );
+  // Leaving the page (another tab, closing it): send what's waiting now.
+  useEffect(() => {
+    const away = () => document.visibilityState === "hidden" && send();
+    document.addEventListener("visibilitychange", away);
+    window.addEventListener("pagehide", send);
+    return () => {
+      document.removeEventListener("visibilitychange", away);
+      window.removeEventListener("pagehide", send);
+    };
+  }, [send]);
+
   useEffect(() => {
     if (root.current)
       applyReaderSettings(root.current, rawSettings, document.documentElement.dataset.theme === "night");
@@ -69,11 +123,34 @@ export function ReaderShell({
 
   // These read the saved place from storage itself: during hydration the stored values above
   // still read as the server's (nothing saved).
-  // Opening the book without a chapter: back to where the reader left off.
+  // Opening the book without a chapter: back to where the reader left off, on this device or,
+  // when read there later, another one.
   useEffect(() => {
-    const saved = parsePlace(readStored(placeKey(book.slug)));
-    if (!explicit && saved && saved.chapter !== chapter && saved.chapter < count)
-      router.replace(`/read/${book.slug}?c=${saved.chapter}&at=${saved.at.toFixed(3)}`);
+    let live = true;
+    const local = parsePlace(readStored(placeKey(book.slug)));
+    const open = (saved: Place | null) => {
+      if (!explicit && saved && saved.chapter !== chapter && saved.chapter < count)
+        router.replace(`/read/${book.slug}?c=${saved.chapter}&at=${saved.at.toFixed(3)}`);
+      else if (saved?.chapter === chapter && !params.has("at") && !window.location.hash)
+        scrollTo(saved.at);
+    };
+    Promise.resolve(synced).then(
+      (s) => {
+        if (!live) return;
+        setMember(s.member);
+        setFinished(s.place?.finished ?? false);
+        ready.current = s.member;
+        const account = newerPlace(local, s.place);
+        if (account) {
+          savePlace({ chapter: account.chapter, at: account.at, t: account.t });
+          open(account);
+        } else if (local && local.chapter !== chapter) open(local);
+      },
+      () => live && open(local),
+    );
+    return () => {
+      live = false;
+    };
     // Only when the page opens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -96,13 +173,28 @@ export function ReaderShell({
       setAt(now);
       if (Date.now() - saved > 800) {
         saved = Date.now();
-        savePlace({ chapter, at: now });
+        savePlace({ chapter, at: now, t: saved });
+        queue({ chapter, at: now });
       }
     };
     on();
     window.addEventListener("scroll", on, { passive: true });
-    return () => window.removeEventListener("scroll", on);
-  }, [chapter, savePlace]);
+    return () => {
+      window.removeEventListener("scroll", on);
+      // A new chapter: the place in this one goes now.
+      send();
+    };
+  }, [chapter, savePlace, queue, send]);
+
+  async function markRead(read: boolean) {
+    setFinished(read);
+    const answer = await setBookRead(bookId, read);
+    if (typeof answer === "object") setFinished(answer.finished);
+    else {
+      setFinished(!read);
+      answered(answer);
+    }
+  }
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -231,6 +323,18 @@ export function ReaderShell({
               <Link href={`/read/${book.slug}?c=${chapter + 1}`} className="min-w-0 text-right font-medium text-[var(--r-accent)]">
                 {outline.chapters[chapter + 1]?.title} →
               </Link>
+            ) : member ? (
+              <span className="flex flex-wrap items-center justify-end gap-3">
+                <span className="text-[var(--r-muted)]">{finished ? "Finished" : "The end"}</span>
+                <button
+                  type="button"
+                  onClick={() => void markRead(!finished)}
+                  aria-pressed={finished}
+                  className="inline-flex h-10 items-center rounded-full border border-[var(--r-line)] px-4 font-medium text-[var(--r-accent)]"
+                >
+                  {finished ? "Mark as unread" : "Mark as read"}
+                </button>
+              </span>
             ) : (
               <span className="text-[var(--r-muted)]">The end</span>
             )}

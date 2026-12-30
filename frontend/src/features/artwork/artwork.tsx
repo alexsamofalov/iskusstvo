@@ -2,10 +2,11 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { ArtistByline, ArtistLink } from "@/components/artist-link";
 import { notFound } from "next/navigation";
-import { AccountButton } from "@/components/accounts";
-import { BookmarkIcon, HeartIcon } from "@/components/icons";
+import { BookmarkIcon } from "@/components/icons";
 import { Picture } from "@/components/picture";
 import { ShareButton } from "@/components/share-button";
+import { LikeButton, SaveButton } from "@/components/work-state";
+import { SaveToCollectionButton } from "@/features/collections/collections-dialog";
 import { byline, formatYears, lifeYears } from "@/lib/format";
 import { getPainting } from "./artwork.data";
 import { PairsWellWith } from "./pairs-well-with";
@@ -102,18 +103,26 @@ export async function Artwork({ slug }: { slug: string }) {
             </ul>
           )}
           <div className="flex flex-wrap gap-2.5">
-            <AccountButton title="Like this painting?" className={PILL}>
-              <HeartIcon size={18} />
-              Like
-            </AccountButton>
-            <AccountButton
-              title="Save this painting to a gallery?"
+            <LikeButton
+              work={{ kind: "PAINTING", id: painting.id }}
+              noun="painting"
+              className={`${PILL} aria-pressed:text-accent`}
+            />
+            <SaveToCollectionButton
+              works={[{ kind: "PAINTING", id: painting.id }]}
+              noun="painting"
               className="inline-flex h-11 items-center gap-2 rounded-full bg-ink px-[18px] text-sm font-semibold text-surface"
             >
               <BookmarkIcon size={16} />
               Save to gallery
-            </AccountButton>
+            </SaveToCollectionButton>
             <ShareButton title={painting.name} path={path} className={PILL} />
+            <SaveButton
+              work={{ kind: "PAINTING", id: painting.id }}
+              noun="painting"
+              iconSize={16}
+              className={`${PILL} aria-pressed:text-accent`}
+            />
           </div>
           {painting.description && <Description text={painting.description} />}
           <dl className="grid grid-cols-[120px_1fr] gap-x-4 gap-y-2 border-t border-line pt-6 text-[15px]">

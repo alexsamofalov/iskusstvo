@@ -17,6 +17,10 @@ function createArtistsLoaders(repo: ArtistsRepository, locale: string) {
         [],
       ),
     ),
+    byId: batch<LocalizedArtist | null>(
+      (ids) => repo.artistsById(ids, locale),
+      null,
+    ),
     languages: batch<CatalogLanguage[]>(
       (ids) => repo.languagesByArtist(ids),
       [],

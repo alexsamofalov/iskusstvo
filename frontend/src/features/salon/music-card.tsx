@@ -2,8 +2,10 @@
 
 import { SectionHeader } from "@/components/section-header";
 import { ArtistLink } from "@/components/artist-link";
-import { WorkActions } from "@/components/work-actions";
+import { PlusIcon } from "@/components/icons";
+import { WORK_ACTION, WorkActions } from "@/components/work-actions";
 import type { SalonTrackFragment } from "@/gql/graphql";
+import { SaveToCollectionButton } from "@/features/collections/collections-dialog";
 import { PlayButton } from "@/features/player/play-button";
 import { PlayTime } from "@/features/player/play-time";
 import { usePlayer } from "@/features/player/player";
@@ -63,8 +65,19 @@ export function MusicCard({ number, track }: { number: number; track: SalonTrack
             title={byline(track.title, composer)}
             path="/music"
             noun="piece"
+            work={{ kind: "TRACK", id: track.id }}
             className="border-t border-ink-soft pt-3"
-          />
+          >
+            <SaveToCollectionButton
+              type="PLAYLIST"
+              works={[{ kind: "TRACK", id: track.id }]}
+              noun="piece"
+              className={WORK_ACTION}
+            >
+              <PlusIcon size={16} />
+              Add to playlist
+            </SaveToCollectionButton>
+          </WorkActions>
         </div>
       </div>
     </article>

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Picture } from "@/components/picture";
 import { ShareButton } from "@/components/share-button";
+import { LikeButton, SaveButton } from "@/components/work-state";
 import { BookIcon } from "@/components/icons";
 import type { ArtistPageQuery } from "@/gql/graphql";
 import { PlayButton } from "@/features/player/play-button";
@@ -12,6 +13,9 @@ import { byline, formatDuration, formatYears, lifeYears } from "@/lib/format";
 import { capitalize, poemOpening, poemText } from "@/lib/text";
 import { getArtist } from "./artist.data";
 import { timeline } from "./timeline";
+
+const ARTIST_PILL =
+  "inline-flex h-11 items-center gap-2 rounded-full border border-line-strong bg-surface px-[18px] text-sm font-medium aria-pressed:text-accent";
 
 type Artist = NonNullable<ArtistPageQuery["artist"]>;
 type Year = { from: number; to: number; circa: boolean } | null | undefined;
@@ -209,6 +213,19 @@ export async function ArtistPage({ slug, show }: { slug: string; show?: string }
               {artist.name}
             </h1>
             {years && <p className="mt-2 font-display text-2xl text-muted">{years}</p>}
+          </div>
+          <div className="flex flex-wrap gap-2.5">
+            <LikeButton
+              work={{ kind: "ARTIST", id: artist.id }}
+              noun="artist"
+              className={ARTIST_PILL}
+            />
+            <SaveButton
+              work={{ kind: "ARTIST", id: artist.id }}
+              noun="artist"
+              iconSize={16}
+              className={ARTIST_PILL}
+            />
           </div>
           {artist.professions.length > 3 && (
             <ul className="flex flex-wrap gap-2" aria-label="Kinds of artist">

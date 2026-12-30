@@ -20,27 +20,7 @@ const SalonQuery = graphql(`
         ...SalonPoem
       }
       novel {
-        slug
-        title
-        description
-        year {
-          from
-          to
-          circa
-        }
-        artists {
-          slug
-          name
-        }
-        books(language: "en") {
-          book {
-            slug
-            file {
-              format
-              status
-            }
-          }
-        }
+        ...SalonNovel
       }
       dialogue {
         ...SalonPainting

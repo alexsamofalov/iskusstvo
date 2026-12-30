@@ -9,3 +9,4 @@ export * from './literature.js';
 export * from './books.js';
 export * from './enrichments.js';
 export * from './accounts.js';
+export * from './members.js';

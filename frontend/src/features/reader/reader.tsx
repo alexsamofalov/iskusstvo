@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { formatYears } from "@/lib/format";
 import { getBook, getChapter, getOutline } from "./reader.data";
+import { getSyncedPlace } from "./reading.data";
 import { BookMark } from "./book-mark";
 import { ReaderShell } from "./reader-shell";
 
@@ -21,9 +22,11 @@ export async function Reader({ slug, chapter }: { slug: string; chapter: number 
         years: formatYears(book.year),
         cover: book.cover?.urls.desktopThumb,
       }}
+      bookId={book.id}
       outline={outline}
       chapter={index}
       explicit={chapter !== undefined}
+      synced={getSyncedPlace(book.id)}
     >
       {index === 0 && <BookMark />}
       <div className="reader-text" dangerouslySetInnerHTML={{ __html: html }} />

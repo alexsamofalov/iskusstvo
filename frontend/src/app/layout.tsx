@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { AccountsProvider } from "@/components/accounts";
+import { WorkStateProvider } from "@/components/work-state";
 import { getAccount } from "@/features/accounts/account.data";
+import { CollectionsDialogProvider } from "@/features/collections/collections-dialog";
 import { PlayerProvider } from "@/features/player/player";
 import { fontVariables } from "@/lib/fonts";
 import { THEME_SCRIPT } from "@/lib/theme";
@@ -13,7 +15,9 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   // Not awaited: only the "needs an account" dialog reads it, behind its own Suspense.
-  const signedIn = getAccount().then(Boolean);
+  const account = getAccount();
+  const signedIn = account.then(Boolean);
+  const viewer = account.then((a) => a?.id ?? null);
   return (
     // data-theme is set before paint by THEME_SCRIPT, so the server's markup differs on purpose.
     <html lang="en" className={fontVariables} suppressHydrationWarning>
@@ -22,9 +26,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       </head>
       <body className="min-h-screen bg-page font-sans text-ink antialiased">
         <AccountsProvider signedIn={signedIn}>
-          <PlayerProvider>
-            {children}
-          </PlayerProvider>
+          <WorkStateProvider viewer={viewer}>
+            <CollectionsDialogProvider signedIn={signedIn}>
+              <PlayerProvider>{children}</PlayerProvider>
+            </CollectionsDialogProvider>
+          </WorkStateProvider>
         </AccountsProvider>
       </body>
     </html>
