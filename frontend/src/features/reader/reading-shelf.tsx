@@ -76,13 +76,13 @@ export async function YourReading() {
       <div className="mt-8 rounded-lg border border-dashed border-line-strong px-8 py-16 text-center">
         <p className="font-display text-[28px] font-medium">No books yet</p>
         <p className="mx-auto mt-3 max-w-[440px] text-[15px] leading-relaxed text-muted">
-          Open a novel in the library: your place is kept here, on every device you sign in on.
+          Open a novel in Books: your place is kept here, on every device you sign in on.
         </p>
         <Link
-          href="/library"
+          href="/books"
           className="mt-6 inline-flex h-11 items-center rounded-full bg-ink px-6 text-sm font-medium text-surface"
         >
-          Go to the library
+          Go to Books
         </Link>
       </div>
     );

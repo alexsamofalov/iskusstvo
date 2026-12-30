@@ -2,10 +2,10 @@ import { Inject, Injectable } from '@nestjs/common';
 import { sql, type SQL } from 'drizzle-orm';
 import { DRIZZLE, type Database } from '../../db/db.module.js';
 import type { Term } from '../shared/catalog.types.js';
+import { facets, filterWorks, type Facets, type WorkFilter } from './browse.js';
 import { SHOWN as KINDS, type SalonKind } from './shown.js';
 
 export type { SalonKind } from './shown.js';
-
 
 export interface SalonPicks {
   mood: Term | null;
@@ -17,7 +17,7 @@ export interface SalonPicks {
   set: { painting?: string; track?: string; poem?: string };
 }
 
-export interface Listening {
+export interface Listening extends Facets {
   /** The composers with the most music to play, most first. */
   composers: { slug: string; tracks: number }[];
   /** The moods there is music to play in, most first. */
@@ -28,16 +28,14 @@ export interface Listening {
   total: number;
 }
 
-export interface Library {
-  /** The moods there are novels or poems in, most first. */
+export interface Shelf extends Facets {
+  /** The moods there are works in, within the country and century, most first. */
   moods: (Term & { works: number })[];
-  novels: string[];
-  poems: string[];
-  novelTotal: number;
-  poemTotal: number;
+  works: string[];
+  total: number;
 }
 
-export interface Gallery {
+export interface Gallery extends Facets {
   /** A few paintings by well-known painters, different each day: the mosaic at the top. */
   featured: string[];
   paintings: string[];
@@ -116,10 +114,11 @@ export class SalonRepository {
    * to choose it by. Moods count the composer's music when one is chosen.
    */
   async listening(
-    filter: { mood?: string; composer?: string },
+    filter: WorkFilter & { mood?: string; composer?: string },
     first: number,
   ): Promise<Listening> {
-    const playable = sql`${KINDS.track.ready} AND w.enriched_at IS NOT NULL`;
+    const ready = sql`${KINDS.track.ready} AND w.enriched_at IS NOT NULL`;
+    const playable = sql`${ready} AND ${filterWorks('track', filter)}`;
     const byComposer = filter.composer
       ? sql`EXISTS (SELECT 1 FROM music_track_artists c JOIN artists a ON a.id = c.artist_id
           WHERE c.track_id = w.id AND c.position = 0 AND a.slug = ${filter.composer})`
@@ -128,23 +127,34 @@ export class SalonRepository {
       ? sql`EXISTS (SELECT 1 FROM music_track_moods l JOIN moods m ON m.id = l.mood_id
           WHERE l.track_id = w.id AND m.slug = ${filter.mood})`
       : sql`TRUE`;
-    const composers = await this.db.execute<{ slug: string; tracks: number }>(sql`
+    const composers = await this.db.execute<{
+      slug: string;
+      tracks: number;
+    }>(sql`
       SELECT a.slug, count(*)::int AS tracks FROM music_tracks w
       JOIN music_track_artists c ON c.track_id = w.id AND c.position = 0
       JOIN artists a ON a.id = c.artist_id
       WHERE ${playable}
       GROUP BY a.slug ORDER BY tracks DESC, a.slug LIMIT 8`);
-    const moods = await this.db.execute<Term & { tracks: number } & Record<string, unknown>>(sql`
+    const moods = await this.db.execute<
+      Term & { tracks: number } & Record<string, unknown>
+    >(sql`
       SELECT m.slug, m.names, count(*)::int AS tracks FROM music_tracks w
       JOIN music_track_moods l ON l.track_id = w.id JOIN moods m ON m.id = l.mood_id
       WHERE ${playable} AND ${byComposer}
       GROUP BY m.slug, m.names ORDER BY tracks DESC, m.slug LIMIT 12`);
     const where = sql`${playable} AND ${byComposer} AND ${byMood}`;
+    const facet = await facets(
+      this.db,
+      'track',
+      sql`${ready} AND ${byComposer} AND ${byMood}`,
+      filter,
+    );
     const total = await this.db.execute<{ n: number }>(
       sql`SELECT count(*)::int AS n FROM music_tracks w WHERE ${where}`,
     );
     // A stable order for each choice, so the list doesn't reshuffle between visits.
-    const seed = `${filter.mood ?? ''}:${filter.composer ?? ''}`;
+    const seed = `${filter.mood ?? ''}:${filter.composer ?? ''}:${filter.country ?? ''}:${filter.century ?? ''}`;
     const tracks = await this.db.execute<{ slug: string }>(sql`
       SELECT w.slug FROM music_tracks w WHERE ${where}
       ORDER BY md5(w.id::text || ${seed}) LIMIT ${first}`);
@@ -153,47 +163,42 @@ export class SalonRepository {
       moods: moods.rows,
       tracks: tracks.rows.map((r) => r.slug),
       total: total.rows[0]?.n ?? 0,
+      ...facet,
     };
   }
 
-  /** Novels with an epub to read and poems with a text, in a mood when one is given. */
-  async library(mood: string | undefined, first: number): Promise<Library> {
-    const kinds = ['novel', 'poem'] as const;
-    const [novels, poems] = await Promise.all(
-      kinds.map(async (kind) => {
-        const where = this.readyIn(kind, mood);
-        const k = KINDS[kind];
-        const total = await this.db.execute<{ n: number }>(
-          sql`SELECT count(*)::int AS n FROM ${k.table} w WHERE ${where}`,
-        );
-        // Alphabetical by slug, which starts with the title.
-        const rows = await this.db.execute<{ slug: string }>(
-          sql`SELECT w.slug FROM ${k.table} w WHERE ${where} ORDER BY w.slug LIMIT ${first}`,
-        );
-        return {
-          slugs: rows.rows.map((r) => r.slug),
-          total: total.rows[0]?.n ?? 0,
-        };
-      }),
-    );
-    const moods = await this.db.execute<
-      Term & { works: number } & Record<string, unknown>
-    >(sql`
-      SELECT m.slug, m.names, count(*)::int AS works FROM moods m
-      JOIN (
-        SELECT l.mood_id FROM novel_moods l JOIN novels w ON w.id = l.novel_id
-        WHERE ${this.readyIn('novel', undefined)}
-        UNION ALL
-        SELECT l.mood_id FROM poem_moods l JOIN poems w ON w.id = l.poem_id
-        WHERE ${this.readyIn('poem', undefined)}
-      ) x ON x.mood_id = m.id
-      GROUP BY m.slug, m.names ORDER BY works DESC, m.slug LIMIT 12`);
+  /**
+   * Novels with an epub to read, or poems with a text: by mood, country and century, a page at a
+   * time, alphabetically (a slug starts with the title).
+   */
+  async shelf(
+    kind: 'novel' | 'poem',
+    filter: WorkFilter & { mood?: string },
+    first: number,
+    offset: number,
+  ): Promise<Shelf> {
+    const k = KINDS[kind];
+    const where = sql`${this.readyIn(kind, filter.mood)} AND ${filterWorks(kind, filter)}`;
+    const [rows, total, moods, facet] = await Promise.all([
+      this.db.execute<{ slug: string }>(
+        sql`SELECT w.slug FROM ${k.table} w WHERE ${where}
+          ORDER BY w.slug LIMIT ${first} OFFSET ${offset}`,
+      ),
+      this.db.execute<{ n: number }>(
+        sql`SELECT count(*)::int AS n FROM ${k.table} w WHERE ${where}`,
+      ),
+      this.db.execute<Term & { works: number } & Record<string, unknown>>(sql`
+        SELECT m.slug, m.names, count(*)::int AS works FROM ${k.table} w
+        JOIN ${k.moods} l ON l.${k.owner} = w.id JOIN moods m ON m.id = l.mood_id
+        WHERE ${this.readyIn(kind, undefined)} AND ${filterWorks(kind, filter)}
+        GROUP BY m.slug, m.names ORDER BY works DESC, m.slug LIMIT 12`),
+      facets(this.db, kind, this.readyIn(kind, filter.mood), filter),
+    ]);
     return {
+      works: rows.rows.map((r) => r.slug),
+      total: total.rows[0]?.n ?? 0,
       moods: moods.rows,
-      novels: novels!.slugs,
-      poems: poems!.slugs,
-      novelTotal: novels!.total,
-      poemTotal: poems!.total,
+      ...facet,
     };
   }
 
@@ -203,23 +208,25 @@ export class SalonRepository {
    * the other filter.
    */
   async gallery(
-    filter: { mood?: string; style?: string },
+    filter: WorkFilter & { mood?: string; style?: string },
     first: number,
     offset: number,
     seed: string,
   ): Promise<Gallery> {
+    const from = filterWorks('painting', filter);
     const byStyle = (style: string | undefined) =>
       style
         ? sql`EXISTS (SELECT 1 FROM painting_styles l JOIN styles s ON s.id = l.style_id
             WHERE l.painting_id = w.id AND s.slug = ${style})`
         : sql`TRUE`;
-    const where = sql`${this.readyIn('painting', filter.mood)} AND ${byStyle(filter.style)}`;
+    const where = sql`${this.readyIn('painting', filter.mood)} AND ${byStyle(filter.style)} AND ${from}`;
     const rank = sql`(SELECT min(a.top_rank) FROM painting_artists c JOIN artists a ON a.id = c.artist_id
       WHERE c.painting_id = w.id)`;
-    const [paintings, total, featured, moods, styles] = await Promise.all([
-      // Each painter's first work (best-known painters first), then each one's second…, so a
-      // page hangs many painters rather than one painter's whole room.
-      this.db.execute<{ slug: string }>(sql`
+    const [paintings, total, featured, moods, styles, facet] =
+      await Promise.all([
+        // Each painter's first work (best-known painters first), then each one's second…, so a
+        // page hangs many painters rather than one painter's whole room.
+        this.db.execute<{ slug: string }>(sql`
         SELECT slug FROM (
           SELECT w.slug, ${rank} AS rank, md5(w.id::text) AS shuffle,
             row_number() OVER (
@@ -229,29 +236,36 @@ export class SalonRepository {
           FROM paintings w WHERE ${where}
         ) hung
         ORDER BY round, rank ASC NULLS LAST, shuffle LIMIT ${first} OFFSET ${offset}`),
-      this.db.execute<{ n: number }>(
-        sql`SELECT count(*)::int AS n FROM paintings w WHERE ${where}`,
-      ),
-      this.db.execute<{ slug: string }>(sql`
+        this.db.execute<{ n: number }>(
+          sql`SELECT count(*)::int AS n FROM paintings w WHERE ${where}`,
+        ),
+        this.db.execute<{ slug: string }>(sql`
         SELECT w.slug FROM paintings w WHERE ${where} AND ${rank} <= 100
         ORDER BY md5(w.id::text || ${seed}) LIMIT 5`),
-      this.db.execute<Term & { works: number } & Record<string, unknown>>(sql`
+        this.db.execute<Term & { works: number } & Record<string, unknown>>(sql`
         SELECT m.slug, m.names, count(*)::int AS works FROM paintings w
         JOIN painting_moods l ON l.painting_id = w.id JOIN moods m ON m.id = l.mood_id
-        WHERE ${this.readyIn('painting', undefined)} AND ${byStyle(filter.style)}
+        WHERE ${this.readyIn('painting', undefined)} AND ${byStyle(filter.style)} AND ${from}
         GROUP BY m.slug, m.names ORDER BY works DESC, m.slug LIMIT 12`),
-      this.db.execute<Term & { works: number } & Record<string, unknown>>(sql`
+        this.db.execute<Term & { works: number } & Record<string, unknown>>(sql`
         SELECT s.slug, s.names, count(*)::int AS works FROM paintings w
         JOIN painting_styles l ON l.painting_id = w.id JOIN styles s ON s.id = l.style_id
-        WHERE ${this.readyIn('painting', filter.mood)}
+        WHERE ${this.readyIn('painting', filter.mood)} AND ${from}
         GROUP BY s.slug, s.names ORDER BY works DESC, s.slug LIMIT 16`),
-    ]);
+        facets(
+          this.db,
+          'painting',
+          sql`${this.readyIn('painting', filter.mood)} AND ${byStyle(filter.style)}`,
+          filter,
+        ),
+      ]);
     return {
       featured: featured.rows.map((r) => r.slug),
       paintings: paintings.rows.map((r) => r.slug),
       total: total.rows[0]?.n ?? 0,
       moods: moods.rows,
       styles: styles.rows,
+      ...facet,
     };
   }
 

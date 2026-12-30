@@ -90,10 +90,10 @@ export async function Salon({ kind, mood }: { kind: Kind; mood: string | undefin
           and start a gallery.
         </p>
         <Link
-          href="/library"
+          href="/books"
           className="inline-flex h-11 items-center rounded-full border border-ink px-5 text-sm font-medium"
         >
-          Open the library
+          Find a book to read
         </Link>
       </div>
     </>

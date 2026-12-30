@@ -227,9 +227,9 @@ export function ReaderShell({
       {!focus && (
         <header className="sticky top-0 z-30 border-b border-[var(--r-line)] bg-[var(--r-bg)]">
           <div className="flex h-16 items-center gap-2 px-5">
-            <Link href="/library" className="inline-flex h-11 items-center gap-1.5 rounded-full px-2.5 text-sm font-medium text-[var(--r-muted)]">
+            <Link href="/books" className="inline-flex h-11 items-center gap-1.5 rounded-full px-2.5 text-sm font-medium text-[var(--r-muted)]">
               <ChevronLeftIcon />
-              Library
+              Books
             </Link>
             <button
               type="button"

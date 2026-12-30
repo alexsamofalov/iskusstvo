@@ -36,8 +36,8 @@ export async function Poem({ slug }: { slug: string }) {
   return (
     <article className="mx-auto flex max-w-[760px] flex-col items-center gap-8 text-center">
       <nav aria-label="Breadcrumb" className="self-start text-sm text-muted">
-        <Link href="/library" className="text-accent">
-          Library
+        <Link href="/poems" className="text-accent">
+          Poetry
         </Link>
         {" / "}
         <span aria-current="page">{poem.title}</span>
@@ -76,7 +76,7 @@ export async function Poem({ slug }: { slug: string }) {
             <ul className="mt-2 flex flex-wrap gap-2" aria-label="Moods">
               {poem.moods.map((m) => (
                 <li key={m.slug}>
-                  <Link href={`/library?mood=${m.slug}`} className="inline-flex rounded-full bg-chip px-3 py-1.5 text-[13px] font-medium">
+                  <Link href={`/poems?mood=${m.slug}`} className="inline-flex rounded-full bg-chip px-3 py-1.5 text-[13px] font-medium">
                     {m.name}
                   </Link>
                 </li>

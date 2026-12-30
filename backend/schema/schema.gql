@@ -300,6 +300,15 @@ input BookFilter {
   poem: String
 }
 
+"""A century, with how many works the choice has from it"""
+type CenturyCount {
+  """
+  19 for the 19th century (1801–1900), -5 for the 5th BCE: by the work's year, or by when its artist was 40
+  """
+  century: Int!
+  works: Int!
+}
+
 """A member's gallery or playlist"""
 type Collection {
   createdAt: DateTime!
@@ -466,6 +475,14 @@ type ForYouPage {
 Paintings ready to show (a ready image, a text about them), the best-known painters first
 """
 type Gallery {
+  """Centuries, earliest first, within the chosen country"""
+  centuries: [CenturyCount!]!
+
+  """
+  The lead artists' countries, most works first, within the chosen century (the chosen country first)
+  """
+  countries: [TermCount!]!
+
   """Five by well-known painters, different each day"""
   featured: [Painting!]!
 
@@ -626,29 +643,19 @@ type Language {
 }
 
 """
-Novels with an epub to read and poems with a text, alphabetically, and the moods to choose them by
-"""
-type Library {
-  moods: [LibraryMood!]!
-  novelTotal: Int!
-  novels: [Novel!]!
-  poemTotal: Int!
-  poems: [Poem!]!
-}
-
-type LibraryMood {
-  mood: Term!
-
-  """Novels and poems in this mood to read"""
-  works: Int!
-}
-
-"""
 Music ready to play (audio, a real title, a text about it), and the composers and moods to choose it by
 """
 type Listening {
+  """Centuries, earliest first, within the chosen country"""
+  centuries: [CenturyCount!]!
+
   """The composers with the most music to play, most first"""
   composers: [ListeningComposer!]!
+
+  """
+  The lead artists' countries, most works first, within the chosen century (the chosen country first)
+  """
+  countries: [TermCount!]!
 
   """
   The moods there is music in, most first; only the composer's when one is chosen
@@ -1144,8 +1151,15 @@ type Query {
     locale: String! = "en"
   ): ForYouPage!
 
-  """Paintings to browse, by mood and style, a page at a time"""
+  """
+  Paintings to browse, by mood, style, country and century, a page at a time
+  """
   gallery(
+    """19 for the 19th century, -5 for the 5th BCE"""
+    century: Int
+
+    """Country slug: works whose lead artist is from it"""
+    country: String
     first: Int! = 30
 
     """ISO 639-1 code for names and texts; English is the fallback"""
@@ -1163,22 +1177,16 @@ type Query {
   image(id: ID!): Image
   images(after: String, first: Int! = 20): ImageConnection!
 
-  """Novels and poems to read, by mood"""
-  library(
-    """How many of each kind"""
-    first: Int! = 24
-
-    """ISO 639-1 code for names and texts; English is the fallback"""
-    locale: String! = "en"
-
-    """Mood slug"""
-    mood: String
-  ): Library!
-
-  """Music to listen to, by mood and composer"""
+  """Music to listen to, by mood, composer, country and century"""
   listening(
+    """19 for the 19th century, -5 for the 5th BCE"""
+    century: Int
+
     """Artist slug: their pieces"""
     composer: String
+
+    """Country slug: works whose lead artist is from it"""
+    country: String
     first: Int! = 30
 
     """ISO 639-1 code for names and texts; English is the fallback"""
@@ -1316,6 +1324,28 @@ type Query {
   ): Salon!
 
   """
+  Novels to read or poems, by mood, country and century, a page at a time
+  """
+  shelf(
+    """19 for the 19th century, -5 for the 5th BCE"""
+    century: Int
+
+    """Country slug: works whose lead artist is from it"""
+    country: String
+    first: Int! = 24
+
+    """NOVEL or POEM"""
+    kind: WorkKind!
+
+    """ISO 639-1 code for names and texts; English is the fallback"""
+    locale: String! = "en"
+
+    """Mood slug"""
+    mood: String
+    offset: Int! = 0
+  ): Shelf!
+
+  """
   Every style by English name; with artType (a slug), only the styles of that kind of art
   """
   styles(
@@ -1418,6 +1448,31 @@ type SavedWorkEdge {
 }
 
 """
+Novels with an epub to read, or poems with a text, alphabetically, and the moods, countries and centuries to choose them by
+"""
+type Shelf {
+  """Centuries, earliest first, within the chosen country"""
+  centuries: [CenturyCount!]!
+
+  """
+  The lead artists' countries, most works first, within the chosen century (the chosen country first)
+  """
+  countries: [TermCount!]!
+
+  """Moods, within the chosen country and century"""
+  moods: [TermCount!]!
+
+  """Empty on a shelf of poems"""
+  novels: [Novel!]!
+
+  """Empty on a shelf of novels"""
+  poems: [Poem!]!
+
+  """How many works the choice matches"""
+  total: Int!
+}
+
+"""
 A record this data came from: a Wikidata item, a museum object, a Wikipedia article…
 """
 type Source {
@@ -1448,6 +1503,12 @@ type Term {
   """In the requested locale, else English"""
   name: String!
   slug: String!
+}
+
+"""A country or mood, with how many works the choice has in it"""
+type TermCount {
+  term: Term!
+  works: Int!
 }
 
 input UpdateCollectionInput {

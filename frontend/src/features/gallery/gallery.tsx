@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { FilterChips } from "@/components/filter-chips";
 import { Picture } from "@/components/picture";
 import type { SalonPaintingFragment } from "@/gql/graphql";
+import { centuryTerms, formatCentury, parseCentury } from "@/lib/filters";
 import { byline } from "@/lib/format";
 import { getGallery, PAGE_SIZE } from "./gallery.data";
 import { GalleryWall } from "./gallery-wall";
-import { href, type Choice } from "./links";
+import { filterOf, href, type Choice } from "./links";
 
 const number = new Intl.NumberFormat("en-GB");
 
@@ -34,51 +36,18 @@ function Mosaic({ paintings }: { paintings: SalonPaintingFragment[] }) {
   );
 }
 
-function Chips({
-  label,
-  terms,
-  current,
-  link,
-}: {
-  label: string;
-  terms: { works: number; term: { slug: string; name: string } }[];
-  current: string | undefined;
-  link: (slug: string | undefined) => string;
-}) {
-  return (
-    <nav aria-label={label} className="flex items-baseline gap-3">
-      <span className="w-14 flex-none text-[13px] text-subtle">{label}</span>
-      <div className="-mx-1 flex min-w-0 flex-1 gap-2 overflow-x-auto px-1 pb-1 sm:flex-wrap">
-        {terms.map(({ term, works }) => {
-          const on = term.slug === current;
-          return (
-            <Link
-              key={term.slug}
-              href={link(on ? undefined : term.slug)}
-              scroll={false}
-              aria-current={on ? "true" : undefined}
-              className={`inline-flex h-9 flex-none items-center gap-1.5 rounded-full px-3.5 text-[13px] font-medium ${on ? "bg-ink text-surface" : "bg-chip"}`}
-            >
-              {term.name}
-              <span className="opacity-60">{number.format(works)}</span>
-            </Link>
-          );
-        })}
-      </div>
-    </nav>
-  );
-}
-
 /** Every painting there is to see, by mood and style; more load as the reader scrolls. */
 export async function Gallery(choice: Choice) {
   // The API skips at most 100,000 paintings: a page past that can't exist.
   if ((choice.page - 1) * PAGE_SIZE > 100_000) notFound();
-  const gallery = await getGallery(choice.mood, choice.style, choice.page);
+  const gallery = await getGallery(filterOf(choice), choice.page);
   const last = Math.max(1, Math.ceil(gallery.total / PAGE_SIZE));
   if (choice.page > last) notFound();
   const moodName = gallery.moods.find((m) => m.term.slug === choice.mood)?.term.name;
   const styleName = gallery.styles.find((s) => s.term.slug === choice.style)?.term.name;
-  const filtered = Boolean(choice.mood || choice.style);
+  const countryName = gallery.countries.find((c) => c.term.slug === choice.country)?.term.name;
+  const centuryName = choice.century === undefined ? undefined : formatCentury(choice.century);
+  const filtered = Boolean(choice.mood || choice.style || choice.country || choice.century);
   return (
     <div className="flex flex-col gap-10">
       {!filtered && choice.page === 1 && <Mosaic paintings={gallery.featured} />}
@@ -86,7 +55,9 @@ export async function Gallery(choice: Choice) {
         <div>
           <p className="text-[13px] font-medium tracking-[0.12em] text-subtle uppercase">Gallery</p>
           <h1 className="mt-2 font-display text-[clamp(44px,5vw,64px)] leading-none font-medium">
-            {filtered ? byline(moodName, styleName) || "The paintings" : "The paintings"}
+            {filtered
+              ? byline(moodName, styleName, countryName, centuryName) || "The paintings"
+              : "The paintings"}
           </h1>
           <p className="mt-3 text-[17px] text-muted">
             {number.format(gallery.total)} paintings
@@ -112,8 +83,20 @@ export async function Gallery(choice: Choice) {
           </p>
         </div>
         <div className="flex flex-col gap-3">
-          <Chips label="Mood" terms={gallery.moods} current={choice.mood} link={(mood) => href(choice, { mood })} />
-          <Chips label="Style" terms={gallery.styles} current={choice.style} link={(style) => href(choice, { style })} />
+          <FilterChips label="Mood" terms={gallery.moods} current={choice.mood} link={(mood) => href(choice, { mood })} />
+          <FilterChips label="Style" terms={gallery.styles} current={choice.style} link={(style) => href(choice, { style })} />
+          <FilterChips
+            label="Country"
+            terms={gallery.countries}
+            current={choice.country}
+            link={(country) => href(choice, { country })}
+          />
+          <FilterChips
+            label="Century"
+            terms={centuryTerms(gallery.centuries)}
+            current={choice.century === undefined ? undefined : String(choice.century)}
+            link={(c) => href(choice, { century: parseCentury(c) })}
+          />
         </div>
       </header>
       {gallery.paintings.length ? (
@@ -125,9 +108,9 @@ export async function Gallery(choice: Choice) {
         />
       ) : (
         <p className="py-20 text-center font-display text-[28px] text-muted italic">
-          No paintings in this mood and style.{" "}
-          <Link href={href(choice, { style: undefined })} className="text-accent not-italic">
-            Try any style
+          No paintings for this choice.{" "}
+          <Link href="/paintings" className="text-accent not-italic">
+            See them all
           </Link>
         </p>
       )}
