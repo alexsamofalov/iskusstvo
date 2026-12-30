@@ -316,6 +316,25 @@ describe('LiteratureIngestService (Postgres)', () => {
     );
   });
 
+  it('gives a new book the reading time of a file that is ready already', async () => {
+    const ready = edition('99104');
+    await db()
+      .insert(documentUploads)
+      .values({
+        originalUrl: ready.document.url,
+        status: 'ready',
+        format: 'epub',
+        file: 'books/z/book.0000000d.epub',
+        wordCount: 238 * 42,
+      });
+    const { bookId } = await ingest.ingest(writer, ready);
+    const [book] = await db()
+      .select({ readingMinutes: books.readingMinutes })
+      .from(books)
+      .where(eq(books.id, bookId!));
+    expect(book).toEqual({ readingMinutes: 42 });
+  });
+
   it('refuses a file that is not free', async () => {
     await expect(
       ingest.ingest(

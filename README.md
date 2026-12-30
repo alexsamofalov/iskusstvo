@@ -46,7 +46,7 @@ accounts/           users, sign-in (email and password, Google), sessions and th
 mail/               the mail transport (MAIL_TRANSPORT) and the layout every mail shares
 mcp/                the MCP server (only with MCP_ENABLED=true)
 cli.ts              `cli images:import | images:attach | audio:import | documents:import |
-                    scrape:* | enrich:*`
+                    books:reading-time | scrape:* | enrich:*`
 ```
 
 A catalog feature folder holds its repository, its DataLoaders, its GraphQL models, mappers and
@@ -225,6 +225,7 @@ make import-book url="https://s3.iskusstvo.test/media/raw/uploads/book.epub"
 - Neither pdf nor epub, a pdf that can't be read, larger than `DOCUMENT_IMPORT_MAX_BYTES` (200 MB), missing, or a 4xx: the import fails at once. Other errors are retried (`DOCUMENT_IMPORT_ATTEMPTS`).
 - A scraped book file records its license (public domain or CC0), credit and source page, as images and mp3s do; a file imported by hand has none.
 - GraphQL: `importDocument(url, retryFailed)` (admin key) and `document(id) { status url format pageCount license credit … }`.
+- **Reading time:** the worker also counts the words a reader reads (`document_uploads.word_count`, `documents/word-count.ts`). For an epub that is the chapters of its spine, minus non-linear ones, markup that isn't text, and Project Gutenberg's header and licence. For a pdf it is its text layer, so a scanned pdf has none. The book gets `books.reading_minutes` at 238 words a minute, an adult's silent reading of English non-fiction (Brysbaert 2019), and at least one minute. It is in GraphQL as `Book.readingMinutes`. Files imported before this, or after the counting rules change, are counted with `make reading-time` (`all=1` counts every file again): about a minute for 2,400 books.
 
 ## Scraping painters and paintings
 

@@ -11,10 +11,15 @@ describe('probeDocument', () => {
     expect(await probeDocument(makePdf(1))).toEqual({
       format: 'pdf',
       pageCount: 1,
+      wordCount: 0,
     });
     expect(await probeDocument(makePdf(12))).toEqual({
       format: 'pdf',
       pageCount: 12,
+      wordCount: 0,
+    });
+    expect(await probeDocument(makePdf(2, 'Call me Ishmael'))).toMatchObject({
+      wordCount: 6,
     });
   });
 
@@ -22,6 +27,15 @@ describe('probeDocument', () => {
     expect(await probeDocument(makeEpub())).toEqual({
       format: 'epub',
       pageCount: null,
+      // No package document: still a book, with its words unknown.
+      wordCount: null,
+    });
+    const chapters = [
+      { href: 'one.xhtml', body: '<p>It was the best of times</p>' },
+    ];
+    expect(await probeDocument(makeEpub(chapters))).toMatchObject({
+      format: 'epub',
+      wordCount: 6,
     });
   });
 

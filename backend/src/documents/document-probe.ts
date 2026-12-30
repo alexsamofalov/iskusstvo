@@ -1,6 +1,7 @@
 import { getDocumentProxy } from 'unpdf';
 import type { DocumentFormat } from '../db/schema/index.js';
 import { InvalidMediaError } from '../uploads/media-import.js';
+import { countWords } from './word-count.js';
 
 /** Not a pdf or an epub, or one we can't read: another attempt can't help. */
 export class InvalidDocumentError extends InvalidMediaError {
@@ -14,7 +15,13 @@ export interface DocumentInfo {
   format: DocumentFormat;
   /** PDF only; null for an epub (it reflows, so it has no fixed pages). */
   pageCount: number | null;
+  /** Words a reader reads in it; null when the text couldn't be read (the file still is). */
+  wordCount: number | null;
 }
+
+/** A book whose text can't be read is still a book: its reading time is left unknown. */
+const wordsOf = (body: Uint8Array, format: DocumentFormat) =>
+  countWords(body, format).catch(() => null);
 
 const PDF_MAGIC = Buffer.from('%PDF-');
 const ZIP_MAGIC = Buffer.from([0x50, 0x4b, 0x03, 0x04]);
@@ -37,8 +44,8 @@ function isEpub(body: Uint8Array): boolean {
 }
 
 /**
- * Tells a pdf from an epub by its bytes (never the file name or the Content-Type) and, for a
- * pdf, reads how many pages it has.
+ * Tells a pdf from an epub by its bytes (never the file name or the Content-Type), counts the
+ * words in it and, for a pdf, reads how many pages it has.
  * @throws InvalidDocumentError for anything else, or a pdf that can't be read
  */
 export async function probeDocument(body: Uint8Array): Promise<DocumentInfo> {
@@ -60,8 +67,13 @@ export async function probeDocument(body: Uint8Array): Promise<DocumentInfo> {
       throw new InvalidDocumentError(`Not a readable pdf file: ${reason}`);
     }
     if (pageCount < 1) throw new InvalidDocumentError('The pdf has no pages');
-    return { format: 'pdf', pageCount };
+    return { format: 'pdf', pageCount, wordCount: await wordsOf(body, 'pdf') };
   }
-  if (isEpub(body)) return { format: 'epub', pageCount: null };
+  if (isEpub(body))
+    return {
+      format: 'epub',
+      pageCount: null,
+      wordCount: await wordsOf(body, 'epub'),
+    };
   throw new InvalidDocumentError('Not a pdf or epub file');
 }

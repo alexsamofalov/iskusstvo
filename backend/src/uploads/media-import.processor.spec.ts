@@ -21,6 +21,12 @@ import { DownloadError, type DownloadResult } from './safe-download.js';
 import { StorageSource } from './storage-source.js';
 import { PUBLIC_CACHE_CONTROL } from './uploads.constants.js';
 
+// The books' side of a ready book file is the database's: test/integration covers it.
+const { syncReadingMinutes } = vi.hoisted(() => ({
+  syncReadingMinutes: vi.fn(async () => 0),
+}));
+vi.mock('../documents/reading-time.js', () => ({ syncReadingMinutes }));
+
 /** The pipelines differ only in their types (info, row); the tests treat them alike. */
 type AnyPipeline = MediaImport<object, UploadRow>;
 
@@ -57,7 +63,7 @@ const KINDS = [
     maxBytesSetting: 'DOCUMENT_IMPORT_MAX_BYTES',
     rawName: 'book.pdf',
     valid: () => makePdf(7),
-    validInfo: { format: 'pdf', pageCount: 7 },
+    validInfo: { format: 'pdf', pageCount: 7, wordCount: 0 },
     key: new RegExp(`^books/${ID}/book\\.[0-9a-f]{8}\\.pdf$`),
     contentType: 'application/pdf',
     invalidMessage: /pdf or epub/,
@@ -245,27 +251,33 @@ describe.each(KINDS)('media import processor: $name', (kind) => {
   });
 });
 
+/** A book file processor whose download returns `body`. */
+function setupDocument(body: Buffer) {
+  const publicDisk = new InMemoryDisk({ publicUrl: 'https://s3.test/p/' });
+  const repo = {
+    findById: vi.fn().mockResolvedValue(documentRow({ id: ID })),
+    markProcessing: vi.fn(),
+    markReady: vi.fn(),
+    markFailed: vi.fn(),
+  };
+  type Args = ConstructorParameters<typeof documentImport.ImportProcessor>;
+  const processor = new documentImport.ImportProcessor(
+    repo as unknown as Args[0],
+    {
+      download: vi.fn().mockResolvedValue(download(body)),
+    } as unknown as Args[1],
+    publicDisk,
+    new InMemoryDisk(),
+    configService(),
+    { reserve: vi.fn().mockResolvedValue(0) } as unknown as HostRateLimiter,
+    new StorageSource(configService()),
+  );
+  return { publicDisk, repo, processor };
+}
+
 describe('media import: kind-specific details', () => {
   it('stores an epub with its own extension and content type, without a page count', async () => {
-    const publicDisk = new InMemoryDisk({ publicUrl: 'https://s3.test/p/' });
-    const repo = {
-      findById: vi.fn().mockResolvedValue(documentRow({ id: ID })),
-      markProcessing: vi.fn(),
-      markReady: vi.fn(),
-      markFailed: vi.fn(),
-    };
-    type Args = ConstructorParameters<typeof documentImport.ImportProcessor>;
-    const processor = new documentImport.ImportProcessor(
-      repo as unknown as Args[0],
-      {
-        download: vi.fn().mockResolvedValue(download(makeEpub())),
-      } as unknown as Args[1],
-      publicDisk,
-      new InMemoryDisk(),
-      configService(),
-      { reserve: vi.fn().mockResolvedValue(0) } as unknown as HostRateLimiter,
-      new StorageSource(configService()),
-    );
+    const { publicDisk, processor } = setupDocument(makeEpub());
     const job = {
       data: { documentId: ID },
       attemptsMade: 0,
@@ -277,12 +289,31 @@ describe('media import: kind-specific details', () => {
       status: 'ready',
       format: 'epub',
       pageCount: null,
+      wordCount: null,
+    });
+    expect(syncReadingMinutes).toHaveBeenCalledWith(undefined, {
+      documentId: ID,
     });
     const [key] = publicDisk.keys();
     expect(key).toMatch(/\.epub$/);
     expect((await publicDisk.get(key)).contentType).toBe(
       'application/epub+zip',
     );
+  });
+
+  it('keeps a book file ready when its books can’t be updated', async () => {
+    syncReadingMinutes.mockRejectedValueOnce(new Error('db down'));
+    const { processor, repo } = setupDocument(makeEpub());
+    const job = {
+      data: { documentId: ID },
+      attemptsMade: 0,
+      opts: { attempts: 3 },
+      updateData: vi.fn(),
+    } as unknown as Job<MediaJobData>;
+    expect(await processor.process(job, 'token')).toMatchObject({
+      status: 'ready',
+    });
+    expect(repo.markFailed).not.toHaveBeenCalled();
   });
 
   it('names the classes after the kind, for logs and errors', () => {

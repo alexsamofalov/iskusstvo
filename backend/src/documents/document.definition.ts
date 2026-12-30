@@ -1,3 +1,4 @@
+import { syncReadingMinutes } from './reading-time.js';
 import { documentUploads, type DocumentUpload } from '../db/schema/index.js';
 import {
   createMediaImport,
@@ -51,6 +52,10 @@ export const DOCUMENT_DEFINITION: MediaImportDefinition<DocumentInfo> = {
   probe: probeDocument,
   key: (id, body, info) => documentKey(id, body, info.format),
   contentType: (info) => DOCUMENT_CONTENT_TYPES[info.format],
+  // The books of this file get its reading time (`cli books:reading-time` redoes it).
+  afterReady: async (db, id) => {
+    await syncReadingMinutes(db, { documentId: id });
+  },
   describe: (info) =>
     info.pageCount === null
       ? info.format

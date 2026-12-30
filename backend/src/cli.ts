@@ -18,7 +18,15 @@ import { ENRICHMENT_PROMPTS } from './enrichment/enrichment.prompts.js';
 import { EnrichmentModule } from './enrichment/enrichment.module.js';
 import { EnrichmentService } from './enrichment/enrichment.service.js';
 import { DocumentService } from './documents/document.definition.js';
-import { DocumentModule } from './documents/document.module.js';
+import {
+  DocumentModule,
+  ReadingTimeModule,
+} from './documents/document.module.js';
+import { ReadingTimeService } from './documents/reading-time.js';
+import {
+  READING_TIME_USAGE,
+  runReadingTimeCommand,
+} from './cli/reading-time-command.js';
 import { ImagesModule } from './images/images.module.js';
 import { ImagesService } from './images/images.service.js';
 import {
@@ -67,7 +75,10 @@ import { ScrapingModule } from './scraping/scraping.module.js';
 import { RecordingRecheckService } from './scraping/recordings/recording-recheck.service.js';
 import { RECHECK_USAGE, runRecheckCommand } from './cli/recheck-command.js';
 import { PICTURES_USAGE, runPicturesCommand } from './cli/pictures-command.js';
-import { REPROCESS_USAGE, runReprocessCommand } from './cli/reprocess-command.js';
+import {
+  REPROCESS_USAGE,
+  runReprocessCommand,
+} from './cli/reprocess-command.js';
 import { PicturesModule } from './scraping/pictures/pictures.module.js';
 import { PicturesService } from './scraping/pictures/pictures.service.js';
 import { ScrapingService } from './scraping/scraping.service.js';
@@ -80,6 +91,7 @@ import { LiteratureScrapingService } from './scraping/literature/literature-scra
     ImagesModule,
     AudioModule,
     DocumentModule,
+    ReadingTimeModule,
     ScrapingModule,
     EnrichmentModule,
     AttachmentsModule,
@@ -278,6 +290,15 @@ const TASKS: Record<
       const images = app.get(ImagesService);
       return runReprocessCommand(args, {
         reprocessWiderThan: (width) => images.reprocessWiderThan(width),
+      });
+    },
+  },
+  'books:reading-time': {
+    usage: READING_TIME_USAGE,
+    run: (app, args) => {
+      const readingTime = app.get(ReadingTimeService);
+      return runReadingTimeCommand(args, {
+        countStored: (o, progress) => readingTime.countStored(o, progress),
       });
     },
   },

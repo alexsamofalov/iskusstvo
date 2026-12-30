@@ -204,6 +204,13 @@
       "when": 1798358539403,
       "tag": "0028_password_generated",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1798411536097,
+      "tag": "0029_reading_time",
+      "breakpoints": true
     }
   ]
 }

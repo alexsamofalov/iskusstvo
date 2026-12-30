@@ -193,6 +193,11 @@ type Book {
   language: Language!
   publisher: String
 
+  """
+  Minutes an adult takes to read the book file, from its words; null without a file or text
+  """
+  readingMinutes: Int
+
   """Stable, for URLs"""
   slug: String!
 

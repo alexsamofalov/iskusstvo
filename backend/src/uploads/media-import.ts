@@ -135,6 +135,12 @@ export interface MediaImportDefinition<Info extends object> {
   contentType(info: Info): string;
   /** For the log line when a file is ready, e.g. `61.0 s`. */
   describe(info: Info): string;
+  /**
+   * Optional: what else changes once a file is ready, such as figures copied from it into the
+   * rows that use it. The file is ready by then, so a failure is logged, not retried: make it
+   * something a command can redo.
+   */
+  afterReady?(db: Database, id: string, info: Info): Promise<void>;
 }
 
 export interface MediaEnqueueResult<Row> {
@@ -601,6 +607,13 @@ export function createMediaImport<Info extends object, Row extends UploadRow>(
           sizeBytes: body.length,
           file: key,
         });
+        await def
+          .afterReady?.(this.repo.db, id, info)
+          .catch((error: unknown) =>
+            this.logger.warn(
+              `${def.name} ${id} ready, but not its follow-up: ${(error as Error).message}`,
+            ),
+          );
         this.logger.log(`${def.name} ${id} ready (${def.describe(info)})`);
         return { status: 'ready', ...info };
       } catch (error) {
