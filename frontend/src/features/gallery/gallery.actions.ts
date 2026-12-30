@@ -2,6 +2,7 @@
 
 import type { SalonPaintingFragment } from "@/gql/graphql";
 import { parseCentury, parseSlug } from "@/lib/filters";
+import { parseQuery } from "@/lib/search";
 import { getGallery, PAGE_SIZE } from "./gallery.data";
 import type { Filter } from "./links";
 
@@ -22,6 +23,8 @@ export async function moreGallery(
         style: parseSlug(f.style),
         country: parseSlug(f.country),
         century: f.century === undefined ? undefined : parseCentury(String(f.century)),
+        artist: parseSlug(f.artist),
+        q: parseQuery(f.q),
       },
       page,
     );

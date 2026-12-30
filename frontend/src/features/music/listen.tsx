@@ -4,6 +4,8 @@ import type { SalonTrackFragment } from "@/gql/graphql";
 import { playerTrack } from "@/features/salon/tracks";
 import { centuryTerms, formatCentury, parseCentury } from "@/lib/filters";
 import { byline, formatYears } from "@/lib/format";
+import { SearchBox } from "@/features/search/search-box";
+import { SearchChips } from "@/features/search/search-chips";
 import { getListening, type MusicChoice } from "./music.data";
 import { NowPlaying } from "./now-playing";
 import { TrackList, type ListedTrack } from "./track-list";
@@ -18,26 +20,34 @@ function listed(track: SalonTrackFragment): ListedTrack | undefined {
   return { ...base, about: byline(kind, formatYears(track.year)) || undefined };
 }
 
-/** A link to this page with one choice changed; the same value again clears it. */
-function href<K extends keyof MusicChoice>(current: MusicChoice, key: K, value: MusicChoice[K]) {
-  const next = { ...current, [key]: current[key] === value ? undefined : value };
+/** The choice as search parameters. */
+function paramsOf(next: MusicChoice) {
   const params = new URLSearchParams();
   if (next.composer) params.set("composer", next.composer);
   if (next.mood) params.set("mood", next.mood);
   if (next.country) params.set("country", next.country);
   if (next.century !== undefined) params.set("century", String(next.century));
+  if (next.q) params.set("q", next.q);
+  return params;
+}
+
+/** A link to this page with one choice changed; the same value again clears it. */
+function href<K extends keyof MusicChoice>(current: MusicChoice, key: K, value: MusicChoice[K]) {
+  const params = paramsOf({ ...current, [key]: current[key] === value ? undefined : value });
   return params.size ? `/music?${params}` : "/music";
 }
 
 export async function Listen(current: MusicChoice) {
-  const { mood, composer, country, century } = current;
+  const { mood, composer, country, century, q } = current;
   const room = await getListening(current);
   const tracks = room.tracks.map(listed).filter((t): t is ListedTrack => t !== undefined);
   const moodName = room.moods.find((m) => m.mood.slug === mood)?.mood.name;
-  const composerName = room.composers.find((c) => c.artist.slug === composer)?.artist.name;
+  const composerName =
+    room.artist?.name ?? room.composers.find((c) => c.artist.slug === composer)?.artist.name;
+  const searched = q ? `“${q}”` : undefined;
   const countryName = room.countries.find((c) => c.term.slug === country)?.term.name;
   const when = century === undefined ? undefined : formatCentury(century);
-  const filtered = Boolean(mood || composer || country || century);
+  const filtered = Boolean(mood || composer || country || century || q);
   return (
     <div className="flex flex-wrap items-start gap-12">
       <div className="flex min-w-0 flex-[1_1_320px] flex-col gap-10">
@@ -46,6 +56,22 @@ export async function Listen(current: MusicChoice) {
           <p className="mt-3 text-[17px] text-muted">
             Classical works, gathered by mood and by composer.
           </p>
+          <div className="mt-6 flex flex-col gap-3">
+            <SearchBox
+              kind="TRACK"
+              params={Object.fromEntries(paramsOf(current))}
+              query={q}
+              artistParam="composer"
+              noun={["piece", "pieces"]}
+              placeholder="Search composers and pieces"
+            />
+            <SearchChips
+              chips={[
+                ...(composer ? [{ label: composerName ?? composer, clear: href(current, "composer", composer) }] : []),
+                ...(searched ? [{ label: searched, clear: href(current, "q", q) }] : []),
+              ]}
+            />
+          </div>
         </header>
         <section aria-labelledby="composers" className="flex flex-col gap-4">
           <h2 id="composers" className="text-[13px] font-medium tracking-[0.1em] text-subtle uppercase">
@@ -124,6 +150,7 @@ export async function Listen(current: MusicChoice) {
             {byline(
               moodName,
               composerName,
+              searched,
               countryName,
               when,
               filtered ? undefined : "All music",

@@ -6,7 +6,10 @@ import {
   byLength,
   facets,
   filterWorks,
+  artistsFound,
+  lastWordStarts,
   lengthFacet,
+  nameMatches,
   type Facets,
   type ReadingLength,
   type WorkFilter,
@@ -64,6 +67,24 @@ export interface Pairing {
  * Picks works by a seed: the same seed gives the same works, so a day's salon is the same for
  * everyone and changes at midnight. Only works ready to show are picked.
  */
+/** An artist or a work a search suggests: what to show of it, in the locale asked. */
+export type Suggestion =
+  | {
+      type: 'artist';
+      slug: string;
+      name: string;
+      birthYear: number | null;
+      deathYear: number | null;
+      works: number;
+    }
+  | {
+      type: 'work';
+      slug: string;
+      name: string;
+      artistName: string | null;
+      year: number | null;
+    };
+
 @Injectable()
 export class SalonRepository {
   constructor(@Inject(DRIZZLE) private readonly db: Database) {}
@@ -316,6 +337,66 @@ export class SalonRepository {
   }
 
   /** Works of a kind ready to show (as `w`), in the mood when one is given. */
+  /**
+   * What a search box suggests for `text` among works of a kind ready to show: artists
+   * credited on them first (best known first), then the works themselves, `first` in all. A
+   * name matches when one of its words starts with the text, accents and case aside.
+   */
+  async suggest(
+    kind: SalonKind,
+    text: string,
+    first: number,
+    locale: string,
+  ): Promise<Suggestion[]> {
+    const k = KINDS[kind];
+    const ready = this.readyIn(kind, undefined);
+    const starts = (name: SQL) =>
+      sql`unaccent(lower(${name})) LIKE unaccent(lower(${text}::text)) || '%'`;
+    const artists = await this.db.execute<
+      Omit<Extract<Suggestion, { type: 'artist' }>, 'type'>
+    >(sql`
+      SELECT a.slug, coalesce(l.name, e.name, a.slug) AS name, a.birth_year AS "birthYear",
+        a.death_year AS "deathYear", count(DISTINCT w.id)::int AS works
+      FROM artists a
+      JOIN ${k.credits} c ON c.artist_id = a.id
+      JOIN ${k.table} w ON w.id = c.${k.owner}
+      LEFT JOIN artist_translations l ON l.artist_id = a.id AND l.locale = ${locale}
+      LEFT JOIN artist_translations e ON e.artist_id = a.id AND e.locale = 'en'
+      WHERE ${ready} AND a.id IN (${artistsFound(text)})
+      GROUP BY a.id, l.name, e.name
+      ORDER BY ${lastWordStarts(sql`coalesce(l.name, e.name, a.slug)`, text)} DESC,
+        ${nameMatches(sql`coalesce(l.name, e.name, a.slug)`, text)} DESC,
+        a.${k.rank} ASC NULLS LAST, a.popularity DESC NULLS LAST, works DESC, name
+      LIMIT ${first}`);
+    const left = first - artists.rows.length;
+    const works =
+      left > 0
+        ? await this.db.execute<
+            Omit<Extract<Suggestion, { type: 'work' }>, 'type'>
+          >(sql`
+            SELECT w.slug, coalesce(l.${k.title}, e.${k.title}, w.slug) AS name,
+              (SELECT coalesce(al.name, ae.name) FROM ${k.credits} c
+                LEFT JOIN artist_translations al ON al.artist_id = c.artist_id AND al.locale = ${locale}
+                LEFT JOIN artist_translations ae ON ae.artist_id = c.artist_id AND ae.locale = 'en'
+                WHERE c.${k.owner} = w.id ORDER BY c.position, c.artist_id LIMIT 1) AS "artistName",
+              w.year_from AS year
+            FROM ${k.table} w
+            LEFT JOIN ${k.names} l ON l.${k.owner} = w.id AND l.locale = ${locale}
+            LEFT JOIN ${k.names} e ON e.${k.owner} = w.id AND e.locale = 'en'
+            WHERE ${ready} AND w.id IN (SELECT t.${k.owner} FROM ${k.names} t
+              WHERE t.locale = 'en' AND ${nameMatches(sql`t.${k.title}`, text)})
+            ORDER BY ${starts(sql`coalesce(l.${k.title}, e.${k.title})`)} DESC,
+              (SELECT min(a.${k.rank}) FROM ${k.credits} c JOIN artists a ON a.id = c.artist_id
+                WHERE c.${k.owner} = w.id AND c.position = 0) ASC NULLS LAST,
+              name
+            LIMIT ${left}`)
+        : { rows: [] };
+    return [
+      ...artists.rows.map((a) => ({ type: 'artist' as const, ...a })),
+      ...works.rows.map((w) => ({ type: 'work' as const, ...w })),
+    ];
+  }
+
   private readyIn(kind: SalonKind, mood: string | undefined): SQL {
     const k = KINDS[kind];
     const conditions: SQL[] = [k.ready, sql`w.enriched_at IS NOT NULL`];

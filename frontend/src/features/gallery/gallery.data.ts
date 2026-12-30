@@ -11,6 +11,8 @@ const GalleryQuery = graphql(`
     $style: String
     $country: String
     $century: Int
+    $artist: String
+    $q: String
     $first: Int!
     $offset: Int!
   ) {
@@ -19,10 +21,16 @@ const GalleryQuery = graphql(`
       style: $style
       country: $country
       century: $century
+      artist: $artist
+      q: $q
       first: $first
       offset: $offset
     ) {
       total
+      artist {
+        slug
+        name
+      }
       countries {
         works
         term {
@@ -67,6 +75,8 @@ export async function getGallery(filter: Filter, page: number) {
       style: filter.style ?? null,
       country: filter.country ?? null,
       century: filter.century ?? null,
+      artist: filter.artist ?? null,
+      q: filter.q ?? null,
       first: PAGE_SIZE,
       offset: (page - 1) * PAGE_SIZE,
     })

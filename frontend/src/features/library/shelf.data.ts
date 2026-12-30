@@ -14,6 +14,8 @@ const ShelfQuery = graphql(`
     $country: String
     $century: Int
     $length: ReadingLength
+    $artist: String
+    $q: String
     $first: Int!
     $offset: Int!
   ) {
@@ -23,10 +25,16 @@ const ShelfQuery = graphql(`
       country: $country
       century: $century
       length: $length
+      artist: $artist
+      q: $q
       first: $first
       offset: $offset
     ) {
       total
+      artist {
+        slug
+        name
+      }
       moods {
         works
         term {
@@ -99,6 +107,8 @@ export async function getShelf(kind: "NOVEL" | "POEM", filter: ShelfFilter, page
       country: filter.country ?? null,
       century: filter.century ?? null,
       length: kind === "NOVEL" ? (filter.length ?? null) : null,
+      artist: filter.artist ?? null,
+      q: filter.q ?? null,
       first: SHELF_PAGE,
       offset: (page - 1) * SHELF_PAGE,
     })

@@ -6,6 +6,52 @@ import { MusicTrackModel } from '../music/music-track.model.js';
 import { PaintingModel } from '../paintings/painting.model.js';
 import { Term } from '../shared/graphql/common.model.js';
 
+export enum SuggestionType {
+  ARTIST = 'ARTIST',
+  WORK = 'WORK',
+}
+
+registerEnumType(SuggestionType, {
+  name: 'SuggestionType',
+  description: 'What a search suggests: an artist, or a work',
+});
+
+@ObjectType('Suggestion', {
+  description:
+    'An artist or a work a search box suggests: artists first, then works',
+})
+export class SuggestionModel {
+  @Field(() => SuggestionType)
+  type!: SuggestionType;
+
+  @Field()
+  slug!: string;
+
+  @Field({ description: "The artist's or the work's name" })
+  name!: string;
+
+  @Field(() => Int, { nullable: true, description: 'An artist: born' })
+  birthYear!: number | null;
+
+  @Field(() => Int, { nullable: true, description: 'An artist: died' })
+  deathYear!: number | null;
+
+  @Field(() => Int, {
+    nullable: true,
+    description: 'An artist: how many works of the kind there are to show',
+  })
+  works!: number | null;
+
+  @Field(() => String, {
+    nullable: true,
+    description: 'A work: its first credited artist',
+  })
+  artistName!: string | null;
+
+  @Field(() => Int, { nullable: true, description: 'A work: its year' })
+  year!: number | null;
+}
+
 @ObjectType('SalonSet', {
   description: 'A painting, a piece of music and a poem in one mood',
 })
@@ -97,6 +143,12 @@ export class CenturyCountModel {
 /** Where works come from and when, to choose them by. */
 @ObjectType({ isAbstract: true })
 abstract class FacetsModel {
+  @Field(() => ArtistModel, {
+    nullable: true,
+    description: 'The artist chosen, when the works are one artist’s',
+  })
+  artist?: ArtistModel | null;
+
   @Field(() => [TermCountModel], {
     description:
       "The lead artists' countries, most works first, within the chosen century (the chosen country first)",

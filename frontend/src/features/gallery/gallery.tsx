@@ -6,9 +6,11 @@ import type { SalonPaintingFragment } from "@/gql/graphql";
 import { centuryTerms, formatCentury, parseCentury } from "@/lib/filters";
 import { byline } from "@/lib/format";
 import { getGallery, PAGE_SIZE } from "./gallery.data";
+import { SearchBox } from "@/features/search/search-box";
+import { SearchChips } from "@/features/search/search-chips";
 import { GallerySlideshow } from "./gallery-slideshow";
 import { GalleryWall } from "./gallery-wall";
-import { filterOf, href, type Choice } from "./links";
+import { filterOf, href, paramsOf, type Choice } from "./links";
 
 const number = new Intl.NumberFormat("en-GB");
 
@@ -48,7 +50,11 @@ export async function Gallery(choice: Choice) {
   const styleName = gallery.styles.find((s) => s.term.slug === choice.style)?.term.name;
   const countryName = gallery.countries.find((c) => c.term.slug === choice.country)?.term.name;
   const centuryName = choice.century === undefined ? undefined : formatCentury(choice.century);
-  const filtered = Boolean(choice.mood || choice.style || choice.country || choice.century);
+  const artistName = gallery.artist?.name;
+  const searched = choice.q ? `“${choice.q}”` : undefined;
+  const filtered = Boolean(
+    choice.mood || choice.style || choice.country || choice.century || choice.artist || choice.q,
+  );
   return (
     <div className="flex flex-col gap-10">
       {!filtered && choice.page === 1 && <Mosaic paintings={gallery.featured} />}
@@ -57,7 +63,7 @@ export async function Gallery(choice: Choice) {
           <p className="text-[13px] font-medium tracking-[0.12em] text-subtle uppercase">Gallery</p>
           <h1 className="mt-2 font-display text-[clamp(44px,5vw,64px)] leading-none font-medium">
             {filtered
-              ? byline(moodName, styleName, countryName, centuryName) || "The paintings"
+              ? byline(artistName, searched, moodName, styleName, countryName, centuryName) || "The paintings"
               : "The paintings"}
           </h1>
           <p className="mt-3 text-[17px] text-muted">
@@ -92,6 +98,22 @@ export async function Gallery(choice: Choice) {
           )}
         </div>
         <div className="flex flex-col gap-3">
+          <SearchBox
+            kind="PAINTING"
+            params={paramsOf(choice)}
+            query={choice.q}
+            workPath="/paintings/"
+            noun={["painting", "paintings"]}
+            placeholder="Search painters and paintings"
+          />
+          <SearchChips
+            chips={[
+              ...(choice.artist
+                ? [{ label: artistName ?? choice.artist, clear: href(choice, { artist: undefined }) }]
+                : []),
+              ...(searched ? [{ label: searched, clear: href(choice, { q: undefined }) }] : []),
+            ]}
+          />
           <FilterChips label="Mood" terms={gallery.moods} current={choice.mood} link={(mood) => href(choice, { mood })} />
           <FilterChips label="Style" terms={gallery.styles} current={choice.style} link={(style) => href(choice, { style })} />
           <FilterChips
