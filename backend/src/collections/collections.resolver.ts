@@ -19,6 +19,7 @@ import { Throttle } from '@nestjs/throttler';
 import { AccountModel } from '../accounts/account.model.js';
 import type { User } from '../accounts/user.js';
 import {
+  badInput,
   checkLocale,
   LOCALE_ARG,
 } from '../catalog/shared/graphql/catalog.args.js';
@@ -40,7 +41,7 @@ import {
   KindCountModel,
   UpdateCollectionInput,
 } from './collections.model.js';
-import { CollectionsService } from './collections.service.js';
+import { CollectionsService, MAX_ITEMS } from './collections.service.js';
 
 const ID_ARG = { type: () => ID };
 const ITEM = { type: () => WorkRefInput };
@@ -82,19 +83,27 @@ export class CollectionsResolver {
 
   @ResolveField(() => [CollectionItemModel], {
     description:
-      'Its works in order; of one kind, and only the first ones, if asked',
+      'Its works in order: of one kind (`kind`) or several (`kinds`), and a page of them (`first` after skipping `offset`), if asked',
   })
   async items(
     @Parent() c: CollectionModel,
     @Context() ctx: object,
     @Args('kind', { type: () => WorkKind, nullable: true })
     kind: WorkKind | null,
+    @Args('kinds', { type: () => [WorkKind], nullable: true })
+    kinds: WorkKind[] | null,
     @Args('first', { type: () => Int, nullable: true }) first: number | null,
+    @Args('offset', { type: () => Int, nullable: true }) offset: number | null,
     @Args('locale', LOCALE_ARG) locale: string,
   ): Promise<CollectionItemModel[]> {
+    if (first !== null && (first < 1 || first > MAX_ITEMS))
+      badInput(`first must be from 1 to ${MAX_ITEMS}`);
+    if (offset !== null && (offset < 0 || offset > MAX_ITEMS))
+      badInput(`offset must be from 0 to ${MAX_ITEMS}`);
     const rows = await this.repo.items(c.id, {
-      kinds: kind ? [kind] : [],
+      kinds: [...(kind ? [kind] : []), ...(kinds ?? [])],
       limit: first ?? undefined,
+      offset: offset ?? undefined,
     });
     const refs = rows.map((r) => ({ kind: r.kind as WorkKind, id: r.itemId }));
     const items = await this.works.load(ctx, checkLocale(locale), refs);

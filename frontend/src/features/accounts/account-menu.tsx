@@ -51,14 +51,26 @@ export function AccountMenu({
             <p className="truncate font-medium">{name}</p>
             <p className="truncate text-[13px] text-muted">{email}</p>
           </div>
-          <Link
-            role="menuitem"
-            href="/you"
-            onClick={() => setOpen(false)}
-            className="block px-4 py-3 text-[15px] hover:bg-chip"
-          >
-            Your favorites and galleries
-          </Link>
+          {(
+            [
+              ["/you", "Favorites"],
+              ["/you?tab=liked", "Liked"],
+              ["/you?tab=galleries", "Galleries"],
+              ["/you?tab=playlists", "Playlists"],
+              ["/you?tab=reading", "Reading"],
+            ] as const
+          ).map(([href, label]) => (
+            <Link
+              key={href}
+              role="menuitem"
+              href={href}
+              onClick={() => setOpen(false)}
+              className="block px-4 py-2.5 text-[15px] hover:bg-chip"
+            >
+              {label}
+            </Link>
+          ))}
+          <div className="border-t border-line" />
           <Link
             role="menuitem"
             href="/account"

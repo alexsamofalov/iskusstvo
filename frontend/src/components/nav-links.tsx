@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Suspense } from "react";
+import { Suspense, use } from "react";
 
 const LINKS = [
   { href: "/", label: "Discover", match: (p: string) => p === "/" },
@@ -15,23 +15,29 @@ const LINKS = [
   },
 ];
 
-/** The main links; the current page's is marked once the URL is known. */
-export function NavLinks() {
+/** A signed-in member's own things: favorites, likes, galleries, playlists, books. */
+const YOURS = { href: "/you", label: "Yours", match: (p: string) => p.startsWith("/you") };
+
+/**
+ * The main links, and "Yours" once the visitor is known to be signed in; the current page's is
+ * marked once the URL is known.
+ */
+export function NavLinks({ signedIn }: { signedIn: Promise<boolean> }) {
   return (
-    <Suspense fallback={<Links path={null} />}>
-      <CurrentLinks />
+    <Suspense fallback={<Links path={null} member={false} />}>
+      <CurrentLinks signedIn={signedIn} />
     </Suspense>
   );
 }
 
-function CurrentLinks() {
-  return <Links path={usePathname()} />;
+function CurrentLinks({ signedIn }: { signedIn: Promise<boolean> }) {
+  return <Links path={usePathname()} member={use(signedIn)} />;
 }
 
-function Links({ path }: { path: string | null }) {
+function Links({ path, member }: { path: string | null; member: boolean }) {
   return (
     <nav aria-label="Main" className="order-last flex w-full gap-1 overflow-x-auto sm:order-none sm:w-auto sm:flex-auto">
-      {LINKS.map(({ href, label, match }) => {
+      {(member ? [...LINKS, YOURS] : LINKS).map(({ href, label, match }) => {
         const on = path !== null && match(path);
         return (
           <Link

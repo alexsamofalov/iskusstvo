@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { collectionMetadata, GalleryPage, galleryTab } from "@/features/collections/collection-page";
+import { GALLERY_PAGE } from "@/features/collections/limits";
 
 export async function generateMetadata({ params }: PageProps<"/galleries/[id]">): Promise<Metadata> {
   const { id } = await params;
-  const meta = await collectionMetadata(id);
+  // The same request as the page's "All" tab.
+  const meta = await collectionMetadata(id, GALLERY_PAGE);
   if (!meta) return { title: "Gallery", robots: { index: false } };
   return {
     title: meta.title,

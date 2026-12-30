@@ -127,13 +127,18 @@ export class CollectionsRepository {
     await tx.delete(collections).where(eq(collections.id, row.id));
   }
 
-  /** Works of each collection, in order; of the kinds given (all when empty), the first `limit`. */
+  /** A collection's works, in order; of the kinds given (all when empty), `limit` after `offset`. */
   items(
     collectionId: string,
     {
       kinds = [],
       limit,
-    }: { kinds?: readonly WorkKindValue[]; limit?: number } = {},
+      offset = 0,
+    }: {
+      kinds?: readonly WorkKindValue[];
+      limit?: number;
+      offset?: number;
+    } = {},
   ): Promise<CollectionItem[]> {
     const query = this.db
       .select()
@@ -144,7 +149,8 @@ export class CollectionsRepository {
           kinds.length ? inArray(collectionItems.kind, [...kinds]) : undefined,
         ),
       )
-      .orderBy(asc(collectionItems.position));
+      .orderBy(asc(collectionItems.position))
+      .offset(offset);
     return limit === undefined ? query : query.limit(limit);
   }
 

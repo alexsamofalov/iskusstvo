@@ -31,6 +31,11 @@ The root README maps `src/` ("Frontend source"). The rules behind it:
 - **Data:** queries are typed documents from `@/gql` run with `gql()` on the server. The browser
   never calls the API: it calls a `"use server"` function. Run `pnpm codegen` after changing a
   query, and commit `src/gql/`.
+- **Long lists load as the reader scrolls:** `useInfinite` and `InfiniteEnd`
+  (`components/infinite.tsx`) over a server function that returns `{ items, next }`; pictures of
+  different heights go in `Masonry` (`components/masonry.tsx`), which never moves what's shown. A
+  constant shared by a server component and a `"use client"` file lives in a plain module: imported
+  from the client file, the server gets a reference, not the value.
 - **Design tokens** are CSS variables in `src/app/globals.css` (`bg-page`, `text-ink`,
   `font-display`…), with the night palette under `[data-theme="night"]`. Use them, not raw colours;
   the reader has its own papers (`--r-*`, `features/reader/settings.ts`).

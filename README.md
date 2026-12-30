@@ -47,6 +47,7 @@ catalog/works/      a reference to any work (kind + id), the WorkItem union and 
 reactions/          likes (public counts) and favorites (private), on works and collections
 collections/        members' galleries (mixed works) and playlists (music), public or private
 reading/            a member's place in each book, and the books they finished
+for-you/            the endless feed under the salon: works related to what a member liked
 mail/               the mail transport (MAIL_TRANSPORT) and the layout every mail shares
 mcp/                the MCP server (only with MCP_ENABLED=true)
 cli.ts              `cli images:import | images:attach | audio:import | documents:import |
@@ -69,8 +70,9 @@ resolvers, and its Nest module. Imports go one way: `shared` ← `lookups`, `med
 The pagesiq design (`template/pagesiq.html`, not committed) on the catalog: Discover (today's
 salon), the gallery of paintings, a painting, an artist (their works as a timeline), Listen, the book reader, a poem and the library,
 and accounts: sign in, create an account, forgot password, the account page. Members like and
-save works, make galleries and playlists, and their place in a book follows them; /you lists
-it all. A guest who presses Like or Save is asked to join. Share works. There are no comments
+save works, make galleries and playlists, and their place in a book follows them; /you
+("Yours" in the nav) lists it all. Under the salon, an endless feed picks works from what they
+liked. A guest who presses Like or Save is asked to join. Share works. There are no comments
 for now.
 
 ```
@@ -83,7 +85,8 @@ components/         shared UI: nav, icons, pictures, section header, accounts di
                     like and save buttons (work-state.tsx)
 features/           one folder per screen: salon/ (the feed), gallery/, artwork/, artist/, music/,
                     player/, reader/, library/, poem/, accounts/, collections/ (galleries,
-                    playlists, the save-to dialog, work tiles), you/ (your page)
+                    playlists, the save-to dialog, work tiles), you/ (your page), for-you/
+                    (the endless feed under the salon)
 lib/                api.ts (gql() runs a typed document), session.ts (calls the API as the
                     visitor), countries.ts, fragments.ts, epub/ (reads an epub:
                     outline, safe chapter HTML, pictures), fonts, theme, formatting
@@ -445,6 +448,15 @@ What a member does with the catalog, all in GraphQL (guests get 401 on a write):
 | Favorites | `favorite` / `unfavorite(item)`, `me.favorites` | private bookmarks, the same kinds |
 | Galleries and playlists | `createCollection`, `updateCollection`, `deleteCollection`, `addToCollection`, `removeFromCollection`, `moveInCollection`, `collection(id)`, `me.collections(type)` | a gallery mixes paintings, music, poems and novels; a playlist holds music, in order. Public (anyone with the link) or private (others get "not found"). 200 per member, 500 works each |
 | Reading | `saveReadingPlace`, `markBookRead` / `markBookUnread`, `readingProgress(bookId)`, `me.reading(status)` | the place read last wins, by when it was read; 98% through marks a book read |
+| Feed for you | `forYou(after)` | pages of 12 (8 paintings, 2 pieces, a poem, a novel), up to 200 pages; see below |
+
+**The feed for you** ranks each kind on its own by what a work shares with the member's likes:
+artists ×4 (liking an artist counts as liking their work), styles ×2, moods ×1, and keywords by
+both works' weights. Works they liked are left out; each further work by one artist counts a
+quarter less, so the feed goes round the artists. Ties and unrelated works follow by how many
+members like them, then in a shuffle fixed for the visitor and the day: a guest gets the most
+liked works, then all the rest. It picks only works ready to show (`catalog/salon/shown.ts`,
+shared with the salon).
 
 An item is `{ kind, id }`; a work removed from the catalog drops out of every list. Writes are
 limited to 60 a minute per member. A member deleted from the database takes all of it with them
