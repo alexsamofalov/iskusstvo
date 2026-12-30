@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { centuryTerms, formatCentury, parseCentury, parseSlug } from "./filters";
+import { centuryTerms, formatCentury, menuOptions, parseCentury, parseSlug } from "./filters";
 
 describe("filters", () => {
   it("names centuries, either side of year 1", () => {
@@ -25,6 +25,17 @@ describe("filters", () => {
   it("makes chips of centuries", () => {
     expect(centuryTerms([{ century: 17, works: 3 }])).toEqual([
       { works: 3, term: { slug: "17", name: "17th c." } },
+    ]);
+  });
+
+  it("links each menu option to the page with it chosen, or cleared when it is", () => {
+    const terms = [
+      { works: 4, term: { slug: "calm", name: "Calm" } },
+      { works: 2, term: { slug: "dark", name: "Dark" } },
+    ];
+    expect(menuOptions(terms, "dark", (slug) => `/?mood=${slug ?? ""}`)).toEqual([
+      { slug: "calm", name: "Calm", works: 4, on: false, href: "/?mood=calm" },
+      { slug: "dark", name: "Dark", works: 2, on: true, href: "/?mood=" },
     ]);
   });
 });

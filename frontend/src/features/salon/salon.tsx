@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { AccountButton } from "@/components/accounts";
-import { ParamSelect } from "@/components/param-select";
+import { FilterMenu } from "@/components/filter-menu";
 import type { ReadingLength } from "@/gql/graphql";
+import { menuOptions } from "@/lib/filters";
 import { formatDay } from "@/lib/format";
 import { LENGTHS, lengthSlug } from "@/lib/reading-length";
 import { DialogueCard } from "./dialogue-card";
@@ -44,13 +45,16 @@ export async function Salon({
       <SetCard key="set" number={++n} set={salon.set} mood={salon.mood.name} />
     ),
   ].filter(Boolean);
-  const query = (k: Kind) => {
+  /** This page with some of its choices changed. */
+  const link = (change: { show?: Kind; mood?: string; length?: ReadingLength }) => {
+    const next = { show: kind, mood, length, ...change };
     const params = new URLSearchParams();
-    if (k) params.set("show", k);
-    if (mood) params.set("mood", mood);
-    if (length) params.set("length", lengthSlug(length));
+    if (next.show) params.set("show", next.show);
+    if (next.mood) params.set("mood", next.mood);
+    if (next.length) params.set("length", lengthSlug(next.length));
     return params.size ? `/?${params}` : "/";
   };
+  const query = (k: Kind) => link({ show: k });
   return (
     <>
       <header className="flex flex-wrap items-end justify-between gap-7">
@@ -82,18 +86,26 @@ export async function Salon({
               );
             })}
           </nav>
-          <ParamSelect
-            label="Mood"
-            param="mood"
-            options={moods.map((m) => ({ value: m.slug, name: m.name }))}
-            value={mood}
-          />
-          <ParamSelect
-            label="Read"
-            param="length"
-            options={LENGTHS.map((l) => ({ value: l.slug, name: l.name }))}
-            value={length && lengthSlug(length)}
-          />
+          <div role="group" aria-label="Filters" className="flex flex-wrap gap-2 sm:justify-end">
+            <FilterMenu
+              label="Mood"
+              options={menuOptions(
+                moods.map((m) => ({ term: m })),
+                mood,
+                (m) => link({ mood: m }),
+              )}
+              clear={link({ mood: undefined })}
+            />
+            <FilterMenu
+              label="Read"
+              options={menuOptions(
+                LENGTHS.map((l) => ({ term: { slug: l.slug, name: l.name } })),
+                length && lengthSlug(length),
+                (slug) => link({ length: LENGTHS.find((l) => l.slug === slug)?.value }),
+              )}
+              clear={link({ length: undefined })}
+            />
+          </div>
         </div>
       </header>
       {cards.length ? (
