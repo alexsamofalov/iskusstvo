@@ -991,5 +991,60 @@ describe('Members (GraphQL, real services)', () => {
         /No such page/,
       );
     });
+
+    it('finds the works most like one, for anyone', async () => {
+      const RELATED = /* GraphQL */ `
+        query (
+          $item: WorkRefInput!
+          $kind: WorkKind
+          $first: Int
+          $offset: Int
+        ) {
+          related(item: $item, kind: $kind, first: $first, offset: $offset) {
+            kind
+            related
+            item {
+              ... on Painting {
+                slug
+              }
+            }
+          }
+        }
+      `;
+      type Row = { kind: string; related: boolean; item: { slug?: string } };
+      const related = async (vars: Record<string, unknown>) =>
+        (await gql<{ related: Row[] }>(RELATED, vars)).data?.related;
+      // The pearl: the milkmaid (Vermeer's, baroque), then the wave (calm); never the icon or
+      // the pearl itself.
+      expect(await related({ item: pearl() })).toEqual([
+        { kind: 'PAINTING', related: true, item: { slug: 'the-milkmaid' } },
+        { kind: 'PAINTING', related: true, item: { slug: 'the-great-wave' } },
+      ]);
+      expect(
+        (await related({ item: pearl(), first: 1, offset: 1 }))?.map(
+          (r) => r.item.slug,
+        ),
+      ).toEqual(['the-great-wave']);
+      // From an artist: their paintings.
+      expect(
+        (
+          await related({
+            item: { kind: 'ARTIST', id: catalog.artists.hokusai.id },
+            kind: 'PAINTING',
+          })
+        )?.[0]?.item.slug,
+      ).toBe('the-great-wave');
+      expect(await related({ item: { kind: 'PAINTING', id: 'nope' } })).toEqual(
+        [],
+      );
+      for (const vars of [
+        { item: pearl(), first: 49 },
+        { item: pearl(), offset: 480 },
+        { item: pearl(), kind: 'ARTIST' },
+      ])
+        expect((await gql(RELATED, vars)).errors?.[0]?.message).toMatch(
+          /first|as far|Related works/,
+        );
+    });
   });
 });

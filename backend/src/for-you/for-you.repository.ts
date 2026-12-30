@@ -48,18 +48,24 @@ const SAME_ARTIST = 0.75;
 /** A keyword of a liked artist has no weight of its own: it counts as a middling one. */
 const ARTIST_KEYWORD = 0.5;
 
-/** What a member's likes say they care for: artists, styles, moods and keywords, weighted. */
-function taste(userId: string | null): SQL {
+/** The works a member liked, as `(kind, item_id)`: what their feed starts from. */
+export function likedBy(userId: string | null): SQL {
+  return sql`SELECT kind::text AS kind, item_id FROM likes
+    WHERE user_id = ${userId ?? '00000000-0000-0000-0000-000000000000'}::uuid`;
+}
+
+/**
+ * What some works (`from`: rows of `(kind, item_id)`, as `liked`) say someone cares for: their
+ * artists, styles, moods and keywords, weighted.
+ */
+function taste(from: SQL): SQL {
   const each = (pick: (k: (typeof LINKS)[FeedKind], kind: FeedKind) => SQL) =>
     sql.join(
       FEED_KINDS.map((kind) => pick(LINKS[kind], kind)),
       sql` UNION ALL `,
     );
   return sql`
-    liked AS (
-      SELECT kind::text AS kind, item_id FROM likes
-      WHERE user_id = ${userId ?? '00000000-0000-0000-0000-000000000000'}::uuid
-    ),
+    liked AS (${from}),
     taste_artist AS (
       SELECT artist_id, count(*)::float AS w FROM (
         ${each(
@@ -104,7 +110,7 @@ function taste(userId: string | null): SQL {
 
 export interface FeedRow {
   id: string;
-  /** How related it is to the member's likes; 0 for a guest, or a work unlike any of them. */
+  /** How related it is to the works it started from; 0 for a work unlike any of them. */
   score: number;
 }
 
@@ -125,17 +131,23 @@ export class ForYouRepository {
     return rows.rows.length > 0;
   }
 
+  /**
+   * Works of a kind ranked by how much they share with the works `from` gives (`likedBy()`, or
+   * any rows of `(kind, item_id)`), those left out. `onlyRelated` leaves out works that share
+   * nothing.
+   */
   async ranked(
     kind: FeedKind,
-    userId: string | null,
+    from: SQL,
     seed: string,
     offset: number,
     limit: number,
+    onlyRelated = false,
   ): Promise<FeedRow[]> {
     const k = LINKS[kind];
     const shown = SHOWN[kind];
     const rows = await this.db.execute<{ id: string; score: number }>(sql`
-      WITH ${taste(userId)},
+      WITH ${taste(from)},
       related AS (
         SELECT id, sum(s) AS score FROM (
           SELECT x.${k.owner} AS id, ${WEIGHT.artist} * t.w AS s
@@ -161,6 +173,7 @@ export class ForYouRepository {
         LEFT JOIN liked_by lb ON lb.id = w.id
         WHERE ${shown.ready} AND w.enriched_at IS NOT NULL
           AND NOT EXISTS (SELECT 1 FROM liked l WHERE l.kind = ${kind} AND l.item_id = w.id)
+          AND (${!onlyRelated} OR r.score > 0)
       )
       SELECT id, score FROM (
         SELECT id, score, likes, shuffle,

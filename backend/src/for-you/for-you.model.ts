@@ -5,7 +5,9 @@ import {
   type WorkItemValue,
 } from '../catalog/works/works.model.js';
 
-@ObjectType('FeedWork', { description: 'A work in the feed for you' })
+@ObjectType('FeedWork', {
+  description: 'A work in the feed for you, or related to another',
+})
 export class FeedWorkModel {
   @Field(() => WorkKind)
   kind: WorkKind;

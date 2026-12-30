@@ -97,6 +97,18 @@ export type PairingQueryVariables = Exact<{
 
 export type PairingQuery = { pairsWith: { mood: { slug: string, name: string } | null, track: { id: string, slug: string, title: string, description: string | null, year: { from: number, to: number, circa: boolean } | null, artists: Array<{ slug: string, name: string }>, genres: Array<{ name: string }>, styles: Array<{ name: string }>, audio: { url: string | null, durationMs: number | null } | null } | null, poem: { slug: string, title: string, artists: Array<{ name: string }> } | null } | null };
 
+export type RelatedPaintingsQueryVariables = Exact<{
+  id: string | number;
+  first: number;
+  offset: number;
+}>;
+
+
+export type RelatedPaintingsQuery = { related: Array<{ item:
+      | { id: string, slug: string, name: string, medium: string | null, description: string | null, year: { from: number, to: number, circa: boolean } | null, artists: Array<{ slug: string, name: string }>, image: { dominantColor: string | null, ratio: number | null, urls: { desktopThumb: string | null, image: string | null } } | null }
+      | Record<PropertyKey, never>
+     }> };
+
 export type CollectionPickerQueryVariables = Exact<{
   type: CollectionType;
   item: WorkRefInput;
@@ -1264,6 +1276,40 @@ export const PairingDocument = new TypedDocumentString(`
     durationMs
   }
 }`) as unknown as TypedDocumentString<PairingQuery, PairingQueryVariables>;
+export const RelatedPaintingsDocument = new TypedDocumentString(`
+    query RelatedPaintings($id: ID!, $first: Int!, $offset: Int!) {
+  related(item: { kind: PAINTING, id: $id }, first: $first, offset: $offset) {
+    item {
+      ... on Painting {
+        ...SalonPainting
+      }
+    }
+  }
+}
+    fragment SalonPainting on Painting {
+  id
+  slug
+  name
+  medium
+  description
+  year {
+    from
+    to
+    circa
+  }
+  artists {
+    slug
+    name
+  }
+  image {
+    dominantColor
+    ratio
+    urls {
+      desktopThumb
+      image
+    }
+  }
+}`) as unknown as TypedDocumentString<RelatedPaintingsQuery, RelatedPaintingsQueryVariables>;
 export const CollectionPickerDocument = new TypedDocumentString(`
     query CollectionPicker($type: CollectionType!, $item: WorkRefInput!) {
   me {
