@@ -9,6 +9,7 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core';
 import {
+  enrichmentColumns,
   id,
   link,
   sources,
@@ -26,6 +27,7 @@ import {
   weightedKeywords,
 } from './lookups.js';
 import { credits } from './artists.js';
+import { imageUploads } from './uploads.js';
 
 /**
  * A literary work (a novel, a poem): the work itself, not an edition. A novel's text lives only
@@ -45,6 +47,9 @@ function literaryWork<const T extends string>(table: T) {
       /** When it was written: 1863–1869 for War and Peace. */
       ...yearColumns(),
       wikidataId: wikidataId(),
+      /** A picture of the work: a first edition's title page, an illustration. */
+      imageId: uuid('image_id').references(() => imageUploads.id),
+      ...enrichmentColumns(),
       ...timestamps(),
     },
     (t) => [

@@ -41,7 +41,7 @@ describe('processImage', () => {
       expect((await inspect(variant)).format).toBe('heif'); // AVIF is HEIF-based
     }
     expect(result.image).toMatchObject({ width: 2560, height: 1600 });
-    expect(result.desktopThumb).toMatchObject({ width: 800, height: 500 });
+    expect(result.desktopThumb).toMatchObject({ width: 2000, height: 1250 });
     expect(result.mobileThumb).toMatchObject({ width: 480, height: 300 });
 
     expect(result.social).toMatchObject({
@@ -60,7 +60,7 @@ describe('processImage', () => {
     );
     expect(result.ratio).toBe(0.5);
     expect(result.image).toMatchObject({ width: 1280, height: 2560 });
-    expect(result.desktopThumb).toMatchObject({ width: 800, height: 1600 });
+    expect(result.desktopThumb).toMatchObject({ width: 1280, height: 2560 });
     expect(result.social).toMatchObject({ width: 1200, height: 630 });
   });
 

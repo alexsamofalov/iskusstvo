@@ -4,7 +4,7 @@ export
 HOSTS := $(DOMAIN) api.$(DOMAIN) traefik.$(DOMAIN) mail.$(DOMAIN) s3.$(DOMAIN) s3-console.$(DOMAIN) grafana.$(DOMAIN) pgadmin.$(DOMAIN)
 CERTS := docker/traefik/certs
 
-.PHONY: help scaffold certs hosts dev up down logs ps reset migrate seed import import-audio import-book attach-image test test-int test-e2e test-all obs image enrich-painters enrich-paintings enrich-status night ssd
+.PHONY: help scaffold certs hosts dev up down logs ps reset migrate seed import import-audio import-book attach-image test test-int test-e2e test-all obs image enrich-artists enrich-paintings enrich-novels enrich-poems enrich-tracks enrich-status night ssd reprocess-images
 
 help: ## Show this help
 	@grep -hE '^[a-z0-9-]+:.*##' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  \033[36m%-10s\033[0m %s\n", $$1, $$2}'
@@ -47,7 +47,7 @@ import: ## Queue image imports: make import url="https://…" (or file=urls.txt,
 	docker compose exec api pnpm cli images:import \
 		$(if $(retry),--retry-failed) $(if $(file),--file $(file)) $(url)
 
-attach-image: ## Attach an image: make attach-image target=artist|track|album slug=… url="https://…" [license=pd|cc0 credit=…]
+attach-image: ## Attach an image: make attach-image target=artist|track|album|book|novel|poem slug=… url="https://…" [license=pd|cc0 credit=…]
 	docker compose exec api pnpm cli images:attach $(target) $(slug) "$(url)" \
 		$(if $(license),--license $(license)) $(if $(credit),--credit "$(credit)")
 
@@ -84,6 +84,10 @@ scrape-literature: ## Step 2 for literature: queue the writers' novels and poems
 		$(if $(source),--source $(source)) $(if $(writer),--writer $(writer)) $(if $(top),--top $(top)) \
 		$(if $(per-writer),--per-writer $(per-writer)) $(if $(force),--force) $(if $(wait),--wait)
 
+scrape-pictures: ## Pictures of works and artists from Wikimedia: make scrape-pictures [kind=novel|poem|book|artist] [limit=N]
+	docker compose exec api pnpm cli scrape:pictures \
+		$(if $(kind),--kind $(kind)) $(if $(limit),--limit $(limit))
+
 recheck-recordings: ## Check Internet Archive albums against the matching rule; apply=1 recredits and deletes: make recheck-recordings [apply=1]
 	docker compose exec api pnpm cli recordings:recheck $(if $(apply),--apply)
 
@@ -92,21 +96,33 @@ scrape-paintings: ## Step 2: queue painters' paintings: make scrape-paintings [p
 		$(if $(per-painter),--per-painter $(per-painter)) $(if $(source),--source $(source)) \
 		$(if $(painter),--painter $(painter)) $(if $(top),--top $(top)) $(if $(force),--force) $(if $(wait),--wait)
 
+reprocess-images: ## Remake stored images from their originals in the background (wider=<px>: only wider ones)
+	docker compose exec api pnpm cli images:reprocess $(if $(wider),--wider-than $(wider))
+
 ssd: ## Mount the external drive's disk image that holds S3 data (SSD_IMAGE in .env)
 	@test -n "$(SSD_IMAGE)" || { echo "Set SSD_IMAGE in .env (see README, Images on an external drive)"; exit 1; }
 	@test -e "$(SSD_IMAGE)" || { echo "$(SSD_IMAGE) not found: is the drive connected?"; exit 1; }
 	@test -d "$(S3_DATA_DIR)" && echo "Already mounted: $(S3_DATA_DIR)" || hdiutil attach "$(SSD_IMAGE)"
 
-enrich-painters: ## Step 3: enrich painters with a local Claude, one per run: make enrich-painters [count=1]
-	scripts/enrich.sh painter $(or $(count),1)
+enrich-artists: ## Step 3: enrich artists (painters, composers, writers) with a local Claude, one per run: make enrich-artists [count=1]
+	scripts/enrich.sh artist $(or $(count),1)
 
 enrich-paintings: ## Step 4: enrich paintings with a local Claude, one per run: make enrich-paintings [count=1]
 	scripts/enrich.sh painting $(or $(count),1)
 
+enrich-novels: ## Enrich novels with a local Claude, one per run: make enrich-novels [count=1]
+	scripts/enrich.sh novel $(or $(count),1)
+
+enrich-poems: ## Enrich poems with a local Claude, one per run: make enrich-poems [count=1]
+	scripts/enrich.sh poem $(or $(count),1)
+
+enrich-tracks: ## Enrich pieces of music with a local Claude, one per run: make enrich-tracks [count=1]
+	scripts/enrich.sh track $(or $(count),1)
+
 enrich-status: ## What is left to enrich
 	docker compose exec api pnpm -s cli enrich:status
 
-night: ## Enrich painters and paintings in turn until a time, Mac kept awake: make night [until=07:00]
+night: ## Enrich every kind in turn until a time (or none), Mac kept awake: make night [until=07:00|none]
 	scripts/night.sh $(or $(until),07:00)
 
 TEST_RUN = docker compose --progress quiet --profile test run --rm --build backend-test

@@ -10,6 +10,7 @@ import {
 } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 import {
+  enrichmentColumns,
   id,
   timestamps,
   yearColumns,
@@ -76,6 +77,7 @@ export const musicTracks = pgTable(
     }),
     /** Its place on the album, 1 first. */
     albumPosition: smallint('album_position'),
+    ...enrichmentColumns(),
     ...timestamps(),
   },
   (t) => [

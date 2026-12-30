@@ -7,7 +7,16 @@ DOMAIN="${DOMAIN:-iskusstvo.test}"
 MCP_URL="${MCP_URL:-https://api.$DOMAIN/mcp}"
 
 # The only tools a run gets: the enrichment tools (no shell, no files, no web).
-ENRICH_TOOLS="mcp__iskusstvo__enrichment_status,mcp__iskusstvo__next_painter_to_enrich,mcp__iskusstvo__save_painter_enrichment,mcp__iskusstvo__next_painting_to_enrich,mcp__iskusstvo__save_painting_enrichment,mcp__iskusstvo__skip_enrichment"
+# Every kind of item a run can enrich.
+ENRICH_ALL_KINDS="artist painting novel poem track"
+ENRICH_TOOLS="mcp__iskusstvo__enrichment_status,mcp__iskusstvo__skip_enrichment"
+for k in $ENRICH_ALL_KINDS; do
+  ENRICH_TOOLS="$ENRICH_TOOLS,mcp__iskusstvo__next_${k}_to_enrich,mcp__iskusstvo__save_${k}_enrichment"
+done
+
+# An artist's facts carry the whole style and profession vocabulary: let them come inline, not
+# as a file the run has no tool to read.
+export MAX_MCP_OUTPUT_TOKENS="${MAX_MCP_OUTPUT_TOKENS:-60000}"
 
 # Claude Code runs on Node, which doesn't read the macOS keychain: trust mkcert's CA for the
 # local https://api.<domain>.
@@ -24,39 +33,56 @@ printf '{"mcpServers":{"iskusstvo":{"type":"http","url":"%s"}}}\n' "$MCP_URL" >"
 # (America/Los_Angeles) · out of usage credits", "usage limit reached"…
 LIMIT_PATTERN="hit your .*limit|usage limit|limit reached|out of usage|usage credits|rate.limit"
 
-# When a usage limit message says the limit resets ("resets 1:40am (America/Los_Angeles)"), as
-# epoch seconds; nothing when it doesn't say.
+# When a usage limit message says the limit resets, as epoch seconds; nothing when it doesn't say.
+# A 5-hour limit names a time ("resets 1:40am (America/Los_Angeles)"), a weekly one a day too
+# ("resets Dec 24 at 1am (America/Los_Angeles)").
 limit_reset_epoch() {
-  local when zone today at
-  when="$(printf '%s' "$1" | grep -oiE 'resets [0-9]{1,2}(:[0-9]{2})? ?[ap]m' | head -1 | sed -E 's/resets //I; s/ //g')"
+  local when day zone at
+  when="$(printf '%s' "$1" | grep -oiE 'resets ([A-Z][a-z]{2} [0-9]{1,2} at )?[0-9]{1,2}(:[0-9]{2})? ?[ap]m' | head -1 | sed -E 's/resets //I')"
   [ -n "$when" ] || return 0
   zone="$(printf '%s' "$1" | grep -oE '\([A-Za-z_]+/[A-Za-z_/]+\)' | head -1 | tr -d '()')"
+  day="$(printf '%s' "$when" | grep -oE '^[A-Z][a-z]{2} [0-9]{1,2}')"
+  when="$(printf '%s' "${when##* }" | tr -d ' ' | tr 'a-z' 'A-Z')"
   case "$when" in *:*) ;; *) when="${when%??}:00${when: -2}" ;; esac
-  today="$(TZ="${zone:-$TZ}" date +%F)"
-  at="$(TZ="${zone:-$TZ}" date -j -f '%Y-%m-%d %I:%M%p' "$today $(printf '%s' "$when" | tr 'a-z' 'A-Z')" +%s 2>/dev/null)" || return 0
-  [ "$at" -le "$(date +%s)" ] && at=$((at + 86400))
+  if [ -n "$day" ]; then
+    at="$(TZ="${zone:-$TZ}" date -j -f '%Y %b %d %I:%M%p' "$(date +%Y) $day $when" +%s 2>/dev/null)" || return 0
+    # "Jan 2" seen in late December is next year.
+    [ "$at" -le "$(date +%s)" ] && at="$(TZ="${zone:-$TZ}" date -j -f '%Y %b %d %I:%M%p' "$(($(date +%Y) + 1)) $day $when" +%s)"
+  else
+    at="$(TZ="${zone:-$TZ}" date -j -f '%Y-%m-%d %I:%M%p' "$(TZ="${zone:-$TZ}" date +%F) $when" +%s 2>/dev/null)" || return 0
+    [ "$at" -le "$(date +%s)" ] && at=$((at + 86400))
+  fi
   echo "$at"
 }
 
-# The instructions of a kind (painter | painting), from the app.
+# The instructions of a kind (artist, painting, novel, poem, track), from the app.
 enrich_prompt() {
   (cd "$ROOT" && docker compose exec -T api pnpm -s cli enrich:prompt "$1" 2>/dev/null)
 }
 
-# One run with a prompt. Prints Claude's last line. Returns:
+# The model for a kind: ENRICH_MODEL_<kind> (ENRICH_MODEL_painting=haiku), else ENRICH_MODEL, else
+# Claude Code's default.
+enrich_model() {
+  local var="ENRICH_MODEL_$1"
+  printf '%s' "${!var:-${ENRICH_MODEL:-}}"
+}
+
+# One run with a prompt, for a kind. Prints Claude's last line. Returns:
 #   0 enriched or skipped an item; 3 nothing left; 4 a usage limit; 1 anything else.
 enrich_once() {
-  local prompt="$1" out code=0
+  local prompt="$1" model out code=0
+  model="$(enrich_model "${2:-}")"
   out="$(cd "$ENRICH_DIR" && claude -p "$prompt" \
     --mcp-config "$ENRICH_DIR/mcp.json" --strict-mcp-config \
     --tools "" --allowedTools "$ENRICH_TOOLS" \
     --no-session-persistence --output-format text \
-    ${ENRICH_MODEL:+--model "$ENRICH_MODEL"} 2>&1)" || code=$?
+    ${model:+--model "$model"} 2>&1)" || code=$?
   printf '%s\n' "$out" | grep -v '^\s*$' | tail -1
   if printf '%s' "$out" | grep -qiE "$LIMIT_PATTERN"; then
     return 4
   fi
-  if printf '%s' "$out" | grep -q 'NOTHING_LEFT'; then return 3; fi
+  # Only a last line of NOTHING_LEFT: a run that failed may mention the word in passing.
+  if printf '%s\n' "$out" | grep -v '^\s*$' | tail -1 | grep -qE '^"?NOTHING_LEFT'; then return 3; fi
   if [ "$code" -eq 0 ] && printf '%s' "$out" | grep -qE '^(ENRICHED|SKIPPED) '; then return 0; fi
   return 1
 }

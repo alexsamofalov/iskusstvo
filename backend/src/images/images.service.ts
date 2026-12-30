@@ -149,6 +149,22 @@ export class ImagesService {
   }
 
   /**
+   * Reprocesses every ready image whose original is wider than `width` (0: all of them), e.g.
+   * after a variant got bigger: narrower ones would come out the same, as nothing is upscaled.
+   * @returns how many images matched, and how many jobs were queued (the rest already were)
+   */
+  async reprocessWiderThan(
+    width: number,
+  ): Promise<{ found: number; queued: number }> {
+    const ids = await this.repo.readyIdsWiderThan(width);
+    let queued = 0;
+    for (const id of ids) {
+      if (await this.queueImport(id, { force: true })) queued++;
+    }
+    return { found: ids.length, queued };
+  }
+
+  /**
    * Re-queues rows whose job was lost: the enqueue after INSERT failed, Redis was flushed,
    * or a worker died mid-job. Called by the scheduled maintenance job.
    */

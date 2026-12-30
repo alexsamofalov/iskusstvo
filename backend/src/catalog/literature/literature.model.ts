@@ -28,10 +28,11 @@ export abstract class LiteraryWorkModel {
   })
   year: YearRange | null;
 
-  // originalLanguage, styles, keywords, artists, books: field resolvers.
+  // originalLanguage, styles, keywords, artists, books, image: field resolvers.
 
   /** ISO code of the language it was written in. */
   languageCode: string;
+  imageId: string | null;
   /** The locale the nested fields are resolved in (not exposed). */
   locale: string;
 }

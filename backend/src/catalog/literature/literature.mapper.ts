@@ -14,6 +14,7 @@ export function toWorkModel(
     description: row.description,
     year: yearRange(row),
     languageCode: row.languageCode,
+    imageId: row.imageId,
     locale,
   };
 }

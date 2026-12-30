@@ -10,6 +10,7 @@ import { eq } from 'drizzle-orm';
 import {
   books,
   bookSources,
+  imageUploads,
   novels,
   novelSources,
 } from '../../src/db/schema/index.js';
@@ -189,6 +190,36 @@ describe('Novels, poems and books GraphQL API (real Postgres)', () => {
     expect(res.data!.book.sources).toEqual([
       { source: 'gutenberg', externalId: '2600' },
     ]);
+  });
+
+  it('shows the picture of a novel, and none for a poem without one', async () => {
+    const [image] = await getDb(app)
+      .insert(imageUploads)
+      .values({
+        originalUrl: 'https://example.com/war-and-peace-1869.jpg',
+        status: 'ready',
+        width: 600,
+        height: 900,
+        ratio: 600 / 900,
+        image: 'images/wp/image.00000001.avif',
+        license: 'pd',
+        credit: 'Wikimedia Commons',
+      })
+      .returning();
+    await getDb(app)
+      .update(novels)
+      .set({ imageId: image!.id })
+      .where(eq(novels.slug, 'war-and-peace'));
+    const res = await gql<{
+      novel: { image: { width: number; license: string } };
+      poems: { edges: { node: { image: null } }[] };
+    }>(`{
+      novel(slug: "war-and-peace") { image { width license } }
+      poems(first: 1) { edges { node { image { width } } } }
+    }`);
+    expect(res.errors).toBeUndefined();
+    expect(res.data!.novel.image).toEqual({ width: 600, license: 'PD' });
+    expect(res.data!.poems.edges[0]!.node.image).toBeNull();
   });
 
   it('answers null for an unknown novel or poem', async () => {

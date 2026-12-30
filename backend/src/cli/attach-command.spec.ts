@@ -55,7 +55,7 @@ describe('images:attach', () => {
 
   it.each([
     [['album', 'x'], 'Give a target, a slug and a URL'],
-    [['poem', 'x', 'https://e.com/a.jpg'], 'Unknown target "poem"'],
+    [['opera', 'x', 'https://e.com/a.jpg'], 'Unknown target "opera"'],
     [
       ['track', 'x', 'https://e.com/a.jpg', '--license', 'by'],
       'Unknown license',

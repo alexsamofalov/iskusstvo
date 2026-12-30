@@ -2,7 +2,7 @@ import type { Names } from '../../db/schema/index.js';
 import { regionOf } from './regions.js';
 import type { ImageRef, Localized, SourceRecord, TermRef } from '../scraped.js';
 import {
-  freeLicense,
+  freeImage,
   itemIds,
   stringValue,
   texts,
@@ -126,8 +126,7 @@ export function toPainterDetails(
       .slice(0, max);
 
   const file = portraitFile(entity);
-  const found = file ? files.get(file) : undefined;
-  const license = freeLicense(found?.license);
+  const portrait = freeImage(file ? files.get(file) : undefined);
 
   const sitelinks = Object.entries(entity.sitelinks ?? {});
   const sources: SourceRecord[] = [
@@ -160,16 +159,7 @@ export function toPainterDetails(
     professions: terms('P106', MAX_PROFESSIONS),
     movements: terms('P135'),
     genres: terms('P136'),
-    ...(found && license
-      ? {
-          portrait: {
-            url: found.url,
-            license,
-            credit: found.artist ?? found.credit,
-            pageUrl: found.pageUrl,
-          },
-        }
-      : {}),
+    ...(portrait ? { portrait } : {}),
     sources,
     teachers: itemIds(entity, 'P1066'),
     influencedBy: itemIds(entity, 'P737'),

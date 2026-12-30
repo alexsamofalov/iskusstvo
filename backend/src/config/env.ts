@@ -99,6 +99,17 @@ export const envSchema = z.object({
   SCRAPER_HTTP_ATTEMPTS: z.coerce.number().int().min(1).max(10).default(4),
   /** Serve the enrichment MCP server at /mcp. It has no auth: only for a local dev stack. */
   MCP_ENABLED: booleanFromString.default(false),
+  /** The languages AI enrichment writes in (texts, names, keywords), among the catalog's. */
+  ENRICH_LOCALES: z
+    .string()
+    .default('en')
+    .transform((v) =>
+      v
+        .split(',')
+        .map((l) => l.trim())
+        .filter(Boolean),
+    )
+    .pipe(z.array(z.string().regex(/^[a-z]{2,3}$/)).min(1)),
   SCRAPE_WORKER_CONCURRENCY: z.coerce.number().int().min(1).max(16).default(2),
 
   AUDIO_WORKER_CONCURRENCY: z.coerce.number().int().min(1).max(32).default(2),
