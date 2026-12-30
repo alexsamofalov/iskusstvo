@@ -248,6 +248,44 @@ describe('ImagesService (Postgres + Redis)', () => {
     });
   });
 
+  describe('reprocessWiderThan', () => {
+    it('queues the ready originals wider than the width, once', async () => {
+      const urls = ['wide', 'narrow', 'pending', 'alias'].map(
+        (n) => `https://example.com/${n}.jpg`,
+      );
+      // Rows straight from the repository: no outbox message, so no import job races the test.
+      const repo = app.get(ImagesRepository);
+      const ids: string[] = [];
+      for (const url of urls) ids.push((await repo.insertIfAbsent(url))!.id);
+      const [wide, narrow, pending, alias] = ids;
+      const set = (id: string, values: Partial<typeof imageUploads.$inferInsert>) =>
+        getDb(app).update(imageUploads).set(values).where(eq(imageUploads.id, id));
+      await set(wide, { status: 'ready', width: 3000 });
+      await set(narrow, { status: 'ready', width: 800 });
+      await set(pending, { width: 3000 });
+      await set(alias, { status: 'ready', width: 3000, duplicateOf: wide });
+
+      await expect(service.reprocessWiderThan(800)).resolves.toEqual({
+        found: 1,
+        queued: 1,
+      });
+      await expect(service.reprocessWiderThan(800)).resolves.toEqual({
+        found: 1,
+        queued: 0,
+      });
+      const [job, ...more] = await jobsFor(app, wide);
+      expect(more).toEqual([]);
+      expect(job.data).toEqual({ imageId: wide, force: true });
+      expect(await jobsFor(app, narrow)).toEqual([]);
+
+      await getImportQueue(app).obliterate({ force: true });
+      await expect(service.reprocessWiderThan(0)).resolves.toEqual({
+        found: 2,
+        queued: 2,
+      });
+    });
+  });
+
   describe('requeueStale', () => {
     async function insertRow(
       status: 'pending' | 'processing' | 'ready' | 'failed',

@@ -1,10 +1,11 @@
 import Link from "next/link";
+import { ArtistByline } from "@/components/artist-link";
 import { AccountButton } from "@/components/accounts";
 import { BookmarkIcon, HeartIcon } from "@/components/icons";
 import { SectionHeader } from "@/components/section-header";
 import type { SalonQuery } from "@/gql/graphql";
 import { readableBook } from "@/lib/books";
-import { byline, formatYears } from "@/lib/format";
+import { formatYears } from "@/lib/format";
 import { excerpt } from "@/lib/text";
 
 type Novel = NonNullable<SalonQuery["salon"]["novel"]>;
@@ -31,7 +32,7 @@ export function NovelCard({ number, novel }: { number: number; novel: Novel }) {
         <div className="flex min-w-0 flex-[1_1_380px] flex-col justify-center gap-[18px] p-6 sm:p-14 shadow-[inset_18px_0_24px_-20px_rgb(var(--shadow-ink)/0.18)]">
           <h2 className="font-display text-[46px] leading-[1.05] font-medium italic">{novel.title}</h2>
           <p className="text-[15px] text-muted">
-            {byline(novel.artists[0]?.name, formatYears(novel.year))}
+            <ArtistByline artist={novel.artists[0]} rest={[formatYears(novel.year)]} />
           </p>
           <div className="flex flex-wrap items-center gap-1">
             {book && (

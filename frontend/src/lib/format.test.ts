@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { byline, formatDay, formatDuration, formatYears } from "./format";
+import { byline, formatDay, formatDuration, formatYears, lifeYears } from "./format";
 
 describe("format", () => {
   it("writes years as a painting's label does", () => {
@@ -23,5 +23,12 @@ describe("format", () => {
 
   it("names a calendar day", () => {
     expect(formatDay("2026-12-23")).toBe("Wednesday, 23 December");
+  });
+
+  it("writes life years with what is known", () => {
+    expect(lifeYears(1840, 1926)).toBe("1840–1926");
+    expect(lifeYears(1951, null)).toBe("born 1951");
+    expect(lifeYears(null, 1606)).toBe("died 1606");
+    expect(lifeYears()).toBeUndefined();
   });
 });

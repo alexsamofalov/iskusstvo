@@ -4,7 +4,7 @@ import { rgbaToThumbHash } from 'thumbhash';
 /** Output specs. Paintings have fine texture, so quality is higher than typical photo defaults. */
 export const VARIANTS = {
   image: { maxSize: 2560, quality: 62 },
-  desktopThumb: { width: 800, quality: 55 },
+  desktopThumb: { width: 2000, quality: 55 },
   mobileThumb: { width: 480, quality: 55 },
   social: { width: 1200, height: 630, quality: 82 },
 } as const;
@@ -79,7 +79,7 @@ export function configureSharp(threads = 0): void {
 /**
  * Turns an original image into the web derivatives:
  *  - image:        AVIF, fits inside 2560×2560, never upscaled
- *  - desktopThumb: AVIF, 800px wide
+ *  - desktopThumb: AVIF, 2000px wide, never upscaled
  *  - mobileThumb:  AVIF, 480px wide
  *  - social:       JPEG 1200×630 (Open Graph / X card), whole painting letterboxed on its dominant color
  * All outputs: EXIF orientation applied, converted to sRGB, metadata stripped.

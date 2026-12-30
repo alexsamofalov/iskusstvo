@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ArtistByline } from "@/components/artist-link";
 import { SectionHeader } from "@/components/section-header";
 import { WorkActions } from "@/components/work-actions";
 import type { SalonPoemFragment } from "@/gql/graphql";
@@ -20,7 +21,11 @@ export function PoemCard({ number, poem }: { number: number; poem: SalonPoemFrag
           ))}
         </p>
         <p className="text-sm tracking-[0.1em] text-subtle uppercase">
-          {byline(poem.artists[0]?.name, formatYears(poem.year)) || poem.title}
+          {poem.artists[0] ? (
+            <ArtistByline artist={poem.artists[0]} rest={[formatYears(poem.year)]} />
+          ) : (
+            byline(formatYears(poem.year)) || poem.title
+          )}
         </p>
         <div className="flex flex-wrap justify-center gap-1">
           <WorkActions title={poem.title} path={path} noun="poem" save={false} />

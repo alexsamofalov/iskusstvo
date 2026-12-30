@@ -29,6 +29,7 @@ const SalonQuery = graphql(`
           circa
         }
         artists {
+          slug
           name
         }
         books(language: "en") {

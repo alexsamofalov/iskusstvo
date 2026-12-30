@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { excerpt, poemOpening, poemText, surname } from "./text";
+import { capitalize, excerpt, poemOpening, poemText, surname } from "./text";
 
 describe("text", () => {
   it("cuts a text after its first sentences, within the first paragraph", () => {
@@ -30,5 +30,6 @@ describe("text", () => {
 
   it("finds a surname", () => {
     expect(surname("Frédéric Chopin")).toBe("Chopin");
+    expect(capitalize("jazz musician")).toBe("Jazz musician");
   });
 });

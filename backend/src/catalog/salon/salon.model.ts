@@ -138,3 +138,41 @@ export class LibraryModel {
   @Field(() => Int)
   poemTotal!: number;
 }
+
+@ObjectType('GalleryTerm', {
+  description: 'A mood or style with how many paintings in it can be shown',
+})
+export class GalleryTermModel {
+  @Field(() => Term)
+  term!: Term;
+
+  @Field(() => Int)
+  works!: number;
+}
+
+@ObjectType('Gallery', {
+  description:
+    'Paintings ready to show (a ready image, a text about them), the best-known painters first',
+})
+export class GalleryModel {
+  @Field(() => [PaintingModel], {
+    description: "Five by well-known painters, different each day",
+  })
+  featured!: PaintingModel[];
+
+  @Field(() => [PaintingModel])
+  paintings!: PaintingModel[];
+
+  @Field(() => Int, { description: 'How many paintings the filters match' })
+  total!: number;
+
+  @Field(() => [GalleryTermModel], {
+    description: 'Moods, within the chosen style',
+  })
+  moods!: GalleryTermModel[];
+
+  @Field(() => [GalleryTermModel], {
+    description: 'Styles, within the chosen mood',
+  })
+  styles!: GalleryTermModel[];
+}

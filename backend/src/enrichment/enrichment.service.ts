@@ -688,7 +688,7 @@ export class EnrichmentService {
     return {};
   }
 
-  /** The painting's 800 px thumbnail as JPEG, or undefined when it can't be read. */
+  /** The painting's desktop picture as an 800 px JPEG, or undefined when it can't be read. */
   async imageOf(id: string): Promise<Buffer | undefined> {
     const [row] = await this.db
       .select({ key: imageUploads.desktopThumb })

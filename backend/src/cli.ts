@@ -67,6 +67,7 @@ import { ScrapingModule } from './scraping/scraping.module.js';
 import { RecordingRecheckService } from './scraping/recordings/recording-recheck.service.js';
 import { RECHECK_USAGE, runRecheckCommand } from './cli/recheck-command.js';
 import { PICTURES_USAGE, runPicturesCommand } from './cli/pictures-command.js';
+import { REPROCESS_USAGE, runReprocessCommand } from './cli/reprocess-command.js';
 import { PicturesModule } from './scraping/pictures/pictures.module.js';
 import { PicturesService } from './scraping/pictures/pictures.service.js';
 import { ScrapingService } from './scraping/scraping.service.js';
@@ -269,6 +270,15 @@ const TASKS: Record<
     run: (app, args) => {
       const pictures = app.get(PicturesService);
       return runPicturesCommand(args, { fill: (o) => pictures.fill(o) });
+    },
+  },
+  'images:reprocess': {
+    usage: REPROCESS_USAGE,
+    run: (app, args) => {
+      const images = app.get(ImagesService);
+      return runReprocessCommand(args, {
+        reprocessWiderThan: (width) => images.reprocessWiderThan(width),
+      });
     },
   },
   'recordings:recheck': {

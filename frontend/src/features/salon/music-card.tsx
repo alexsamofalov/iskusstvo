@@ -1,6 +1,7 @@
 "use client";
 
 import { SectionHeader } from "@/components/section-header";
+import { ArtistLink } from "@/components/artist-link";
 import { WorkActions } from "@/components/work-actions";
 import type { SalonTrackFragment } from "@/gql/graphql";
 import { PlayButton } from "@/features/player/play-button";
@@ -35,7 +36,11 @@ export function MusicCard({ number, track }: { number: number; track: SalonTrack
               </div>
             )}
             <h2 className="mt-2.5 font-display text-[clamp(34px,4vw,48px)] leading-[1.05] font-medium">{track.title}</h2>
-            {composer && <p className="mt-2 text-base opacity-75">{composer}</p>}
+            {composer && (
+              <p className="mt-2 text-base opacity-75">
+                <ArtistLink artist={track.artists[0]} />
+              </p>
+            )}
           </div>
           {music && (
             <div className="flex items-center gap-[18px]">
@@ -58,7 +63,6 @@ export function MusicCard({ number, track }: { number: number; track: SalonTrack
             title={byline(track.title, composer)}
             path="/music"
             noun="piece"
-            comment={false}
             className="border-t border-ink-soft pt-3"
           />
         </div>

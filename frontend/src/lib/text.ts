@@ -40,3 +40,8 @@ export function poemText(
 export function surname(name: string | undefined): string | undefined {
   return name?.trim().split(/\s+/).pop();
 }
+
+/** "jazz musician" → "Jazz musician". */
+export function capitalize(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}

@@ -1,6 +1,13 @@
 import JSZip from "jszip";
 import { describe, expect, it } from "vitest";
-import { readChapter, readImage, readOutline, resolvePath } from "./epub";
+import {
+  readChapter,
+  readImage,
+  readOutline,
+  resolvePath,
+  svgImagesAsPictures,
+  withoutBoilerplate,
+} from "./epub";
 
 const CONTAINER = `<?xml version="1.0"?>
 <container xmlns="urn:oasis:names:tc:opendocument:xmlns:container" version="1.0">
@@ -80,6 +87,49 @@ function epub3() {
   return zip;
 }
 
+/** A Project Gutenberg book: its header opens the first file, its licence closes the last. */
+function gutenberg() {
+  const zip = new JSZip();
+  zip.file("META-INF/container.xml", CONTAINER);
+  zip.file(
+    "OEBPS/content.opf",
+    `<?xml version="1.0"?>
+<package xmlns="http://www.idpf.org/2007/opf" version="3.0">
+  <manifest>
+    <item id="nav" href="toc.xhtml" media-type="application/xhtml+xml" properties="nav"/>
+    <item id="h0" href="h-0.xhtml" media-type="application/xhtml+xml"/>
+    <item id="h1" href="h-1.xhtml" media-type="application/xhtml+xml"/>
+    <item id="h2" href="h-2.xhtml" media-type="application/xhtml+xml"/>
+  </manifest>
+  <spine><itemref idref="h0"/><itemref idref="h1"/><itemref idref="h2"/></spine>
+</package>`,
+  );
+  zip.file(
+    "OEBPS/toc.xhtml",
+    page(
+      `<nav epub:type="toc"><ol><li><a href="h-0.xhtml#pg-header-heading">The Project Gutenberg eBook of 813</a></li>` +
+        `<li><a href="h-1.xhtml#ch1">Chapter I</a></li><li><a href="h-2.xhtml#pg-footer-heading">THE FULL PROJECT GUTENBERG LICENSE</a></li></ol></nav>`,
+    ),
+  );
+  zip.file(
+    "OEBPS/h-0.xhtml",
+    page(
+      `<header class="pg-boilerplate" id="pg-header"><h2 id="pg-header-heading">The Project Gutenberg eBook of 813</h2>` +
+        `<div>This eBook is for the use of anyone anywhere</div><div id="pg-start-separator">*** START OF THE PROJECT GUTENBERG EBOOK 813 ***</div></header>` +
+        `<h1>813</h1><p>By Maurice Leblanc</p>`,
+    ),
+  );
+  zip.file(
+    "OEBPS/h-1.xhtml",
+    page(
+      `<h2 id="ch1">Chapter I</h2><p>The end of it.</p>` +
+        `<footer class="pg-boilerplate" id="pg-footer"><div>*** END OF THE PROJECT GUTENBERG EBOOK 813 ***</div><h2 id="pg-footer-heading">THE FULL LICENSE</h2></footer>`,
+    ),
+  );
+  zip.file("OEBPS/h-2.xhtml", page(`<section id="pg-footer"><p>Section 1. General Terms of Use</p></section>`));
+  return zip;
+}
+
 const links = {
   asset: (path: string) => `/asset/${path}`,
   chapter: (i: number, f?: string) => `?c=${i}${f ? `#${f}` : ""}`,
@@ -132,6 +182,34 @@ describe("epub", () => {
     expect(await readChapter(zip, chapters, 2, links)).toBe(
       '<div><img src="/asset/OEBPS/images/plate.png" alt="" /></div><p id="end">The end.</p>',
     );
+  });
+
+  it("leaves out Project Gutenberg's header, licence and the files that only held them", async () => {
+    const zip = gutenberg();
+    const { chapters, toc } = await readOutline(zip);
+    expect(chapters.map((c) => c.path)).toEqual(["OEBPS/h-0.xhtml", "OEBPS/h-1.xhtml"]);
+    expect(toc).toEqual([{ label: "Chapter I", chapter: 1, fragment: "ch1", depth: 0 }]);
+    expect(await readChapter(zip, chapters, 0, links)).toBe("<h1>813</h1><p>By Maurice Leblanc</p>");
+    expect(await readChapter(zip, chapters, 1, links)).toBe('<h2 id="ch1">Chapter I</h2><p>The end of it.</p>');
+    expect(withoutBoilerplate("<p>No header here.</p>")).toBe("<p>No header here.</p>");
+    expect(withoutBoilerplate('<header id="pg-header">PG</header><pre/><p>Text</p>')).toBe(
+      "<pre></pre><p>Text</p>",
+    );
+    expect(
+      withoutBoilerplate(
+        "<p>The Project Gutenberg eBook, The New Life, by Dante</p><p>Project Gutenberg offers both stories.</p>" +
+          "<div><p>He is done for.</p><p>End of Project Gutenberg's The Home and the World</p></div>",
+      ),
+    ).toBe("<p>Project Gutenberg offers both stories.</p><div><p>He is done for.</p></div>");
+  });
+
+  it("makes a cover drawn as an SVG image a plain picture", () => {
+    expect(
+      svgImagesAsPictures(
+        `<div><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 2400"><image width="1600" xlink:href="cover.png"/></svg></div>`,
+      ),
+    ).toBe('<div><img src="cover.png" alt="" /></div>');
+    expect(svgImagesAsPictures("<svg><path d='M0 0'/></svg>")).toBe("<svg><path d='M0 0'/></svg>");
   });
 
   it("serves only pictures from the book", async () => {

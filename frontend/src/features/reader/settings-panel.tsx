@@ -60,7 +60,7 @@ export function SettingsPanel({
           type="button"
           aria-label="Smaller text"
           onClick={() => change({ size: Math.max(15, settings.size - 1) })}
-          className={`${OPTION} size-11 border-[var(--r-line)] font-literata text-sm`}
+          className={`${OPTION} size-11 border-[var(--r-line)] font-display text-sm`}
         >
           A
         </button>
@@ -77,7 +77,7 @@ export function SettingsPanel({
           type="button"
           aria-label="Larger text"
           onClick={() => change({ size: Math.min(30, settings.size + 1) })}
-          className={`${OPTION} size-11 border-[var(--r-line)] font-literata text-xl`}
+          className={`${OPTION} size-11 border-[var(--r-line)] font-display text-xl`}
         >
           A
         </button>
@@ -144,7 +144,7 @@ export function SettingsPanel({
                 className={`${OPTION} ${border(on)} h-[70px] flex-col gap-1.5`}
               >
                 <span
-                  className="flex size-[34px] items-center justify-center rounded-full border border-[var(--r-line)] font-literata text-[13px]"
+                  className="flex size-[34px] items-center justify-center rounded-full border border-[var(--r-line)] font-display text-[13px]"
                   style={{ background: p.bg, color: p.ink }}
                 >
                   Aa

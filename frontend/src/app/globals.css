@@ -95,7 +95,6 @@ body {
   }
   & :is(h1, h2, h3, h4, h5, h6) {
     margin: 1.6em 0 0.8em;
-    font-family: var(--font-cormorant), Georgia, serif;
     font-weight: 500;
     line-height: 1.2;
     text-align: center;

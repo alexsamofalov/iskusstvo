@@ -1,10 +1,11 @@
 import Link from "next/link";
+import { ArtistByline } from "@/components/artist-link";
 import { notFound } from "next/navigation";
 import { cacheLife } from "next/cache";
 import { WorkActions } from "@/components/work-actions";
 import { graphql } from "@/gql";
 import { gql } from "@/lib/api";
-import { byline, formatYears } from "@/lib/format";
+import { formatYears } from "@/lib/format";
 import { poemText } from "@/lib/text";
 
 const PoemQuery = graphql(`
@@ -47,7 +48,7 @@ export async function Poem({ slug }: { slug: string }) {
           {poem.title}
         </h1>
         <p className="mt-3 text-sm tracking-[0.1em] text-subtle uppercase">
-          {byline(poem.artists[0]?.name, formatYears(poem.year))}
+          <ArtistByline artist={poem.artists[0]} rest={[formatYears(poem.year)]} />
         </p>
       </header>
       {text ? (

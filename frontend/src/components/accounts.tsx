@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useState, type ReactNode } from "react";
 
 /**
- * Likes, comments, saves and galleries need an account, and accounts aren't built yet. Every
+ * Likes, saves and galleries need an account, and accounts aren't built yet. Every
  * control that needs one asks here, and a dialog in the design's guest style says so.
  */
 const AccountsContext = createContext<(title: string) => void>(() => {});
@@ -34,7 +34,7 @@ export function AccountsProvider({ children }: { children: ReactNode }) {
               {title}
             </h2>
             <p className="mb-2 text-[15px] leading-relaxed text-muted">
-              Accounts are coming soon. Then you&rsquo;ll be able to like, comment, save works and
+              Accounts are coming soon. Then you&rsquo;ll be able to like and save works and
               build your own galleries. Until then, everything here is free to browse.
             </p>
             <button

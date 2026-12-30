@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { and, count, desc, eq, isNull, lt, ne, or, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gt, isNull, lt, ne, or, sql } from 'drizzle-orm';
 import type { UploadRights } from '../uploads/media-import.js';
 import {
   DRIZZLE,
@@ -143,6 +143,22 @@ export class ImagesRepository {
       .select({ total: count() })
       .from(imageUploads);
     return total;
+  }
+
+  /** Ids of the ready images that aren't aliases and whose original is wider than `width`. */
+  async readyIdsWiderThan(width: number): Promise<string[]> {
+    const rows = await this.db
+      .select({ id: imageUploads.id })
+      .from(imageUploads)
+      .where(
+        and(
+          eq(imageUploads.status, 'ready'),
+          isNull(imageUploads.duplicateOf),
+          gt(imageUploads.width, width),
+        ),
+      )
+      .orderBy(asc(imageUploads.id));
+    return rows.map((r) => r.id);
   }
 
   /** The ready, non-alias image with these exact original bytes, other than `excludeId`. */

@@ -1,20 +1,17 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
+import { ArtistByline, ArtistLink } from "@/components/artist-link";
 import { notFound } from "next/navigation";
 import { AccountButton } from "@/components/accounts";
 import { BookmarkIcon, HeartIcon } from "@/components/icons";
 import { Picture } from "@/components/picture";
 import { ShareButton } from "@/components/share-button";
-import { byline, formatYears } from "@/lib/format";
+import { byline, formatYears, lifeYears } from "@/lib/format";
 import { getPainting } from "./artwork.data";
 import { PairsWellWith } from "./pairs-well-with";
 
 const PILL =
   "inline-flex h-11 items-center gap-2 rounded-full border border-line-strong bg-surface px-[18px] text-sm font-medium";
-
-function lifeYears(a: { birthYear?: number | null; deathYear?: number | null }) {
-  if (!a.birthYear && !a.deathYear) return undefined;
-  return `(${a.birthYear ?? "?"}–${a.deathYear ?? ""})`;
-}
 
 function size(d: { heightCm?: number | null; widthCm?: number | null } | null | undefined) {
   if (!d?.heightCm || !d.widthCm) return undefined;
@@ -28,8 +25,17 @@ export async function Artwork({ slug }: { slug: string }) {
   const artist = painting.artists[0];
   const mood = painting.moods[0];
   const path = `/paintings/${painting.slug}`;
-  const facts: [string, string | undefined][] = [
-    ["Artist", artist && byline(artist.name, lifeYears(artist)).replace(" · ", " ")],
+  const facts: [string, ReactNode][] = [
+    [
+      "Artist",
+      artist && (
+        <>
+          <ArtistLink artist={artist} className="text-accent" />
+          {lifeYears(artist.birthYear, artist.deathYear) &&
+            `, ${lifeYears(artist.birthYear, artist.deathYear)}`}
+        </>
+      ),
+    ],
     ["Movement", painting.styles.map((s) => s.name).join(", ") || undefined],
     ["Medium", painting.medium ?? undefined],
     ["Size", size(painting.dimensions)],
@@ -39,13 +45,13 @@ export async function Artwork({ slug }: { slug: string }) {
   return (
     <>
       <nav aria-label="Breadcrumb" className="text-sm text-muted">
-        <Link href="/" className="text-accent">
-          Discover
+        <Link href="/paintings" className="text-accent">
+          Gallery
         </Link>
         {mood && (
           <>
             {" / "}
-            <Link href={`/?mood=${mood.slug}`} className="text-accent">
+            <Link href={`/paintings?mood=${mood.slug}`} className="text-accent">
               {mood.name}
             </Link>
           </>
@@ -68,7 +74,7 @@ export async function Artwork({ slug }: { slug: string }) {
               {painting.name}
             </h1>
             <p className="mt-2 text-[17px] text-muted">
-              {byline(artist?.name, formatYears(painting.year), painting.medium)}
+              <ArtistByline artist={artist} rest={[formatYears(painting.year), painting.medium]} />
             </p>
           </div>
           {(painting.moods.length > 0 || painting.styles.length > 0) && (
@@ -76,7 +82,7 @@ export async function Artwork({ slug }: { slug: string }) {
               {painting.moods.map((m) => (
                 <li key={m.slug}>
                   <Link
-                    href={`/?mood=${m.slug}`}
+                    href={`/paintings?mood=${m.slug}`}
                     className="inline-flex rounded-full bg-chip px-3 py-1.5 text-[13px] font-medium"
                   >
                     {m.name}
@@ -84,8 +90,13 @@ export async function Artwork({ slug }: { slug: string }) {
                 </li>
               ))}
               {painting.styles.map((s) => (
-                <li key={s.slug} className="rounded-full bg-chip px-3 py-1.5 text-[13px] font-medium">
-                  {s.name}
+                <li key={s.slug}>
+                  <Link
+                    href={`/paintings?style=${s.slug}`}
+                    className="inline-flex rounded-full bg-chip px-3 py-1.5 text-[13px] font-medium"
+                  >
+                    {s.name}
+                  </Link>
                 </li>
               ))}
             </ul>
@@ -118,17 +129,6 @@ export async function Artwork({ slug }: { slug: string }) {
           <PairsWellWith painting={painting.slug} />
         </div>
       </div>
-      <section aria-labelledby="comments" className="flex max-w-[760px] flex-col gap-4">
-        <h2 id="comments" className="font-display text-[36px] font-medium">
-          Comments
-        </h2>
-        <AccountButton
-          title="Say something about this painting?"
-          className="min-h-24 rounded-md border border-line-strong bg-surface px-4 py-3 text-left text-[15px] text-subtle"
-        >
-          What does this painting make you feel?
-        </AccountButton>
-      </section>
     </>
   );
 }
