@@ -64,7 +64,7 @@ export class InvalidMediaError extends Error {
 
 /** The env settings that are numbers, so a definition can only name those. */
 type NumberSetting = {
-  [K in keyof Env]: Env[K] extends number ? K : never;
+  [K in keyof Env]-?: Env[K] extends number ? K : never;
 }[keyof Env];
 
 /** What every upload row has (see uploadColumns() and storedFileColumns() in the schema). */

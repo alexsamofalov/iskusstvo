@@ -5,7 +5,7 @@ const booleanFromString = z
   .enum(['true', 'false', '1', '0'])
   .transform((v) => v === 'true' || v === '1');
 
-export const envSchema = z.object({
+const envObject = z.object({
   NODE_ENV: z
     .enum(['development', 'test', 'production'])
     .default('development'),
@@ -21,6 +21,31 @@ export const envSchema = z.object({
   S3_ACCESS_KEY: z.string().min(1),
   S3_SECRET_KEY: z.string().min(1),
   S3_FORCE_PATH_STYLE: booleanFromString.default(true),
+
+  /** The site's origin: links in mails, and the one origin allowed to use the session cookie. */
+  WEB_ORIGIN: z.url().default('http://localhost:3000'),
+
+  /** smtp: SMTP_URL (Mailpit locally); resend: the Resend API; log: only logged. */
+  MAIL_TRANSPORT: z.enum(['smtp', 'resend', 'log']).default('smtp'),
+  SMTP_URL: z.url({ protocol: /^smtps?$/ }).default('smtp://localhost:1025'),
+  /** `opportunistic` for a local relay without TLS (Mailpit); a real server must offer STARTTLS. */
+  SMTP_STARTTLS: z.enum(['required', 'opportunistic']).default('required'),
+  /** Empty counts as unset (compose passes an unset variable as ""). */
+  RESEND_API_KEY: z
+    .string()
+    .optional()
+    .transform((v) => v || undefined),
+  MAIL_FROM: z.string().min(3).default('pagesiq <hello@pagesiq.com>'),
+
+  /** A Google OAuth client (Web application). Without both, there is no Google sign-in. */
+  GOOGLE_CLIENT_ID: z
+    .string()
+    .optional()
+    .transform((v) => v || undefined),
+  GOOGLE_CLIENT_SECRET: z
+    .string()
+    .optional()
+    .transform((v) => v || undefined),
 
   /** Temporary protection for admin mutations until real auth exists. */
   ADMIN_API_KEY: z
@@ -153,6 +178,11 @@ export const envSchema = z.object({
   /** Worker liveness/readiness HTTP port (the worker has no other HTTP server). */
   WORKER_HEALTH_PORT: z.coerce.number().int().min(1).max(65535).default(3001),
 });
+
+export const envSchema = envObject.refine(
+  (env) => env.MAIL_TRANSPORT !== 'resend' || env.RESEND_API_KEY,
+  { path: ['RESEND_API_KEY'], message: 'Required when MAIL_TRANSPORT=resend' },
+);
 
 export type Env = z.infer<typeof envSchema>;
 

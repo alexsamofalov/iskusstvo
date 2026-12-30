@@ -6,6 +6,12 @@ x-backend-env: &backend-env
   DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
   REDIS_URL: redis://redis:6379
   SMTP_URL: smtp://mailpit:1025
+  SMTP_STARTTLS: opportunistic # Mailpit has no TLS
+  MAIL_TRANSPORT: ${MAIL_TRANSPORT:-smtp}
+  MAIL_FROM: ${MAIL_FROM:-pagesiq <hello@pagesiq.com>}
+  RESEND_API_KEY: ${RESEND_API_KEY:-}
+  GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+  GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
   S3_ENDPOINT: http://s3:9000 # server-side ops (internal network)
   S3_PUBLIC_ENDPOINT: https://s3.${DOMAIN} # URLs handed to the browser
   S3_REGION: us-east-1
@@ -299,6 +305,9 @@ services:
       REDIS_URL: redis://redis:6379/1
       S3_BUCKET: ${S3_BUCKET}-test
       ADMIN_API_KEY: test-admin-key-0123456789
+      MAIL_TRANSPORT: smtp # tests never send real mail
+      GOOGLE_CLIENT_ID: "" # tests never call Google
+      GOOGLE_CLIENT_SECRET: ""
       IMAGE_IMPORT_ALLOW_PRIVATE_HOSTS: "true"
       OTEL_EXPORTER_OTLP_ENDPOINT: "" # tests never export telemetry
     volumes:

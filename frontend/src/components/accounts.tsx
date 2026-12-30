@@ -1,10 +1,20 @@
 "use client";
 
-import { createContext, useCallback, useContext, useState, type ReactNode } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import {
+  createContext,
+  Suspense,
+  use,
+  useCallback,
+  useContext,
+  useState,
+  type ReactNode,
+} from "react";
 
 /**
- * Likes, saves and galleries need an account, and accounts aren't built yet. Every
- * control that needs one asks here, and a dialog in the design's guest style says so.
+ * Likes, saves and galleries need an account. Every control that needs one asks here: a guest
+ * is asked to sign in or join, and someone signed in is told the feature is coming soon.
  */
 const AccountsContext = createContext<(title: string) => void>(() => {});
 
@@ -12,16 +22,24 @@ export function useAskForAccount() {
   return useContext(AccountsContext);
 }
 
-export function AccountsProvider({ children }: { children: ReactNode }) {
+export function AccountsProvider({
+  signedIn,
+  children,
+}: {
+  /** Whether a visitor is signed in: read only when the dialog opens. */
+  signedIn: Promise<boolean>;
+  children: ReactNode;
+}) {
   const [title, setTitle] = useState<string | null>(null);
   const ask = useCallback((t: string) => setTitle(t), []);
+  const close = () => setTitle(null);
   return (
     <AccountsContext.Provider value={ask}>
       {children}
       {title && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-6"
-          onClick={() => setTitle(null)}
+          onClick={close}
         >
           <div
             role="dialog"
@@ -33,22 +51,58 @@ export function AccountsProvider({ children }: { children: ReactNode }) {
             <h2 id="accounts-title" className="font-display text-[34px] leading-tight font-medium">
               {title}
             </h2>
-            <p className="mb-2 text-[15px] leading-relaxed text-muted">
-              Accounts are coming soon. Then you&rsquo;ll be able to like and save works and
-              build your own galleries. Until then, everything here is free to browse.
-            </p>
-            <button
-              type="button"
-              autoFocus
-              onClick={() => setTitle(null)}
-              className="h-12 rounded-full bg-ink text-[15px] font-semibold text-surface"
-            >
-              Got it
-            </button>
+            <Suspense fallback={<div className="h-28" aria-busy="true" />}>
+              <DialogBody signedIn={signedIn} onClose={close} />
+            </Suspense>
           </div>
         </div>
       )}
     </AccountsContext.Provider>
+  );
+}
+
+function DialogBody({ signedIn, onClose }: { signedIn: Promise<boolean>; onClose: () => void }) {
+  const pathname = usePathname();
+  const next = pathname && pathname !== "/" ? `?next=${encodeURIComponent(pathname)}` : "";
+  if (use(signedIn))
+    return (
+      <>
+        <p className="mb-2 text-[15px] leading-relaxed text-muted">
+          Likes, saves and your own galleries are coming soon. Until then, everything here is
+          yours to browse.
+        </p>
+        <button
+          type="button"
+          autoFocus
+          onClick={onClose}
+          className="h-12 rounded-full bg-ink text-[15px] font-semibold text-surface"
+        >
+          Got it
+        </button>
+      </>
+    );
+  return (
+    <>
+      <p className="mb-2 text-[15px] leading-relaxed text-muted">
+        With a free account you&rsquo;ll like and save works and build your own galleries.
+      </p>
+      <Link
+        href={`/sign-up${next}`}
+        autoFocus
+        className="flex h-12 items-center justify-center rounded-full bg-ink text-[15px] font-semibold text-surface"
+      >
+        Create a free account
+      </Link>
+      <Link
+        href={`/sign-in${next}`}
+        className="flex h-12 items-center justify-center rounded-full border border-line-strong text-[15px] font-medium"
+      >
+        Sign in
+      </Link>
+      <button type="button" onClick={onClose} className="h-10 text-sm text-muted">
+        Not now
+      </button>
+    </>
   );
 }
 

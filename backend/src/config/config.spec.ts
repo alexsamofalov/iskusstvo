@@ -131,3 +131,26 @@ describe('redisConnectionFromUrl', () => {
     );
   });
 });
+
+describe('mail settings', () => {
+  it('sends through Mailpit by default and needs a key for Resend', () => {
+    expect(parseEnv(validRawEnv())).toMatchObject({
+      MAIL_TRANSPORT: 'smtp',
+      MAIL_FROM: 'pagesiq <hello@pagesiq.com>',
+    });
+    expect(() =>
+      parseEnv({
+        ...validRawEnv(),
+        MAIL_TRANSPORT: 'resend',
+        RESEND_API_KEY: '',
+      }),
+    ).toThrow(/RESEND_API_KEY: Required when MAIL_TRANSPORT=resend/);
+    expect(
+      parseEnv({
+        ...validRawEnv(),
+        MAIL_TRANSPORT: 'resend',
+        RESEND_API_KEY: 're_x',
+      }).RESEND_API_KEY,
+    ).toBe('re_x');
+  });
+});

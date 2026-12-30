@@ -1,7 +1,13 @@
-import { AccountButton } from "@/components/accounts";
+import Link from "next/link";
+import { getAccount } from "@/features/accounts/account.data";
 
-/** The guest banner over the salon. */
-export function Welcome() {
+/** The guest banner over the salon; someone signed in doesn't see it. */
+export async function Welcome() {
+  return (await getAccount()) ? null : <WelcomeBanner />;
+}
+
+/** The banner itself: also what shows while the session is read, as most visitors are guests. */
+export function WelcomeBanner() {
   return (
     <section
       aria-label="Welcome"
@@ -12,23 +18,23 @@ export function Welcome() {
           A quiet place for paintings, music and words.
         </p>
         <p className="mt-2 text-[15px] leading-relaxed opacity-75">
-          Browse everything freely. Soon you&rsquo;ll be able to join, to like and save works
-          and build your own public or private galleries.
+          Browse everything freely. Join to like and save works, and soon to build your own
+          public or private galleries.
         </p>
       </div>
       <div className="flex flex-wrap gap-2.5">
-        <AccountButton
-          title="Join pagesiq?"
+        <Link
+          href="/sign-up"
           className="inline-flex h-12 items-center rounded-full bg-surface px-6 text-[15px] font-semibold text-ink"
         >
           Join free
-        </AccountButton>
-        <AccountButton
-          title="Sign in to pagesiq?"
+        </Link>
+        <Link
+          href="/sign-in"
           className="inline-flex h-12 items-center rounded-full border border-muted px-[22px] text-[15px] font-medium"
         >
           Sign in
-        </AccountButton>
+        </Link>
       </div>
     </section>
   );

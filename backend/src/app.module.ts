@@ -6,6 +6,9 @@ import { GraphQLModule } from '@nestjs/graphql';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { createObserveModule } from '@nestjs/observe';
 import { join } from 'node:path';
+import { MailModule } from '@nestjs/mail';
+import { AccountsModule } from './accounts/accounts.module.js';
+import { mailModuleOptions } from './mail/mail.config.js';
 import { QueuesDashboardModule } from './admin/queues-dashboard.module.js';
 import type { Env } from './config/env.js';
 import { CoreModule } from './core.module.js';
@@ -56,6 +59,8 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     CatalogModule,
     AttachmentsGraphqlModule,
     HealthModule,
+    MailModule.forRootAsync(mailModuleOptions),
+    AccountsModule,
     QueuesDashboardModule,
     // The enrichment MCP server has no auth: only for a local Claude, only where it's switched on.
     ...(['true', '1'].includes(process.env.MCP_ENABLED ?? '')

@@ -190,6 +190,20 @@
       "when": 1797991887717,
       "tag": "0026_enrich_works",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1798355881150,
+      "tag": "0027_accounts",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1798358539403,
+      "tag": "0028_password_generated",
+      "breakpoints": true
     }
   ]
 }

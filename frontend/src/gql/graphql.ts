@@ -16,6 +16,11 @@ export type DocumentStatus =
   | 'PROCESSING'
   | 'READY';
 
+export type MeQueryVariables = Exact<{ [key: string]: never; }>;
+
+
+export type MeQuery = { me: { id: string, name: string, email: string, emailVerified: boolean, country: string | null, avatar: string | null, hasPassword: boolean, providers: Array<string> } | null };
+
 export type ArtistPageQueryVariables = Exact<{
   slug: string;
 }>;
@@ -187,6 +192,20 @@ export const SalonPoemFragmentDoc = new TypedDocumentString(`
   }
 }
     `, {"fragmentName":"SalonPoem"}) as unknown as TypedDocumentString<SalonPoemFragment, unknown>;
+export const MeDocument = new TypedDocumentString(`
+    query Me {
+  me {
+    id
+    name
+    email
+    emailVerified
+    country
+    avatar
+    hasPassword
+    providers
+  }
+}
+    `) as unknown as TypedDocumentString<MeQuery, MeQueryVariables>;
 export const ArtistPageDocument = new TypedDocumentString(`
     query ArtistPage($slug: String!) {
   artist(slug: $slug) {

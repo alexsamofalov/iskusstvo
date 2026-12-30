@@ -11,13 +11,32 @@ function endpoint(): string {
 }
 
 /** Runs a typed GraphQL document; a GraphQL error throws. */
-export async function gql<Result, Variables>(
+export function gql<Result, Variables>(
   document: TypedDocumentString<Result, Variables>,
   ...[variables]: Variables extends Record<string, never> ? [] : [Variables]
 ): Promise<Result> {
+  return request(document, variables, {});
+}
+
+/**
+ * Runs a document with extra request headers: a signed-in visitor's cookie, on the server only.
+ * Never inside `'use cache'`, where one visitor's answer would be served to the next.
+ */
+export function gqlWith(headers: Record<string, string>) {
+  return <Result, Variables>(
+    document: TypedDocumentString<Result, Variables>,
+    ...[variables]: Variables extends Record<string, never> ? [] : [Variables]
+  ): Promise<Result> => request(document, variables, headers);
+}
+
+async function request<Result, Variables>(
+  document: TypedDocumentString<Result, Variables>,
+  variables: Variables | undefined,
+  headers: Record<string, string>,
+): Promise<Result> {
   const response = await fetch(endpoint(), {
     method: "POST",
-    headers: { "content-type": "application/json" },
+    headers: { "content-type": "application/json", ...headers },
     body: JSON.stringify({ query: document.toString(), variables }),
   });
   const body = (await response.json()) as {
